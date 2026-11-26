@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gym
+          POSTGRES_PASSWORD: gym
+          POSTGRES_DB: gym
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gym" --health-interval 5s --health-retries 10
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgres://gym:gym@localhost:5432/gym
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Lint and format
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy .
+      - name: Migrations are up to date
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Deployment checks
+        run: uv run python manage.py check --deploy --fail-level ERROR
+        env:
+          APP_ENV: dev
+          DJANGO_SECRET_KEY: ci-only-not-secret-ci-only-not-secret-ci-only-not-secret
+      - name: Tests (includes cross-tenant isolation suite)
+        run: uv run pytest
+      - name: OpenAPI schema is valid and committed
+        run: |
+          uv run python manage.py spectacular --validate --fail-on-warn --file openapi.yaml
+          git diff --exit-code openapi.yaml || (echo "::error::openapi.yaml is out of date. Run: uv run python manage.py spectacular --file openapi.yaml" && exit 1)
+
+  api-compat:
+    # Fails a pull request that makes a breaking change to /api/v1.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git show origin/${{ github.base_ref }}:backend/openapi.yaml > /tmp/base.yaml || echo "no base schema yet"
+      - name: Check for breaking changes
+        run: |
+          [ -s /tmp/base.yaml ] || exit 0
+          docker run --rm -v /tmp:/base -v "$PWD/backend:/head" tufin/oasdiff breaking /base/base.yaml /head/openapi.yaml --fail-on ERR
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      AUTH_SECRET: ci-only-not-secret
+      AUTH_KEYCLOAK_ID: gym-web
+      AUTH_KEYCLOAK_SECRET: ci-only
+      AUTH_KEYCLOAK_ISSUER: http://localhost:8080/realms/gym-dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: API types match the OpenAPI schema
+        run: |
+          npm run api:types
+          git diff --exit-code src/lib/api-types.ts || (echo "::error::Run npm run api:types" && exit 1)
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Build developer docs
+        run: cd backend && uv sync --frozen --only-group docs && uv run --no-sync mkdocs build --strict -f ../mkdocs.yml -d ../site

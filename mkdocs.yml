@@ -1,0 +1,23 @@
+site_name: Gym Platform API
+site_description: Developer documentation for building clients and integrations.
+docs_dir: docs
+theme:
+  name: material
+  features: [navigation.sections, content.code.copy]
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Guides:
+      - Authentication: guides/authentication.md
+      - Gyms (tenancy): guides/tenancy.md
+      - State machines: guides/state-machines.md
+      - Errors: guides/errors.md
+      - Pagination: guides/pagination.md
+  - API reference: api-reference.md
+  - Changelog: changelog.md
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.superfences
+  - toc:
+      permalink: true

@@ -1,0 +1,630 @@
+openapi: 3.0.3
+info:
+  title: Gym Platform API
+  version: 1.0.0
+  description: |-
+    Multi-tenant API for gyms: memberships, payments, door access, schedules and notifications.
+
+    **Authentication**: OIDC bearer tokens (`Authorization: Bearer <access token>`).
+
+    **Tenancy**: most endpoints act on one gym. Send the gym's slug in the `X-Gym` header, or call the API through the gym's own host name.
+
+    **Errors**: every error is an RFC 9457 problem-details document (`application/problem+json`).
+
+    **State changes**: stateful resources list `available_transitions` and change state only through `POST …/{id}/transitions/{name}/`.
+paths:
+  /api/v1/me/:
+    get:
+      operationId: me_retrieve
+      description: The signed-in user and the gyms they belong to. Needs no X-Gym
+        header.
+      summary: Current user
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/memberships/:
+    get:
+      operationId: memberships_list
+      description: People in a gym and their roles. Creating people arrives with onboarding
+        (Phase 1).
+      summary: List people in this gym
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - admin
+          - client
+          - instructor
+          - staff
+        description: |-
+          * `admin` - Admin
+          * `instructor` - Instructor
+          * `staff` - Staff
+          * `client` - Client
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - active
+          - deactivated
+          - invited
+        description: |-
+          * `invited` - Invited
+          * `active` - Active
+          * `deactivated` - Deactivated
+      tags:
+      - memberships
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGymMembershipList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: memberships_create
+      description: People in a gym and their roles. Creating people arrives with onboarding
+        (Phase 1).
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GymMembershipRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GymMembership'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/memberships/{id}/:
+    get:
+      operationId: memberships_retrieve
+      description: People in a gym and their roles. Creating people arrives with onboarding
+        (Phase 1).
+      summary: Get one person's membership of this gym
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this gym membership.
+        required: true
+      tags:
+      - memberships
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GymMembership'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: memberships_partial_update
+      description: People in a gym and their roles. Creating people arrives with onboarding
+        (Phase 1).
+      summary: Change a person's role
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this gym membership.
+        required: true
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGymMembershipRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GymMembership'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/memberships/{id}/transitions/{transition}/:
+    post:
+      operationId: memberships_transitions_create
+      description: Runs the named transition. Valid names for an object are listed
+        in its `available_transitions`. Returns 409 `invalid-transition` if the object's
+        current state does not allow it, and 403 if your role does not.
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this gym membership.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GymMembership'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    GymMembership:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/MemberUser'
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        state:
+          allOf:
+          - $ref: '#/components/schemas/MembershipStateEnum'
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - id
+      - role
+      - state
+      - updated_at
+      - user
+    GymMembershipRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - role
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: Email address
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        phone_number:
+          type: string
+          description: E.164, e.g. +254712345678
+          maxLength: 20
+        is_platform_admin:
+          type: boolean
+          readOnly: true
+        gyms:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyGym'
+          readOnly: true
+      required:
+      - gyms
+      - id
+      - is_platform_admin
+      - username
+    MemberUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Email address
+        phone_number:
+          type: string
+          readOnly: true
+          description: E.164, e.g. +254712345678
+      required:
+      - email
+      - first_name
+      - id
+      - last_name
+      - phone_number
+    MembershipStateEnum:
+      enum:
+      - invited
+      - active
+      - deactivated
+      type: string
+      description: |-
+        * `invited` - Invited
+        * `active` - Active
+        * `deactivated` - Deactivated
+    MyGym:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        gym_slug:
+          type: string
+        gym_name:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        state:
+          $ref: '#/components/schemas/MembershipStateEnum'
+      required:
+      - gym_name
+      - gym_slug
+      - id
+      - role
+    PaginatedGymMembershipList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GymMembership'
+    PatchedGymMembershipRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+    Problem:
+      type: object
+      description: RFC 9457 problem details. Switch on `type`; it is stable across
+        releases.
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable error code as a URI, e.g. …/errors/invalid-transition
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          nullable: true
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Field-level messages, only for validation-error.
+        current_state:
+          type: string
+          description: Only for invalid-transition.
+      required:
+      - status
+      - title
+      - type
+    RoleEnum:
+      enum:
+      - admin
+      - instructor
+      - staff
+      - client
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `instructor` - Instructor
+        * `staff` - Staff
+        * `client` - Client
+    TransitionRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+  securitySchemes:
+    oidcBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from the platform's OIDC provider (Keycloak).

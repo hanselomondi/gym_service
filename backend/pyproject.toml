@@ -1,0 +1,69 @@
+[project]
+name = "gym-api"
+version = "0.1.0"
+description = "Multi-tenant gym platform API (Django + DRF)"
+
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.0",
+    "django-cors-headers>=4.9.0",
+    "django-environ>=0.14.0",
+    "django-filter>=26.2",
+    "django-fsm-2>=4.3.0",
+    "django-simple-history>=3.13.0",
+    "djangorestframework>=3.18.3",
+    "drf-spectacular>=0.30.0",
+    "gunicorn>=27.0.1",
+    "httpx>=0.28.1",
+    "psycopg[binary,pool]>=3.3.9",
+    "pyjwt[crypto]>=2.15.1",
+    "sentry-sdk[django]>=3.0.1",
+    "whitenoise>=6.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs[compatible-mypy]>=6.1.2",
+    "djangorestframework-stubs>=3.18.2",
+    "factory-boy>=3.3.3",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.6",
+]
+docs = [
+    "mkdocs-material>=9.8.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "S", "SIM", "RUF"]
+ignore = ["RUF012"]  # DRF/Django class attributes are mutable by convention
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"config/settings.py" = ["S105"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+addopts = "-ra --strict-markers --no-migrations"
+testpaths = ["tests"]
+filterwarnings = ["ignore:No directory at:UserWarning"]  # staticfiles are only collected in Docker
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["migrations/", "tests/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"

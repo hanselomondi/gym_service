@@ -1,0 +1,95 @@
+# Render Blueprint: dev environment (Phase 0). Prod is a copy of these services
+# with plan upgrades, branch `main` and its own secrets; add it when there are real users.
+#
+# Database: Neon (free tier), not Render Postgres. Put the connection strings in
+# the env vars marked `sync: false`; Render asks for them on first deploy.
+# Budget: API and web on free instances ($0), Keycloak on Starter (~$7/month).
+
+services:
+  - type: web
+    name: gym-api-dev
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: develop
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: ["backend/**"]
+    envVars:
+      - key: APP_ENV
+        value: dev
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL # Neon "app" database, pooled connection string
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        value: api.dev.gymplatform.co.ke,.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://dev.gymplatform.co.ke
+      - key: PLATFORM_BASE_DOMAIN
+        value: dev.gymplatform.co.ke
+      - key: OIDC_ISSUER
+        value: https://auth.dev.gymplatform.co.ke/realms/gym-dev
+      - key: OIDC_AUDIENCE
+        value: gym-api
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_TRACES_SAMPLE_RATE
+        value: "1.0"
+
+  - type: web
+    name: gym-web-dev
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: develop
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_KEYCLOAK_ID
+        value: gym-web
+      - key: AUTH_KEYCLOAK_SECRET # rotate in the Keycloak console, then paste here
+        sync: false
+      - key: AUTH_KEYCLOAK_ISSUER
+        value: https://auth.dev.gymplatform.co.ke/realms/gym-dev
+      - key: API_URL
+        value: https://api.dev.gymplatform.co.ke
+
+  - type: web
+    name: gym-auth-dev
+    runtime: docker
+    plan: starter # Keycloak needs to stay awake; free instances sleep
+    region: frankfurt
+    branch: develop
+    dockerfilePath: ./infra/keycloak/Dockerfile
+    dockerContext: ./infra/keycloak
+    healthCheckPath: /realms/gym-dev
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: ["infra/keycloak/**"]
+    envVars:
+      - key: KC_HOSTNAME
+        value: https://auth.dev.gymplatform.co.ke
+      - key: KC_HTTP_PORT
+        value: "10000"
+      - key: KC_DB_URL # jdbc:postgresql://<neon-host>/keycloak?sslmode=require
+        sync: false
+      - key: KC_DB_USERNAME
+        sync: false
+      - key: KC_DB_PASSWORD
+        sync: false
+      - key: KC_DB_POOL_MIN_SIZE # Neon suspends idle databases; don't hold idle connections
+        value: "0"
+      - key: KC_BOOTSTRAP_ADMIN_USERNAME
+        value: platform-bootstrap
+      - key: KC_BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true

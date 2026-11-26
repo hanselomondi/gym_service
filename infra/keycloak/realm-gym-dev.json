@@ -1,0 +1,138 @@
+{
+  "realm": "gym-dev",
+  "displayName": "Gym Platform (dev)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "organizationsEnabled": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "passwordPolicy": "length(10) and notUsername",
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      { "name": "platform_admin", "description": "Operates the platform across all gyms. Gym roles live in the API, not here." }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "gym-web",
+      "name": "Gym web app (Next.js server)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "gym-web-dev-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": ["http://localhost:3000/*", "http://*.localhost:3000/*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*##http://*.localhost:3000/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience: gym-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "gym-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "gym-api",
+      "name": "Gym API (audience only)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "gym-backend",
+      "name": "Gym API service account (user management)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "gym-backend-dev-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "platform-admin",
+      "enabled": true,
+      "email": "platform-admin@example.com",
+      "emailVerified": true,
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "dev-password-1", "temporary": false }],
+      "realmRoles": ["default-roles-gym-dev", "platform_admin"]
+    },
+    {
+      "username": "ironworks-admin",
+      "enabled": true,
+      "email": "ironworks-admin@example.com",
+      "emailVerified": true,
+      "firstName": "Achieng",
+      "lastName": "Otieno",
+      "credentials": [{ "type": "password", "value": "dev-password-1", "temporary": false }],
+      "realmRoles": ["default-roles-gym-dev"]
+    },
+    {
+      "username": "ironworks-coach",
+      "enabled": true,
+      "email": "ironworks-coach@example.com",
+      "emailVerified": true,
+      "firstName": "Brian",
+      "lastName": "Mwangi",
+      "credentials": [{ "type": "password", "value": "dev-password-1", "temporary": false }],
+      "realmRoles": ["default-roles-gym-dev"]
+    },
+    {
+      "username": "kilimani-admin",
+      "enabled": true,
+      "email": "kilimani-admin@example.com",
+      "emailVerified": true,
+      "firstName": "Fatuma",
+      "lastName": "Hassan",
+      "credentials": [{ "type": "password", "value": "dev-password-1", "temporary": false }],
+      "realmRoles": ["default-roles-gym-dev"]
+    },
+    {
+      "username": "member",
+      "enabled": true,
+      "email": "member@example.com",
+      "emailVerified": true,
+      "firstName": "Wanjiku",
+      "lastName": "Kamau",
+      "credentials": [{ "type": "password", "value": "dev-password-1", "temporary": false }],
+      "realmRoles": ["default-roles-gym-dev"]
+    },
+    {
+      "username": "service-account-gym-backend",
+      "enabled": true,
+      "serviceAccountClientId": "gym-backend",
+      "realmRoles": ["default-roles-gym-dev"],
+      "clientRoles": { "realm-management": ["manage-users", "view-users", "query-users", "manage-organizations"] }
+    }
+  ]
+}
