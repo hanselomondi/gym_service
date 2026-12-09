@@ -34,10 +34,8 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --frozen
-      - name: Lint and format
-        run: uv run ruff check . && uv run ruff format --check .
-      - name: Type check
-        run: uv run mypy .
+      - name: Lint, formatting and types (same as `make lint` locally)
+        run: make lint
       - name: Migrations are up to date
         run: uv run python manage.py makemigrations --check --dry-run
       - name: Deployment checks
@@ -88,8 +86,8 @@ jobs:
         run: |
           npm run api:types
           git diff --exit-code src/lib/api-types.ts || (echo "::error::Run npm run api:types" && exit 1)
-      - run: npm run lint
-      - run: npm run typecheck
+      - name: Lint, formatting and types (same as `make lint` locally)
+        run: make lint
       - run: npm run build
 
   docs:

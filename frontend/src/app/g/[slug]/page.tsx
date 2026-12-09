@@ -1,64 +1,247 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { api, type Problem } from "@/lib/api";
+import { Wordmark } from "@/components/app/brand";
+import { ButtonLink, buttonClasses } from "@/components/ui/button";
+import { Card, Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
+import { publicApi, type PublicGym } from "@/lib/api";
 
-/** People in one gym. Only the gym's admins may see this list; the API enforces it. */
-export default function GymPage({ params }: PageProps<"/g/[slug]">) {
+export const metadata: Metadata = { title: "Welcome" };
+
+/**
+ * A gym's public site. Anyone can open it; sign-up happens at the front desk, so the
+ * calls to action are "visit us" and "member login". Plans, timetable, events and the
+ * visit-request form are added in frontend phases F1 and F2, with their APIs.
+ */
+export default function GymSitePage({ params }: PageProps<"/g/[slug]">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
-      <GymPeople params={params} />
+    <Suspense fallback={<div className="min-h-screen bg-ground" />}>
+      <GymSite params={params} />
     </Suspense>
   );
 }
 
-async function GymPeople({ params }: { params: PageProps<"/g/[slug]">["params"] }) {
+async function GymSite({ params }: { params: PageProps<"/g/[slug]">["params"] }) {
   const { slug } = await params;
-  const client = await api(slug);
-  const { data, error, response } = await client.GET("/api/v1/memberships/");
+  const { data: gym } = await publicApi().GET("/api/v1/public/gyms/{slug}/", {
+    params: { path: { slug } },
+  });
+  if (!gym) notFound();
 
   return (
-    <section className="space-y-6">
-      <Link href="/" className="text-sm text-blue-700 hover:underline">
-        ← Your gyms
-      </Link>
-      <h1 className="text-2xl font-semibold">People at {slug}</h1>
+    <div className="min-h-screen bg-ground text-ink">
+      <Hero gym={gym} />
+      <Strip gym={gym} />
+      <Joining />
+      <Visit gym={gym} />
+    </div>
+  );
+}
 
-      {error ? (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
-          <p className="font-medium">{(error as unknown as Problem).title}</p>
-          <p className="text-sm">
-            {response.status === 403
-              ? "Only this gym's admins can see its list of people."
-              : (error as unknown as Problem).detail}
-          </p>
+function Hero({ gym }: { gym: PublicGym }) {
+  return (
+    <PhotoPlaceholder
+      label="training floor, low light"
+      className="flex min-h-[760px] flex-col justify-between sm:[&>span]:top-24 sm:[&>span]:bottom-auto"
+    >
+      <div className="absolute inset-0 z-0 bg-[linear-gradient(180deg,rgba(11,12,10,.55)_0%,rgba(11,12,10,0)_30%,rgba(11,12,10,.85)_100%)]" />
+      <header className="relative z-20 mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-5 px-8 py-7 max-sm:px-4">
+        <Wordmark name={gym.name} href={`/g/${gym.slug}`} className="text-[22px]" />
+        <nav aria-label="Main" className="flex flex-wrap gap-8 text-sm font-medium">
+          <a href="#join" className="hover:text-lime">
+            How to join
+          </a>
+          <a href="#visit" className="hover:text-lime">
+            Visit us
+          </a>
+        </nav>
+        <div className="flex items-center gap-6">
+          <a
+            href="#visit"
+            className="inline-flex items-center gap-2 font-display text-[13px] font-bold tracking-[0.04em] text-lime uppercase [font-stretch:115%] before:size-[7px] before:rounded-full before:bg-current hover:text-lime-hover"
+          >
+            Book a visit
+          </a>
+          <ButtonLink href={`/g/${gym.slug}/enter`} variant="light">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+            Member login
+          </ButtonLink>
         </div>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-2 font-medium">Name</th>
-                <th className="px-4 py-2 font-medium">Role</th>
-                <th className="px-4 py-2 font-medium">State</th>
-                <th className="px-4 py-2 font-medium">Possible actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {data?.results.map((m) => (
-                <tr key={m.id}>
-                  <td className="px-4 py-2">
-                    {[m.user.first_name, m.user.last_name].filter(Boolean).join(" ") || m.user.email}
-                  </td>
-                  <td className="px-4 py-2">{m.role}</td>
-                  <td className="px-4 py-2">{m.state}</td>
-                  <td className="px-4 py-2 text-slate-600">{m.available_transitions.join(", ") || "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      </header>
+      <div className="relative z-20 mx-auto flex w-full max-w-[1320px] flex-col items-center gap-5 px-8 pb-14 text-center max-sm:px-4">
+        <Heading as="h1" size="hero" className="text-lime">
+          Train at
+          <br />
+          {gym.name}
+        </Heading>
+        {gym.tagline && (
+          <p className="m-0 max-w-[620px] text-lg leading-relaxed text-[#e4e7da]">{gym.tagline}</p>
+        )}
+        <div className="flex flex-wrap justify-center gap-3.5">
+          <ButtonLink href="#visit" size="lg">
+            Book a visit
+          </ButtonLink>
+          <ButtonLink href="#join" size="lg" variant="ghost">
+            How joining works
+          </ButtonLink>
         </div>
-      )}
+      </div>
+    </PhotoPlaceholder>
+  );
+}
+
+function Strip({ gym }: { gym: PublicGym }) {
+  const items = [
+    gym.opening_hours[0] ? `Open ${gym.opening_hours[0]}` : null,
+    "Fingerprint entry",
+    "Renew from your phone",
+  ].filter(Boolean);
+  return (
+    <div className="bg-lime text-on-lime">
+      <ul className="m-0 mx-auto flex max-w-[1320px] list-none flex-wrap justify-center gap-x-10 gap-y-3 px-8 py-4 font-display text-lg font-black uppercase [font-stretch:125%]">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const steps = [
+  {
+    title: "Visit the front desk",
+    body: "Tour the floor, pick a plan, and we register your fingerprint for the door.",
+    note: "Student or under 25? Bring your student ID or national ID for the student rate.",
+  },
+  {
+    title: "Activate your account",
+    body: "We send you a link by SMS or email to set your password and open the member app.",
+  },
+  {
+    title: "Pay and start training",
+    body: "Pay for your plan the way that suits you. The front desk will take you through the options.",
+  },
+];
+
+function Joining() {
+  return (
+    <section id="join" className="scroll-mt-4 border-y border-line">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-10 px-8 py-20 max-sm:px-4">
+        <div className="flex flex-col gap-3.5">
+          <Eyebrow className="text-lime">How joining works</Eyebrow>
+          <Heading size="section" className="text-[40px]">
+            Three steps.
+            <br />
+            One visit.
+          </Heading>
+        </div>
+        {steps.map((step, i) => (
+          <div key={step.title} className="flex flex-col gap-3">
+            <span className="display text-[56px] text-lime" aria-hidden="true">
+              {i + 1}
+            </span>
+            <h3 className="m-0 text-[19px] font-semibold">{step.title}</h3>
+            <p className="m-0 leading-relaxed text-muted">{step.body}</p>
+            {step.note && (
+              <p className="m-0 rounded-xl border border-line bg-surface px-3.5 py-3 text-[13px] leading-relaxed text-muted">
+                {step.note}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
     </section>
+  );
+}
+
+function Visit({ gym }: { gym: PublicGym }) {
+  const directions = gym.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${gym.name}, ${gym.address}`)}`
+    : null;
+  return (
+    <footer id="visit" className="scroll-mt-4 border-t border-line bg-[#11130d]">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-14 px-8 pt-20 pb-10 max-sm:px-4">
+        <div className="flex flex-wrap items-start justify-between gap-12">
+          <div className="flex flex-[1_1_420px] flex-col gap-7">
+            <Eyebrow className="text-lime">Book a visit</Eyebrow>
+            <Heading size="section" className="text-[clamp(44px,7vw,104px)] text-lime">
+              See you
+              <br />
+              on the floor.
+            </Heading>
+          </div>
+          <Card className="flex flex-[1_1_380px] flex-col gap-5 p-7">
+            <Heading size="card" as="h3">
+              Come and see us
+            </Heading>
+            <p className="m-0 text-[15px] leading-relaxed text-muted">
+              Memberships are set up in person at the front desk. Drop in during opening hours, or
+              call ahead and we&apos;ll show you around.
+            </p>
+            <dl className="m-0 grid grid-cols-[90px_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px]">
+              {gym.address && (
+                <>
+                  <dt className="text-muted">Address</dt>
+                  <dd className="m-0">{gym.address}</dd>
+                </>
+              )}
+              {gym.phone && (
+                <>
+                  <dt className="text-muted">Phone</dt>
+                  <dd className="m-0 font-mono select-all">{gym.phone}</dd>
+                </>
+              )}
+              {gym.opening_hours.length > 0 && (
+                <>
+                  <dt className="text-muted">Hours</dt>
+                  <dd className="m-0 flex flex-col gap-1">
+                    {gym.opening_hours.map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </dd>
+                </>
+              )}
+            </dl>
+            <div className="flex flex-wrap gap-3">
+              {gym.phone && (
+                <a href={`tel:${gym.phone}`} className={buttonClasses("primary")}>
+                  Call {gym.name.split(" ")[0]}
+                </a>
+              )}
+              {directions && (
+                <a
+                  href={directions}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonClasses("ghost")}
+                >
+                  Get directions
+                </a>
+              )}
+            </div>
+          </Card>
+        </div>
+        <div className="flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[13px] text-faint">
+          <span>© {gym.name}</span>
+          <Link href={`/g/${gym.slug}/enter`} className="text-lime hover:text-lime-hover">
+            Member and staff login
+          </Link>
+        </div>
+      </div>
+    </footer>
   );
 }

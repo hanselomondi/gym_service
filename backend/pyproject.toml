@@ -47,6 +47,8 @@ extend-exclude = ["**/migrations/*"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ", "S", "SIM", "RUF"]
 ignore = ["RUF012"]  # DRF/Django class attributes are mutable by convention
+# En dash is deliberate in text people read, e.g. opening hours "Mon – Sat 5 am – 10 pm".
+allowed-confusables = ["–"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]

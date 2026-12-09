@@ -8,6 +8,7 @@ RUN /opt/keycloak/bin/kc.sh build
 FROM quay.io/keycloak/keycloak:26.4.7
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
 COPY realm-gym-dev.json /opt/keycloak/data/import/realm-gym-dev.json
+COPY themes/ /opt/keycloak/themes/
 # Cap the heap so the JVM fits in 512 MB alongside metaspace and threads.
 ENV JAVA_OPTS_KC_HEAP="-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=30" \
     KC_PROXY_HEADERS=xforwarded KC_HTTP_ENABLED=true

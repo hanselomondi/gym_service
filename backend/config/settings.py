@@ -160,7 +160,9 @@ ERROR_DOCS_BASE_URL = env.str("ERROR_DOCS_BASE_URL", default="https://docs.gympl
 
 # --- Security ---------------------------------------------------------------
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # Render terminates TLS
-if APP_ENV in {"dev", "prod"}:
+# DJANGO_HTTPS=false runs dev/prod settings over plain HTTP, for the local
+# production-like stack (compose.deployed.yml). Never set it on Render.
+if APP_ENV in {"dev", "prod"} and env.bool("DJANGO_HTTPS", default=True):
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

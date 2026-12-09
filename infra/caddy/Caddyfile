@@ -1,0 +1,18 @@
+# Local stand-in for Render's edge: one host name per service, like the real deployment.
+# Browsers and curl resolve *.localhost to 127.0.0.1; inside the Docker network the
+# same names resolve to this proxy (network aliases in compose.deployed.yml).
+{
+	auto_https off
+}
+
+http://app.localhost {
+	reverse_proxy web:3000
+}
+
+http://api.localhost {
+	reverse_proxy api:8000
+}
+
+http://auth.localhost {
+	reverse_proxy keycloak:8080
+}

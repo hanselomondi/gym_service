@@ -1,100 +1,93 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { auth } from "@/auth";
-import { api, type Problem } from "@/lib/api";
+import { ButtonLink } from "@/components/ui/button";
+import { Card, Eyebrow, Heading } from "@/components/ui/primitives";
+import { StatusPill } from "@/components/ui/status-pill";
+import { areaFor, getMe } from "@/lib/session";
 
-import { signInAction, signOutAction } from "./actions";
-
-const roleLabel: Record<string, string> = {
+const ROLE_LABEL: Record<string, string> = {
   admin: "Admin",
   instructor: "Instructor",
   staff: "Staff",
   client: "Member",
 };
 
+/**
+ * Platform home. Signed out: sign in. Signed in with one gym: straight to your area there.
+ * Signed in with several gyms: pick one.
+ */
 export default function Home() {
   return (
-    <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
-      <HomeContent />
-    </Suspense>
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-8 px-8 py-16 max-sm:px-4">
+      <Suspense fallback={null}>
+        <HomeContent />
+      </Suspense>
+    </main>
   );
 }
 
-/** Per-user content: rendered at request time, inside the Suspense boundary. */
 async function HomeContent() {
-  const session = await auth();
+  const me = await getMe();
 
-  if (!session?.user || session.error) {
+  if (!me) {
     return (
-      <section className="max-w-md space-y-4">
-        <h1 className="text-2xl font-semibold">Sign in</h1>
-        <p className="text-slate-600">
-          {session?.error
-            ? "Your session has ended. Sign in again to continue."
-            : "Use the account your gym created for you."}
+      <>
+        <Eyebrow>Gym Platform</Eyebrow>
+        <Heading as="h1" size="section" className="text-lime">
+          Sign in to
+          <br />
+          your gym
+        </Heading>
+        <p className="m-0 max-w-[48ch] leading-relaxed text-muted">
+          Use the account your gym created for you. New members join at their gym&apos;s front desk.
         </p>
-        <form action={signInAction}>
-          <button className="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
+        <div>
+          <ButtonLink href="/login?callbackUrl=/" size="lg">
             Sign in
-          </button>
-        </form>
-      </section>
+          </ButtonLink>
+        </div>
+      </>
     );
   }
 
-  const client = await api();
-  const { data: me, error } = await client.GET("/api/v1/me/");
+  const gyms = me.gyms.filter((g) => g.state === "active");
+  if (gyms.length === 1) redirect(areaFor(gyms[0].gym_slug, gyms[0].role));
 
   return (
-    <section className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">
-          {me ? `Hello, ${me.first_name || me.username}` : "Hello"}
-          {me?.is_platform_admin && (
-            <span className="ml-3 rounded-full border border-blue-700 px-2 py-0.5 align-middle text-xs text-blue-700">
-              Platform admin
-            </span>
-          )}
-        </h1>
-        <form action={signOutAction}>
-          <button className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100">Sign out</button>
-        </form>
-      </div>
-
-      {error && <ProblemNotice problem={error as unknown as Problem} />}
-
-      {me && (
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Your gyms</h2>
-          {me.gyms.length === 0 ? (
-            <p className="text-slate-600">You are not part of any gym yet. Ask your gym to add you.</p>
-          ) : (
-            <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-              {me.gyms.map((gym) => (
-                <li key={gym.id}>
-                  <Link href={`/g/${gym.gym_slug}`} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50">
-                    <span className="font-medium">{gym.gym_name}</span>
-                    <span className="text-sm text-slate-600">
-                      {roleLabel[gym.role] ?? gym.role}
-                      {gym.state !== "active" && ` · ${gym.state}`}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+    <>
+      <Eyebrow>Signed in as {me.first_name || me.username}</Eyebrow>
+      <Heading as="h1" size="section">
+        Your gyms
+      </Heading>
+      {gyms.length === 0 ? (
+        <p className="m-0 leading-relaxed text-muted">
+          You aren&apos;t part of any gym yet. Ask your gym&apos;s front desk to add you.
+        </p>
+      ) : (
+        <Card>
+          <ul className="m-0 list-none p-0">
+            {gyms.map((gym) => (
+              <li key={gym.id} className="border-b border-line last:border-b-0">
+                <Link
+                  href={areaFor(gym.gym_slug, gym.role)}
+                  className="flex min-h-16 items-center justify-between gap-4 px-6 hover:bg-surface-raised"
+                >
+                  <span className="text-base font-semibold">{gym.gym_name}</span>
+                  <StatusPill tone="neutral" label={ROLE_LABEL[gym.role] ?? gym.role} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
-    </section>
-  );
-}
-
-function ProblemNotice({ problem }: { problem: Problem }) {
-  return (
-    <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
-      <p className="font-medium">{problem.title ?? "Something went wrong"}</p>
-      {problem.detail && <p className="text-sm">{problem.detail}</p>}
-    </div>
+      <form action="/logout" method="post">
+        <input type="hidden" name="next" value="/" />
+        <button type="submit" className="text-sm text-muted underline hover:text-lime">
+          Log out
+        </button>
+      </form>
+    </>
   );
 }

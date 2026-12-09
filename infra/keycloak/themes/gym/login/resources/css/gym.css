@@ -1,0 +1,162 @@
+/*
+ * Matches the Gym Platform UI canvas: near-black ground, neon lime accent,
+ * wide uppercase Archivo headlines, Inter body text, pill buttons.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap");
+
+:root {
+  --gym-ground: #0b0c0a;
+  --gym-surface: #15170f;
+  --gym-field: #0f110b;
+  --gym-line: #262a1e;
+  --gym-line-strong: #3a3f30;
+  --gym-ink: #f2f4ec;
+  --gym-ink-soft: #c9cdbd;
+  --gym-muted: #a3a895;
+  --gym-lime: #c8ff3d;
+  --gym-lime-hover: #e2ff8f;
+  --gym-red: #ff8a7a;
+  --gym-display: "Archivo", "Arial Black", Arial, sans-serif;
+  --gym-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* PatternFly globals the components read */
+  --pf-v5-global--FontFamily--text: var(--gym-sans);
+  --pf-v5-global--FontFamily--heading: var(--gym-display);
+  --pf-v5-global--Color--100: var(--gym-ink);
+  --pf-v5-global--Color--200: var(--gym-muted);
+  --pf-v5-global--BackgroundColor--100: var(--gym-surface);
+  --pf-v5-global--link--Color: var(--gym-lime);
+  --pf-v5-global--link--Color--hover: var(--gym-lime-hover);
+  --pf-v5-global--primary-color--100: var(--gym-lime);
+  --pf-v5-global--primary-color--200: var(--gym-lime-hover);
+  --pf-v5-global--BorderColor--100: var(--gym-line-strong);
+  --pf-v5-global--danger-color--100: var(--gym-red);
+  --keycloak-card-top-color: transparent;
+  color-scheme: dark;
+}
+
+.login-pf body,
+body#keycloak-bg {
+  background:
+    radial-gradient(120% 90% at 30% 20%, #2b2f24 0%, #15170f 55%, #0b0c0a 100%) fixed;
+  color: var(--gym-ink);
+  font-family: var(--gym-sans);
+}
+
+/* Realm name above the card, as a wordmark */
+#kc-header-wrapper {
+  font-family: var(--gym-display);
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--gym-lime);
+}
+
+.pf-v5-c-login__main {
+  background: var(--gym-surface);
+  border: 1px solid var(--gym-line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.pf-v5-c-login__main-header {
+  border-top: 0;
+}
+
+#kc-page-title {
+  font-family: var(--gym-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--gym-ink);
+}
+
+.pf-v5-c-form__label-text,
+.pf-v5-c-form__label {
+  color: var(--gym-ink-soft);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Text inputs: dark field, strong border, lime on focus */
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--gym-field);
+  --pf-v5-c-form-control--Color: var(--gym-ink);
+  --pf-v5-c-form-control--before--BorderColor: var(--gym-line-strong);
+  --pf-v5-c-form-control--after--BorderColor: transparent;
+  --pf-v5-c-form-control--hover--after--BorderColor: var(--gym-lime);
+  --pf-v5-c-form-control--focus--after--BorderColor: var(--gym-lime);
+  border-radius: 12px;
+  min-height: 48px;
+}
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border-radius: 12px;
+}
+.pf-v5-c-form-control > input {
+  background: transparent;
+  color: var(--gym-ink);
+}
+/* Focus shows as a lime border on the rounded field, replacing PatternFly's blue
+   underline and the square outline the input would otherwise get. */
+.pf-v5-c-form-control:focus-within::after {
+  border: 2px solid var(--gym-lime);
+}
+.pf-v5-c-form-control > input:focus-visible {
+  outline: none;
+}
+
+/* Primary button (Sign in): lime pill, dark text, display type */
+.pf-v5-c-button.pf-m-primary,
+#kc-login {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--gym-lime);
+  --pf-v5-c-button--m-primary--Color: #0b0c0a;
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--gym-lime-hover);
+  --pf-v5-c-button--m-primary--hover--Color: #0b0c0a;
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--gym-lime-hover);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--gym-lime-hover);
+  border-radius: 999px;
+  min-height: 52px;
+  font-family: var(--gym-display);
+  font-stretch: 115%;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-button.pf-m-plain {
+  --pf-v5-c-button--m-secondary--Color: var(--gym-ink);
+  --pf-v5-c-button--m-secondary--after--BorderColor: var(--gym-line-strong);
+  --pf-v5-c-button--m-secondary--hover--after--BorderColor: var(--gym-lime);
+  --pf-v5-c-button--m-plain--Color: var(--gym-muted);
+  border-radius: 999px;
+}
+
+a,
+.pf-v5-c-button.pf-m-link {
+  color: var(--gym-lime);
+}
+a:hover,
+.pf-v5-c-button.pf-m-link:hover {
+  color: var(--gym-lime-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gym-lime);
+  outline-offset: 2px;
+}
+
+/* Alerts (wrong password etc.) on the dark card */
+.pf-v5-c-alert {
+  --pf-v5-c-alert--BackgroundColor: #1a1d13;
+  border-radius: 12px;
+}
+.pf-v5-c-alert__title {
+  color: var(--gym-ink);
+}

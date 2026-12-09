@@ -1,0 +1,43 @@
+import type { ReactNode } from "react";
+
+import { Initials } from "@/components/ui/primitives";
+
+import { AccountMenu } from "./account-menu";
+import { Wordmark } from "./brand";
+import { TabLinks } from "./tab-links";
+
+/**
+ * Member frame: header with the gym, the member's tabs and their account menu.
+ * Classes and Inbox tabs arrive with frontend phase F2.
+ */
+export function MemberShell({
+  slug,
+  gymName,
+  personName,
+  children,
+}: {
+  slug: string;
+  gymName: string;
+  personName: string;
+  children: ReactNode;
+}) {
+  const base = `/g/${slug}/me`;
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-5 px-8 py-3 max-sm:px-4">
+          <Wordmark name={gymName} href={base} />
+          <TabLinks label="Member" items={[{ href: base, label: "Home", exact: true }]} />
+          <div className="flex items-center gap-3">
+            <Initials name={personName} />
+            <span className="text-sm text-ink-soft max-sm:hidden">{personName}</span>
+            <AccountMenu logoutNext={`/g/${slug}`} />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto flex max-w-[1200px] flex-col gap-7 px-8 pt-10 pb-20 max-sm:px-4">
+        {children}
+      </main>
+    </div>
+  );
+}

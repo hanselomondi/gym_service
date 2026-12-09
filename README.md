@@ -45,15 +45,51 @@ Sign in as any demo user with password `dev-password-1`:
 | `member` | member | member |
 | `platform-admin` | platform-wide | platform-wide |
 
-## Checks
+## Run it like a deployed service
+
+`compose.deployed.yml` runs everything in containers, the way Render will: the API with
+debug off, the web app's production build, Keycloak in production mode, all behind a
+reverse proxy with one host name per service. It uses its own volumes, separate from
+`docker-compose.yml`, and needs port 80 free.
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest
+docker compose -f compose.deployed.yml up -d --build
+docker compose -f compose.deployed.yml run --rm api python manage.py seed_dev
 ```
 
+| URL | Service |
+| --- | --- |
+| http://app.localhost | Web app (sign in with the demo users above) |
+| http://api.localhost/api/v1/docs/ | API docs |
+| http://auth.localhost | Keycloak (admin / admin) |
+
+Browsers resolve `*.localhost` to your own machine without any `/etc/hosts` changes.
+After changing code, rebuild with `docker compose -f compose.deployed.yml up -d --build`.
+Stop with `docker compose -f compose.deployed.yml down` (add `-v` to wipe its data).
+
+## Formatting, linting and checks
+
+Run from the repo root to act on both projects, or from `backend/` or `frontend/` for one:
+
 ```bash
-cd frontend && npm run lint && npm run typecheck && npm run build
+make format      # apply formatting and safe auto-fixes
+make lint        # check lint rules, formatting and types; changes nothing (CI runs this)
+make test        # backend tests (needs Postgres: docker compose up -d db)
+make check       # lint + test
+make help        # list every command
 ```
+
+From the root, `make backend-<target>` or `make frontend-<target>` runs one project's
+command, e.g. `make frontend-format`.
+
+| Project | Formatting | Linting | Types |
+| --- | --- | --- | --- |
+| `backend/` | ruff format | ruff check (rules in `pyproject.toml`) | mypy |
+| `frontend/` | Prettier, with Tailwind class sorting (`.prettierrc.json`) | ESLint with the Next.js rules (`eslint.config.mjs`) | tsc |
+
+ESLint's style rules are turned off with `eslint-config-prettier`, so Prettier alone
+decides formatting and the two tools never disagree. `src/lib/api-types.ts` is generated
+and is not formatted.
 
 After changing an API endpoint, regenerate and commit the schema and frontend types
 (CI fails if they are stale):

@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
   const session = await response.json();
   if (session) {
     delete session.accessToken;
+    delete session.idToken;
   }
   const headers = new Headers(response.headers);
   headers.delete("content-length");

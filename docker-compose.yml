@@ -9,7 +9,8 @@ services:
       POSTGRES_USER: gym
       POSTGRES_PASSWORD: gym
       POSTGRES_DB: gym
-    ports: ["5432:5432"]
+    # Set POSTGRES_PORT=5433 (and DATABASE_URL to match) if a local Postgres already uses 5432.
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init-keycloak-db.sql:/docker-entrypoint-initdb.d/10-keycloak.sql:ro
@@ -33,6 +34,8 @@ services:
     ports: ["8080:8080"]
     volumes:
       - ./infra/keycloak/realm-gym-dev.json:/opt/keycloak/data/import/realm-gym-dev.json:ro
+      # Login theme; start-dev doesn't cache themes, so CSS edits show on reload.
+      - ./infra/keycloak/themes/gym:/opt/keycloak/themes/gym:ro
     depends_on:
       db: { condition: service_healthy }
 

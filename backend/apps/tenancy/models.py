@@ -30,6 +30,12 @@ class Gym(BaseModel):
     timezone = models.CharField(max_length=64, default="Africa/Nairobi")
     is_active = models.BooleanField(default=True)
 
+    # Public profile, shown on the gym's public site. All optional.
+    address = models.CharField(max_length=255, blank=True)
+    phone = models.CharField(max_length=20, blank=True, help_text="E.164, e.g. +254712345678")
+    opening_hours = models.TextField(blank=True, help_text="One line per day range, e.g. 'Mon – Sat 5 am – 10 pm'")
+    tagline = models.CharField(max_length=160, blank=True, help_text="Short intro under the hero headline")
+
     history = HistoricalRecords()
 
     class Meta:

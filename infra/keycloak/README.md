@@ -17,6 +17,19 @@ roles in different gyms. Keycloak only carries `platform_admin`.
 
 Self-registration is off: people are onboarded by a gym admin.
 
+## Login theme
+
+`themes/gym/` restyles Keycloak's login pages to match the app (dark ground, lime accent,
+Archivo headlines). It extends the built-in `keycloak.v2` theme with one stylesheet,
+`themes/gym/login/resources/css/gym.css`, so Keycloak upgrades keep working.
+
+- Local dev (`docker-compose.yml`) mounts the folder; `start-dev` doesn't cache themes, so
+  CSS edits show on a page reload.
+- The Render/production-like image (`Dockerfile`) copies it in.
+- The realm file sets `"loginTheme": "gym"`. A realm imported before this change keeps its
+  old theme: set it in the admin console (Realm settings → Themes → Login theme → `gym`),
+  or recreate the realm by removing the Keycloak database volume.
+
 ## Notes
 
 - **Organizations** are enabled for the realm (one organization per gym, created by

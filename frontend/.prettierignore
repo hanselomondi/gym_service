@@ -1,0 +1,12 @@
+# Build output and dependencies
+.next/
+out/
+node_modules/
+package-lock.json
+next-env.d.ts
+
+# Generated from backend/openapi.yaml by `npm run api:types`
+src/lib/api-types.ts
+
+# Written by `next dev`
+AGENTS.md

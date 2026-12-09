@@ -1,12 +1,11 @@
-# syntax=docker/dockerfile:1
 # Multi-stage build: uv resolves the locked environment, the runtime image only copies it.
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS build
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock ./
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev \
+RUN uv sync --frozen --no-dev \
  && APP_ENV=build DJANGO_SECRET_KEY=build-only .venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.13-slim-bookworm

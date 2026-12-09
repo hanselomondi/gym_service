@@ -14,6 +14,8 @@ import Keycloak from "next-auth/providers/keycloak";
 declare module "next-auth" {
   interface Session {
     accessToken?: string;
+    /** Sent to Keycloak on logout so its session ends too. Server-only, like accessToken. */
+    idToken?: string;
     error?: "RefreshTokenError";
     user: DefaultSession["user"];
   }
@@ -21,6 +23,7 @@ declare module "next-auth" {
 
 type StoredToken = {
   access_token?: string;
+  id_token?: string;
   refresh_token?: string;
   expires_at?: number; // seconds since epoch
   error?: "RefreshTokenError";
@@ -28,29 +31,39 @@ type StoredToken = {
 
 async function refresh(token: StoredToken): Promise<StoredToken> {
   if (!token.refresh_token) return { ...token, error: "RefreshTokenError" };
-  const response = await fetch(`${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: token.refresh_token,
-      client_id: process.env.AUTH_KEYCLOAK_ID ?? "",
-      client_secret: process.env.AUTH_KEYCLOAK_SECRET ?? "",
-    }),
-  });
+  const response = await fetch(
+    `${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/token`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: token.refresh_token,
+        client_id: process.env.AUTH_KEYCLOAK_ID ?? "",
+        client_secret: process.env.AUTH_KEYCLOAK_SECRET ?? "",
+      }),
+    },
+  );
   const body = await response.json();
   if (!response.ok) return { ...token, error: "RefreshTokenError" };
   return {
     access_token: body.access_token,
+    id_token: body.id_token ?? token.id_token,
     refresh_token: body.refresh_token ?? token.refresh_token,
     expires_at: Math.floor(Date.now() / 1000) + body.expires_in,
   };
 }
 
+/** Paths that need a signed-in user: a gym's member, admin and staff areas, and /enter. */
+export const PROTECTED_PATH = /^\/g\/[^/]+\/(me|admin|staff|enter)(\/|$)/;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [Keycloak],
   session: { strategy: "jwt" },
   trustHost: true, // behind Render's proxy
+  // Signed-out visitors of a protected page go straight to Keycloak (app/login/route.ts),
+  // not to Auth.js's built-in provider-picker page.
+  pages: { signIn: "/login" },
   callbacks: {
     async jwt({ token, account }) {
       const stored = token as typeof token & StoredToken;
@@ -58,6 +71,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {
           ...token,
           access_token: account.access_token,
+          id_token: account.id_token,
           refresh_token: account.refresh_token,
           expires_at: account.expires_at,
         };
@@ -69,12 +83,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       const stored = token as typeof token & StoredToken;
       session.accessToken = stored.access_token;
+      session.idToken = stored.id_token;
       session.error = stored.error;
       return session;
     },
-    // Used by proxy.ts: gym pages need a signed-in user; the home page is public.
+    // Used by proxy.ts: member, admin and staff areas need a signed-in user.
+    // A gym's public site (/g/<slug>) and the home page stay public.
     authorized({ auth, request }) {
-      if (request.nextUrl.pathname.startsWith("/g/")) return !!auth?.user;
+      if (PROTECTED_PATH.test(request.nextUrl.pathname)) return !!auth?.user && !auth.error;
       return true;
     },
   },

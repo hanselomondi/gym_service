@@ -1,28 +1,28 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
-import Link from "next/link";
+import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
+
+import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 
 import "./globals.css";
 
-const plex = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin"], weight: ["400", "500", "600"] });
+// Archivo's width axis gives the wide display headlines (font-stretch: 125%).
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
-  title: "Gym Platform",
+  title: { default: "Gym Platform", template: "%s · Gym Platform" },
   description: "Memberships, payments, door access and schedules for gyms.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${plex.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-50 font-sans text-slate-900">
-        <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-            <Link href="/" className="font-semibold tracking-tight">
-              Gym Platform
-            </Link>
-          </div>
-        </header>
-        <main className="mx-auto max-w-4xl px-4 py-8">{children}</main>
+    <html
+      lang="en"
+      className={`${archivo.variable} ${inter.variable} ${jetbrains.variable} h-full antialiased`}
+    >
+      <body className="min-h-full bg-ground font-sans text-ink">
+        <ConfirmProvider>{children}</ConfirmProvider>
       </body>
     </html>
   );

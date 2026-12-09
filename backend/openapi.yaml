@@ -384,6 +384,51 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/public/gyms/{slug}/:
+    get:
+      operationId: public_gyms_retrieve
+      description: Name, address, phone and opening hours for a gym's public site.
+        No authentication.
+      summary: Public gym profile
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicGym'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     GymMembership:
@@ -604,6 +649,42 @@ components:
       - status
       - title
       - type
+    PublicGym:
+      type: object
+      properties:
+        slug:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        tagline:
+          type: string
+          readOnly: true
+          description: Short intro under the hero headline
+        address:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          description: E.164, e.g. +254712345678
+        opening_hours:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+      required:
+      - address
+      - name
+      - opening_hours
+      - phone
+      - slug
+      - tagline
+      - timezone
     RoleEnum:
       enum:
       - admin
