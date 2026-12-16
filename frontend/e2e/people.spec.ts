@@ -33,7 +33,16 @@ test.describe("people, as the ironworks admin", () => {
 
 test("logging out ends the Keycloak session too", async ({ page }) => {
   await signInAt(page, "/g/kilimani/enter", "kilimani-admin");
+
+  // It asks first; cancelling keeps you signed in.
   await page.getByRole("button", { name: "Log out" }).click();
+  const dialog = page.getByRole("dialog", { name: "Log out?" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/g\/kilimani\/admin$/);
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await dialog.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/g\/kilimani$/);
 
   // Without a Keycloak logout this would sign straight back in; it must ask for a password.

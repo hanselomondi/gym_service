@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonAnchor } from "@/components/ui/button";
 import { Card, Eyebrow, Heading } from "@/components/ui/primitives";
 import { StatusPill } from "@/components/ui/status-pill";
 import { areaFor, getMe } from "@/lib/session";
@@ -44,9 +44,9 @@ async function HomeContent() {
           Use the account your gym created for you. New members join at their gym&apos;s front desk.
         </p>
         <div>
-          <ButtonLink href="/login?callbackUrl=/" size="lg">
+          <ButtonAnchor href="/login?callbackUrl=/" size="lg">
             Sign in
-          </ButtonLink>
+          </ButtonAnchor>
         </div>
       </>
     );

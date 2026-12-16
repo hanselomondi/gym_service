@@ -42,6 +42,21 @@ export function Button({
 
 type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: ButtonVariant; size?: ButtonSize };
 
+/**
+ * A button-styled plain `<a>` that loads the page normally instead of through the client
+ * router. Use it for links into the sign-in flow (`/login`, `/g/<slug>/enter`): those
+ * redirect to Keycloak, and the router's background fetches (prefetch and client-side
+ * navigation) can't follow a redirect to another site, which shows up as a CORS error.
+ */
+export function ButtonAnchor({
+  variant = "primary",
+  size = "md",
+  className,
+  ...props
+}: ComponentProps<"a"> & { variant?: ButtonVariant; size?: ButtonSize }) {
+  return <a className={cn(buttonClasses(variant, size), className)} {...props} />;
+}
+
 export function ButtonLink({
   variant = "primary",
   size = "md",

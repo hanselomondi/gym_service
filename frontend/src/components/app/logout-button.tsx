@@ -1,4 +1,9 @@
+"use client";
+
+import type { FormEvent } from "react";
+
 import { cn } from "@/components/ui/cn";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 function LogoutIcon() {
   return (
@@ -17,10 +22,41 @@ function LogoutIcon() {
   );
 }
 
+/** Post to /logout from a form made on the spot, so it doesn't matter if the element
+ * that asked (a menu item, say) has gone from the page by the time the person confirms. */
+function postLogout(next: string) {
+  const form = document.createElement("form");
+  form.method = "post";
+  form.action = "/logout";
+  const field = document.createElement("input");
+  field.type = "hidden";
+  field.name = "next";
+  field.value = next;
+  form.append(field);
+  document.body.append(form);
+  form.submit();
+}
+
 /**
- * Logs out of the app and Keycloak, then returns to `next` (usually the gym's public site).
- * A plain form POST, so it works before any JavaScript has loaded. Logging out is easy to
- * undo, so it doesn't ask for confirmation.
+ * Returns a function that asks first, then logs out of the app and Keycloak and returns
+ * to `next`.
+ */
+export function useLogout(next: string) {
+  const confirm = useConfirm();
+  return async () => {
+    const ok = await confirm({
+      title: "Log out?",
+      body: "You'll need your password to sign in again on this device.",
+      confirmLabel: "Log out",
+    });
+    if (ok) postLogout(next);
+  };
+}
+
+/**
+ * Log out, after a confirmation, then return to `next` (usually the gym's public site).
+ * The form keeps `action="/logout"`, so it still works (without asking) before
+ * JavaScript has loaded.
  */
 export function LogoutButton({
   next,
@@ -31,8 +67,13 @@ export function LogoutButton({
   variant?: "icon" | "text";
   className?: string;
 }) {
+  const logout = useLogout(next);
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void logout();
+  };
   return (
-    <form action="/logout" method="post">
+    <form action="/logout" method="post" onSubmit={onSubmit}>
       <input type="hidden" name="next" value={next} />
       {variant === "icon" && (
         <button
