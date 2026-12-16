@@ -14,8 +14,9 @@ TARGETS  := install format lint typecheck test check
 
 help: ## Show available commands
 	@echo "Run in both backend/ and frontend/:"
-	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | grep -vE '^(help|release)' | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 	@echo "Run in one project: make backend-<target> or make frontend-<target>, e.g. make frontend-format"
+	@echo "Start a release: make release"
 
 install: ## Install dependencies
 format: ## Format code and apply safe lint fixes
@@ -37,3 +38,7 @@ backend-%:
 
 frontend-%:
 	$(MAKE) --no-print-directory -C frontend $*
+
+.PHONY: release
+release: ## Start a release: changelog, version and release branch (see README)
+	@./scripts/release
