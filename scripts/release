@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Start a release: work out the next version from the commits on develop, write it into
+# CHANGELOG.md, and push a release/<version> branch for a pull request into develop.
+#
+#   make release      (or ./scripts/release)
+#
+# The whole flow, from this script to production, is in README.md under "Releases".
+# Versions follow semver and are worked out from conventional commit messages: a breaking
+# change (feat!: or a BREAKING CHANGE: footer) -> major, feat -> minor, anything else ->
+# patch. While on 0.x, a breaking change bumps the minor instead.
+# Tags are bare versions like 0.3.0, matching the links git-changelog writes.
+set -euo pipefail
+
+GIT_CHANGELOG="uvx git-changelog==2.5.3"
+CHANGELOG=CHANGELOG.md
+
+cd "$(git rev-parse --show-toplevel)"
+
+confirm() {
+    local answer
+    while true; do
+        read -r -p "$1 [y/n]: " answer
+        case $answer in
+            [Yy]*) return 0 ;;
+            [Nn]*) return 1 ;;
+            *) echo "Please answer y or n." ;;
+        esac
+    done
+}
+
+# Put CHANGELOG.md back the way develop has it.
+restore_changelog() {
+    if git ls-files --error-unmatch "$CHANGELOG" >/dev/null 2>&1; then
+        git checkout --quiet -- "$CHANGELOG"
+    else
+        rm -f "$CHANGELOG"
+    fi
+}
+
+# Write CHANGELOG.md with the next version: "auto" or an exact version like 1.0.0.
+write_changelog() {
+    local in_place=()
+    if git ls-files --error-unmatch "$CHANGELOG" >/dev/null 2>&1; then in_place=(-i); fi
+    $GIT_CHANGELOG -c conventional -t keepachangelog -B "$1" "${in_place[@]}" -o "$CHANGELOG" >/dev/null
+}
+
+# The newest version heading in CHANGELOG.md, e.g. "0.3.0".
+newest_version() {
+    awk '/^## \[/ { v = $2; sub(/^\[/, "", v); sub(/\].*/, "", v); print v; exit }' "$CHANGELOG"
+}
+
+# The newest version's section, without its heading.
+newest_notes() {
+    awk '/^## \[/ { n++; next } n == 1 { print }' "$CHANGELOG" | sed '/^<small>/d' | sed '/./,$!d'
+}
+
+is_newer() { # is $2 a later version than $1?
+    [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]
+}
+
+# --- Checks -------------------------------------------------------------------------
+
+command -v uv >/dev/null || { echo "uv is needed: https://docs.astral.sh/uv/"; exit 1; }
+
+if [ -n "$(git status --porcelain)" ]; then
+    echo "You have uncommitted changes. Commit or stash them first."
+    exit 1
+fi
+
+git switch --quiet develop
+git pull --quiet --ff-only
+git fetch --quiet --tags
+
+PREV_VERSION=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || echo "0.0.0")
+echo "Last release: $PREV_VERSION"
+
+# --- Version and changelog ------------------------------------------------------------
+
+trap 'restore_changelog' ERR
+write_changelog auto
+VERSION=$(newest_version)
+
+if ! is_newer "$PREV_VERSION" "${VERSION:-0.0.0}"; then
+    restore_changelog
+    echo "Nothing to release: no commits since $PREV_VERSION."
+    exit 1
+fi
+
+echo "Suggested version: $VERSION"
+read -r -p "Press Enter to accept it, or type another version: " CHOSEN
+if [ -n "$CHOSEN" ] && [ "$CHOSEN" != "$VERSION" ]; then
+    if ! [[ $CHOSEN =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        restore_changelog
+        echo "'$CHOSEN' isn't a version like 1.2.3."
+        exit 1
+    fi
+    if ! is_newer "$PREV_VERSION" "$CHOSEN"; then
+        restore_changelog
+        echo "$CHOSEN must be later than $PREV_VERSION."
+        exit 1
+    fi
+    restore_changelog
+    write_changelog "$CHOSEN"
+    VERSION=$CHOSEN
+fi
+
+if git rev-parse --quiet --verify "refs/tags/$VERSION" >/dev/null; then
+    restore_changelog
+    echo "Tag $VERSION already exists."
+    exit 1
+fi
+
+NOTES=$(newest_notes)
+echo
+echo "---- $VERSION ----"
+echo "$NOTES"
+echo "------------------"
+echo
+if [ -z "$NOTES" ]; then
+    echo "Note: these commits are all chores, refactors and the like, which the changelog"
+    echo "doesn't list, so this version's entry will be empty."
+    echo
+fi
+
+if ! confirm "Release $PREV_VERSION -> $VERSION?"; then
+    restore_changelog
+    echo "Stopped. Nothing was changed."
+    exit 1
+fi
+
+# --- Release branch -------------------------------------------------------------------
+
+BRANCH="release/$VERSION"
+git switch --quiet -c "$BRANCH"
+git add "$CHANGELOG"
+git commit --quiet -m "chore(release): $VERSION" -m "$NOTES"
+trap - ERR
+git push --quiet --set-upstream origin "$BRANCH"
+
+REPO_URL=$(git remote get-url origin | sed -E 's#^git@github\.com:#https://github.com/#; s#\.git$##')
+TITLE="chore%28release%29%3A%20$VERSION"
+
+cat <<EOF
+
+Pushed $BRANCH. Next:
+
+  1. Open the pull request into develop and squash-merge it once CI passes
+     (keep the title "chore(release): $VERSION"):
+     $REPO_URL/compare/develop...$BRANCH?expand=1&title=$TITLE
+
+  2. Check the release on the dev environment.
+
+  3. Open the release pull request from develop into main and merge it with a merge
+     commit. GitHub Actions then tags $VERSION and publishes the release notes:
+     $REPO_URL/compare/main...develop?expand=1&title=Release%20$VERSION
+EOF
