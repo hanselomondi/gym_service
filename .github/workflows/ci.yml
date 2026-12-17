@@ -64,6 +64,33 @@ jobs:
           [ -s /tmp/base.yaml ] || exit 0
           docker run --rm -v /tmp:/base -v "$PWD/backend:/head" tufin/oasdiff breaking /base/base.yaml /head/openapi.yaml --fail-on ERR
 
+  release-gate:
+    # Only a prepared release reaches main: the pull request must come from this repo's
+    # develop, and develop must hold the "chore(release): X.Y.Z" commit that
+    # `make release` creates, for a version that isn't tagged yet, with only ci, docs or
+    # test commits after it (see scripts/check-release). Skipped (which counts as
+    # passing) on every other pull request.
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pull request comes from develop
+        run: |
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ] || [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::Only develop merges into main. Merge your branch into develop first."
+            exit 1
+          fi
+      - name: Develop holds a prepared release, with nothing unreleased after it
+        run: |
+          git fetch --quiet --tags
+          scripts/check-release "$HEAD_SHA"
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

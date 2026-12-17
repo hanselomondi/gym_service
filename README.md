@@ -98,6 +98,36 @@ After changing an API endpoint, regenerate and commit the schema and frontend ty
 cd backend && uv run python manage.py spectacular --file openapi.yaml && cd ../frontend && npm run api:types
 ```
 
+## Branches and releases
+
+| Branch | Deploys to | Changes arrive by |
+| --- | --- | --- |
+| `feat/*`, `fix/*`, `chore/*` | nothing; CI runs on the pull request | your commits |
+| `develop` (default) | dev on Render | pull request, squash-merged |
+| `main` | prod on Render (once it exists) | release pull request from `develop`, merge commit |
+
+Both `develop` and `main` are protected by GitHub rulesets: no direct pushes, no force
+pushes, CI must pass. Write commit messages and pull request titles as
+[conventional commits](https://www.conventionalcommits.org/) (`feat: …`, `fix(api): …`):
+the squash-merge uses the title, and the changelog and version are worked out from it.
+
+To release:
+
+1. `make release` on an up-to-date `develop`. It suggests the next version (breaking
+   change → major, feat → minor, anything else → patch; on 0.x a breaking change bumps
+   the minor), lets you change it, shows the changelog, and pushes a
+   `release/<version>` branch with the `CHANGELOG.md` update.
+2. Squash-merge that branch's pull request into `develop`, titled
+   `chore(release): <version>`. Dev now runs the release; check it there.
+3. Open a pull request from `develop` into `main` and merge it with a merge commit. The
+   `release-gate` check (`scripts/check-release`) only allows this when `develop` has
+   that release commit and nothing after it except `ci`, `docs` or `test` commits.
+4. On `main`, the Release workflow tags the version and publishes its notes as a GitHub
+   release. Render deploys prod from `main`.
+
+A fix needed in production goes the same way: `fix/*` → `develop` → `make release` →
+`main`.
+
 ## How the backend is put together
 
 - **Tenancy**: every gym-owned model inherits `TenantScopedModel`. Its `objects`
