@@ -120,7 +120,8 @@ To release:
 2. Squash-merge that branch's pull request into `develop`, titled
    `chore(release): <version>`. Dev now runs the release; check it there.
 3. Open a pull request from `develop` into `main` and merge it with a merge commit. The
-   `release-gate` check only allows this when `develop` ends with that release commit.
+   `release-gate` check (`scripts/check-release`) only allows this when `develop` has
+   that release commit and nothing after it except `ci`, `docs` or `test` commits.
 4. On `main`, the Release workflow tags the version and publishes its notes as a GitHub
    release. Render deploys prod from `main`.
 

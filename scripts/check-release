@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Is <commit> (develop's head, in a release pull request) a prepared release?
+#
+#   scripts/check-release <commit>
+#
+# Passes when:
+#   - CHANGELOG.md at <commit> names a version that isn't tagged yet,
+#   - develop has the "chore(release): <version>" commit that `make release` creates
+#     (GitHub's squash merge may add " (#12)" to it), and
+#   - everything after that commit is ci, docs or test work: nothing that changes the app
+#     or would belong in the changelog. A feat or fix after it needs a new `make release`.
+# Run by the release-gate job in .github/workflows/ci.yml. Needs tags fetched.
+set -euo pipefail
+
+head=${1:?usage: scripts/check-release <commit>}
+
+version=$({ git show "$head:CHANGELOG.md" 2>/dev/null || true; } \
+    | awk '/^## \[/ { v = $2; sub(/^\[/, "", v); sub(/\].*/, "", v); print v; exit }')
+if [ -z "$version" ]; then
+    echo "::error::No version in CHANGELOG.md. Run make release and merge its pull request into develop first."
+    exit 1
+fi
+
+if git rev-parse --quiet --verify "refs/tags/$version" >/dev/null; then
+    echo "::error::$version is already released. Run make release for a new version."
+    exit 1
+fi
+
+escaped=${version//./\\.}
+release_commit=$(grep -E -m1 "^[0-9a-f]+ chore\(release\): $escaped( \(#[0-9]+\))?$" \
+    <<<"$(git log --format='%H %s' "$head")" | cut -d' ' -f1 || true)
+if [ -z "$release_commit" ]; then
+    echo "::error::develop has no \"chore(release): $version\" commit. Run make release and merge its pull request into develop first."
+    exit 1
+fi
+
+unreleased=$(git log --format='%h %s' "$release_commit..$head" \
+    | grep -v -E '^[0-9a-f]+ (ci|docs|test)(\([^)]*\))?: ' || true)
+if [ -n "$unreleased" ]; then
+    echo "::error::develop has changes after the $version release commit that aren't in its changelog. Run make release again to include them."
+    echo "$unreleased"
+    exit 1
+fi
+
+echo "Releasing $version"
