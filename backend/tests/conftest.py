@@ -33,3 +33,20 @@ def client_for():
         return client
 
     return make
+
+
+@pytest.fixture(autouse=True)
+def _offline_services(settings):
+    """No test talks to Keycloak, Africa's Talking or a mail server."""
+    from django.core.cache import cache
+
+    from apps.accounts.identity import FakeIdentityProvider
+
+    settings.IDENTITY_PROVIDER = "apps.accounts.identity.FakeIdentityProvider"
+    settings.SMS_BACKEND = "log"
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    settings.APP_BASE_URL = "http://app.test"
+    FakeIdentityProvider.reset()
+    cache.clear()  # throttle counters
+    yield
+    FakeIdentityProvider.reset()

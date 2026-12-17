@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.tenancy",
+    "apps.messaging",
 ]
 
 MIDDLEWARE = [
@@ -116,6 +117,39 @@ OIDC_AUDIENCE = env.str("OIDC_AUDIENCE", default="gym-api")
 OIDC_JWKS_URL = env.str("OIDC_JWKS_URL", default=f"{OIDC_ISSUER}/protocol/openid-connect/certs")
 OIDC_PLATFORM_ADMIN_ROLE = env.str("OIDC_PLATFORM_ADMIN_ROLE", default="platform_admin")
 
+# The API's own Keycloak account, for creating logins and setting passwords
+# (apps.accounts.identity). KEYCLOAK_URL is the server as the API reaches it, which
+# inside Docker can differ from the issuer the browser sees.
+_issuer_base, _, _issuer_realm = OIDC_ISSUER.rstrip("/").rpartition("/realms/")
+KEYCLOAK_URL = env.str("KEYCLOAK_URL", default=_issuer_base)
+KEYCLOAK_REALM = env.str("KEYCLOAK_REALM", default=_issuer_realm)
+KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="gym-backend")
+# Empty counts as unset, so a blank line in .env still gets the local dev secret.
+KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="") or (
+    "gym-backend-dev-secret" if APP_ENV in {"local", "test"} else ""
+)
+IDENTITY_PROVIDER = env.str("IDENTITY_PROVIDER", default="apps.accounts.identity.KeycloakAdminClient")
+
+# --- Onboarding and messages -----------------------------------------------
+# Where people open the web app; activation links point here.
+APP_BASE_URL = env.str("APP_BASE_URL", default="http://localhost:3000").rstrip("/")
+INVITATION_TTL_HOURS = env.int("INVITATION_TTL_HOURS", default=48)
+
+# SMS: "log" writes messages to the log only (local); "africastalking" sends them
+# (username "sandbox" on dev, which shows them in Africa's Talking's simulator).
+SMS_BACKEND = env.str("SMS_BACKEND", default="log")
+AFRICASTALKING_USERNAME = env.str("AFRICASTALKING_USERNAME", default="sandbox")
+AFRICASTALKING_API_KEY = env.str("AFRICASTALKING_API_KEY", default="")
+AFRICASTALKING_SENDER_ID = env.str("AFRICASTALKING_SENDER_ID", default="")
+
+EMAIL_BACKEND = env.str("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env.str("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="Gym Platform <no-reply@localhost>")
+
 # --- API --------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.OIDCAuthentication"],
@@ -128,6 +162,8 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.api.errors.problem_details_handler",
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
+    # Only the public invitation endpoints are throttled (per client IP).
+    "DEFAULT_THROTTLE_RATES": {"invitations": env.str("INVITATION_THROTTLE_RATE", default="30/hour")},
 }
 
 SPECTACULAR_SETTINGS = {
@@ -153,6 +189,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "RoleEnum": "apps.tenancy.models.Role",
         "MembershipStateEnum": "apps.tenancy.models.GymMembership.State",
+        "InvitationStateEnum": "apps.tenancy.models.Invitation.State",
+        "ChannelEnum": "apps.messaging.models.Channel",
     },
 }
 

@@ -47,6 +47,7 @@ services:
       DATABASE_URL: postgres://gym:gym@db:5432/gym
       OIDC_ISSUER: http://localhost:8080/realms/gym-dev
       OIDC_JWKS_URL: http://keycloak:8080/realms/gym-dev/protocol/openid-connect/certs
+      KEYCLOAK_URL: http://keycloak:8080 # the issuer's localhost:8080 isn't Keycloak inside this container
       DJANGO_ALLOWED_HOSTS: "*"
     ports: ["8000:8000"]
     depends_on:

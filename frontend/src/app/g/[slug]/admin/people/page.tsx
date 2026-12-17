@@ -8,8 +8,11 @@ import { Card, EmptyState, Eyebrow, Heading, Initials, KeyValue } from "@/compon
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { StatusPill } from "@/components/ui/status-pill";
 import { api, type GymMembership, type Problem } from "@/lib/api";
+import { type Role, ROLE_LABEL } from "@/lib/onboarding";
 import { getMe } from "@/lib/session";
 
+import { InvitationPanel } from "./invitation-panel";
+import { OnboardDialog } from "./onboard-dialog";
 import { TransitionButtons } from "./transition-buttons";
 
 export const metadata: Metadata = { title: "People" };
@@ -22,27 +25,32 @@ const ROLE_TABS = [
   { value: "admin", label: "Admins" },
 ] as const;
 
-type Role = Exclude<(typeof ROLE_TABS)[number]["value"], "">;
+function roleFrom(value: unknown): Role | "" {
+  return ROLE_TABS.some((t) => t.value === value) ? (value as Role | "") : "";
+}
 
-const ROLE_LABEL: Record<string, string> = {
-  client: "Member",
-  instructor: "Instructor",
-  staff: "Staff",
-  admin: "Admin",
-};
+function roleLabel(role: string): string {
+  return ROLE_LABEL[role as Role] ?? role;
+}
 
 /**
  * Everyone in the gym. Each row opens a detail panel (?person=<id>) with their contact
- * details and the status changes the API allows. Onboarding arrives with phase F1.
+ * details, their set-password link if they haven't activated, and the status changes the
+ * API allows. "Onboard person" adds someone.
  */
 export default function PeoplePage({ params, searchParams }: PageProps<"/g/[slug]/admin/people">) {
   return (
     <>
-      <div className="flex flex-col gap-2.5">
-        <Eyebrow>Everyone in this gym</Eyebrow>
-        <Heading as="h1" size="page">
-          People
-        </Heading>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2.5">
+          <Eyebrow>Everyone in this gym</Eyebrow>
+          <Heading as="h1" size="page">
+            People
+          </Heading>
+        </div>
+        <Suspense fallback={null}>
+          <OnboardButton params={params} searchParams={searchParams} />
+        </Suspense>
       </div>
       <Suspense fallback={<Skeleton lines={6} />}>
         <People params={params} searchParams={searchParams} />
@@ -51,20 +59,30 @@ export default function PeoplePage({ params, searchParams }: PageProps<"/g/[slug
   );
 }
 
+async function OnboardButton({
+  params,
+  searchParams,
+}: Pick<PageProps<"/g/[slug]/admin/people">, "params" | "searchParams">) {
+  const [{ slug }, query, me] = await Promise.all([params, searchParams, getMe()]);
+  const gymName = me?.gyms.find((g) => g.gym_slug === slug)?.gym_name ?? slug;
+  // Onboarding from the Instructors tab suggests the instructor role, and so on.
+  const defaultRole = roleFrom(query.role) || "client";
+  return <OnboardDialog slug={slug} gymName={gymName} defaultRole={defaultRole} />;
+}
+
 async function People({
   params,
   searchParams,
 }: Pick<PageProps<"/g/[slug]/admin/people">, "params" | "searchParams">) {
   const { slug } = await params;
   const query = await searchParams;
-  const roleParam = typeof query.role === "string" ? query.role : "";
-  const role = ROLE_TABS.some((t) => t.value === roleParam) ? roleParam : "";
+  const role = roleFrom(query.role);
   const personId = typeof query.person === "string" ? query.person : null;
 
   const client = await api(slug);
   const [list, detail, me] = await Promise.all([
     client.GET("/api/v1/memberships/", {
-      params: { query: { page_size: 200, ...(role ? { role: role as Role } : {}) } },
+      params: { query: { page_size: 200, ...(role ? { role } : {}) } },
     }),
     personId
       ? client.GET("/api/v1/memberships/{id}/", { params: { path: { id: personId } } })
@@ -111,8 +129,7 @@ async function People({
 
         {people.length === 0 ? (
           <EmptyState title="Nobody here yet">
-            People appear here once they are onboarded. Onboarding from this screen arrives with the
-            next release.
+            Use Onboard person to add someone. They get a link to set their password.
           </EmptyState>
         ) : (
           <div className="overflow-x-auto">
@@ -191,7 +208,7 @@ function PersonRow({
           </span>
         </span>
       </span>
-      <span className="text-ink-soft">{ROLE_LABEL[person.role] ?? person.role}</span>
+      <span className="text-ink-soft">{roleLabel(person.role)}</span>
       <span>
         <StatusPill state={person.state} />
       </span>
@@ -271,11 +288,21 @@ function PersonDetail({
         <span className="eyebrow">In this gym</span>
         <KeyValue
           items={[
-            ["Role", ROLE_LABEL[person.role] ?? person.role],
+            ["Role", roleLabel(person.role)],
             ["Added", since],
           ]}
         />
       </section>
+      {person.state === "invited" && (
+        <InvitationPanel
+          slug={slug}
+          membershipId={person.id}
+          firstName={person.user.first_name || name}
+          phone={person.user.phone_number}
+          email={person.user.email}
+          invitation={person.invitation}
+        />
+      )}
       <section className="flex flex-col gap-3 border-t border-line pt-4.5">
         <span className="eyebrow">Actions</span>
         <TransitionButtons

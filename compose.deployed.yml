@@ -58,6 +58,11 @@ services:
       PLATFORM_BASE_DOMAIN: localhost
       OIDC_ISSUER: *issuer
       OIDC_AUDIENCE: gym-api
+      # Onboarding: links in SMS/email point at the web app; messages are only logged
+      # (read them with `docker compose -f compose.deployed.yml exec api python manage.py outbox`).
+      APP_BASE_URL: http://app.localhost
+      KEYCLOAK_ADMIN_CLIENT_SECRET: gym-backend-dev-secret
+      SMS_BACKEND: log
     depends_on:
       db: { condition: service_healthy }
 

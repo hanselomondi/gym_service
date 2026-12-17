@@ -11,6 +11,25 @@ export type { Problem } from "./problem";
 export type Me = components["schemas"]["Me"];
 export type GymMembership = components["schemas"]["GymMembership"];
 export type PublicGym = components["schemas"]["PublicGym"];
+export type InvitationSummary = components["schemas"]["InvitationSummary"];
+export type PublicInvitation = components["schemas"]["PublicInvitation"];
+export type OnboardPersonRequest = components["schemas"]["OnboardPersonRequest"];
+
+/**
+ * openapi-fetch hands `fetch` a Request object. On the server, Next's patched fetch rebuilds
+ * such a Request from its body stream and the body can arrive empty (seen with POSTs from
+ * server actions). Passing the URL and an init with the body as text avoids that path.
+ */
+async function fetchWithPlainBody(request: Request): Promise<Response> {
+  const hasBody = request.method !== "GET" && request.method !== "HEAD";
+  return fetch(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: hasBody ? await request.text() : undefined,
+    signal: request.signal,
+    cache: "no-store",
+  });
+}
 
 /**
  * Typed client for the Django API, generated from backend/openapi.yaml.
@@ -29,7 +48,7 @@ export async function api(gym?: string) {
   };
   const client = createClient<paths>({
     baseUrl: process.env.API_URL ?? "http://localhost:8000",
-    cache: "no-store",
+    fetch: fetchWithPlainBody,
   });
   client.use(withAuth);
   return client;
@@ -39,6 +58,6 @@ export async function api(gym?: string) {
 export function publicApi() {
   return createClient<paths>({
     baseUrl: process.env.API_URL ?? "http://localhost:8000",
-    cache: "no-store",
+    fetch: fetchWithPlainBody,
   });
 }
