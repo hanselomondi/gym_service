@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Wordmark } from "@/components/app/brand";
-import { ButtonLink, buttonClasses } from "@/components/ui/button";
+import { ButtonAnchor, ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Card, Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
 import { publicApi, type PublicGym } from "@/lib/api";
 
@@ -64,7 +63,7 @@ function Hero({ gym }: { gym: PublicGym }) {
           >
             Book a visit
           </a>
-          <ButtonLink href={`/g/${gym.slug}/enter`} variant="light">
+          <ButtonAnchor href={`/g/${gym.slug}/enter`} variant="light">
             <svg
               width="16"
               height="16"
@@ -79,7 +78,7 @@ function Hero({ gym }: { gym: PublicGym }) {
               <path d="M4 21a8 8 0 0 1 16 0" />
             </svg>
             Member login
-          </ButtonLink>
+          </ButtonAnchor>
         </div>
       </header>
       <div className="relative z-20 mx-auto flex w-full max-w-[1320px] flex-col items-center gap-5 px-8 pb-14 text-center max-sm:px-4">
@@ -237,9 +236,10 @@ function Visit({ gym }: { gym: PublicGym }) {
         </div>
         <div className="flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[13px] text-faint">
           <span>© {gym.name}</span>
-          <Link href={`/g/${gym.slug}/enter`} className="text-lime hover:text-lime-hover">
+          {/* A plain link: see ButtonAnchor for why links into sign-in don't use <Link>. */}
+          <a href={`/g/${gym.slug}/enter`} className="text-lime hover:text-lime-hover">
             Member and staff login
-          </Link>
+          </a>
         </div>
       </div>
     </footer>
