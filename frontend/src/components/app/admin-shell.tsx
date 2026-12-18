@@ -28,6 +28,7 @@ export function AdminShell({
   const nav: NavItem[] = [
     { href: base, label: "Dashboard", icon: "dashboard", exact: true },
     { href: `${base}/people`, label: "People", icon: "people" },
+    { href: `${base}/plans`, label: "Plans", icon: "plans" },
   ];
   return (
     <div className="flex min-h-screen flex-wrap">

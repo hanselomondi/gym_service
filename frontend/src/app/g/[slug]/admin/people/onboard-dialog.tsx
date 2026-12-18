@@ -1,13 +1,13 @@
 "use client";
 
-import * as Dialog from "@radix-ui/react-dialog";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useState, useTransition } from "react";
+import { type FormEvent, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
+import { Field, FieldError, FormDialog } from "@/components/ui/form-dialog";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import {
   type Channel,
@@ -117,157 +117,113 @@ export function OnboardDialog({
   }
 
   return (
-    <Dialog.Root
+    <FormDialog
       open={open}
       onOpenChange={(next) => {
-        if (pending) return;
         setOpen(next);
         if (!next) reset();
       }}
+      trigger={<Button>Onboard person</Button>}
+      title="Onboard a person"
+      description="They get a link to set their password. Their phone number is their username, or their email if you only give an email."
+      submitLabel="Continue"
+      pendingLabel="Onboarding…"
+      pending={pending}
+      onSubmit={submit}
     >
-      <Dialog.Trigger asChild>
-        <Button>Onboard person</Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[rgba(5,6,4,.72)]" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[18px] border border-line-strong bg-surface p-7 shadow-[0_24px_60px_rgba(0,0,0,.6)] max-sm:p-5">
-          <div className="flex flex-col gap-1.5">
-            <Dialog.Title className="m-0 display text-[26px]">Onboard a person</Dialog.Title>
-            <Dialog.Description className="m-0 text-sm leading-relaxed text-ink-soft">
-              They get a link to set their password. Their phone number is their username, or their
-              email if you only give an email.
-            </Dialog.Description>
-          </div>
-
-          <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-              <Field id="onboard-first-name" error={errors.first_name}>
-                <TextField
-                  id="onboard-first-name"
-                  aria-describedby={errors.first_name ? "onboard-first-name-error" : undefined}
-                  label="First name"
-                  autoComplete="off"
-                  value={values.first_name}
-                  onChange={(e) => set("first_name", e.target.value)}
-                  aria-invalid={!!errors.first_name}
-                />
-              </Field>
-              <Field id="onboard-last-name" error={errors.last_name}>
-                <TextField
-                  id="onboard-last-name"
-                  aria-describedby={errors.last_name ? "onboard-last-name-error" : undefined}
-                  label="Last name"
-                  autoComplete="off"
-                  value={values.last_name}
-                  onChange={(e) => set("last_name", e.target.value)}
-                  aria-invalid={!!errors.last_name}
-                />
-              </Field>
-            </div>
-            <Field id="onboard-phone" error={errors.phone_number}>
-              <TextField
-                id="onboard-phone"
-                aria-describedby={errors.phone_number ? "onboard-phone-error" : undefined}
-                label="Phone number"
-                type="tel"
-                inputMode="tel"
-                autoComplete="off"
-                placeholder="0712 345 678"
-                value={values.phone_number}
-                onChange={(e) => set("phone_number", e.target.value)}
-                aria-invalid={!!errors.phone_number}
-              />
-            </Field>
-            <Field id="onboard-email" error={errors.email}>
-              <TextField
-                id="onboard-email"
-                aria-describedby={errors.email ? "onboard-email-error" : undefined}
-                label="Email (optional)"
-                type="email"
-                autoComplete="off"
-                value={values.email}
-                onChange={(e) => set("email", e.target.value)}
-                aria-invalid={!!errors.email}
-              />
-            </Field>
-            <Field id="onboard-role" error={errors.role}>
-              <SelectField
-                id="onboard-role"
-                label="Role in this gym"
-                value={values.role}
-                onChange={(e) => set("role", e.target.value as Role)}
-              >
-                {(Object.keys(ROLE_LABEL) as Role[]).map((role) => (
-                  <option key={role} value={role}>
-                    {ROLE_LABEL[role]}
-                  </option>
-                ))}
-              </SelectField>
-            </Field>
-            <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-              <legend className="mb-2 text-[13px] font-semibold text-ink-soft">
-                Send the link by
-              </legend>
-              <div className="flex flex-wrap gap-2.5">
-                {(["sms", "email"] as Channel[]).map((channel) => (
-                  <label
-                    key={channel}
-                    className={cn(
-                      "inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border-[1.5px] px-4.5 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-lime",
-                      values.channel === channel
-                        ? "border-lime bg-lime-deep text-lime"
-                        : "border-line-strong text-ink-soft hover:border-lime",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="channel"
-                      value={channel}
-                      checked={values.channel === channel}
-                      onChange={() => set("channel", channel)}
-                      className="accent-lime"
-                    />
-                    {channel === "sms" ? "SMS" : "Email"}
-                  </label>
-                ))}
-              </div>
-              {errors.channel && (
-                <FieldError id="onboard-channel-error">{errors.channel}</FieldError>
+      <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+        <Field id="onboard-first-name" error={errors.first_name}>
+          <TextField
+            id="onboard-first-name"
+            aria-describedby={errors.first_name ? "onboard-first-name-error" : undefined}
+            label="First name"
+            autoComplete="off"
+            value={values.first_name}
+            onChange={(e) => set("first_name", e.target.value)}
+            aria-invalid={!!errors.first_name}
+          />
+        </Field>
+        <Field id="onboard-last-name" error={errors.last_name}>
+          <TextField
+            id="onboard-last-name"
+            aria-describedby={errors.last_name ? "onboard-last-name-error" : undefined}
+            label="Last name"
+            autoComplete="off"
+            value={values.last_name}
+            onChange={(e) => set("last_name", e.target.value)}
+            aria-invalid={!!errors.last_name}
+          />
+        </Field>
+      </div>
+      <Field id="onboard-phone" error={errors.phone_number}>
+        <TextField
+          id="onboard-phone"
+          aria-describedby={errors.phone_number ? "onboard-phone-error" : undefined}
+          label="Phone number"
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          placeholder="0712 345 678"
+          value={values.phone_number}
+          onChange={(e) => set("phone_number", e.target.value)}
+          aria-invalid={!!errors.phone_number}
+        />
+      </Field>
+      <Field id="onboard-email" error={errors.email}>
+        <TextField
+          id="onboard-email"
+          aria-describedby={errors.email ? "onboard-email-error" : undefined}
+          label="Email (optional)"
+          type="email"
+          autoComplete="off"
+          value={values.email}
+          onChange={(e) => set("email", e.target.value)}
+          aria-invalid={!!errors.email}
+        />
+      </Field>
+      <Field id="onboard-role" error={errors.role}>
+        <SelectField
+          id="onboard-role"
+          label="Role in this gym"
+          value={values.role}
+          onChange={(e) => set("role", e.target.value as Role)}
+        >
+          {(Object.keys(ROLE_LABEL) as Role[]).map((role) => (
+            <option key={role} value={role}>
+              {ROLE_LABEL[role]}
+            </option>
+          ))}
+        </SelectField>
+      </Field>
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 text-[13px] font-semibold text-ink-soft">Send the link by</legend>
+        <div className="flex flex-wrap gap-2.5">
+          {(["sms", "email"] as Channel[]).map((channel) => (
+            <label
+              key={channel}
+              className={cn(
+                "inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border-[1.5px] px-4.5 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-lime",
+                values.channel === channel
+                  ? "border-lime bg-lime-deep text-lime"
+                  : "border-line-strong text-ink-soft hover:border-lime",
               )}
-            </fieldset>
+            >
+              <input
+                type="radio"
+                name="channel"
+                value={channel}
+                checked={values.channel === channel}
+                onChange={() => set("channel", channel)}
+                className="accent-lime"
+              />
+              {channel === "sms" ? "SMS" : "Email"}
+            </label>
+          ))}
+        </div>
+        {errors.channel && <FieldError id="onboard-channel-error">{errors.channel}</FieldError>}
+      </fieldset>
 
-            {problem && <ProblemNotice problem={problem} />}
-
-            <div className="mt-1 flex flex-wrap justify-end gap-2.5">
-              <Dialog.Close asChild>
-                <Button variant="ghost" disabled={pending}>
-                  Cancel
-                </Button>
-              </Dialog.Close>
-              <Button type="submit" disabled={pending}>
-                {pending ? "Onboarding…" : "Continue"}
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
-function Field({ id, error, children }: { id: string; error?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      {children}
-      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-    </div>
-  );
-}
-
-function FieldError({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <p id={id} className="m-0 text-xs font-semibold text-red-soft">
-      {children}
-    </p>
+      {problem && <ProblemNotice problem={problem} />}
+    </FormDialog>
   );
 }

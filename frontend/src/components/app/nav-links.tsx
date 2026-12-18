@@ -22,6 +22,12 @@ const icons = {
       <rect x="3" y="16" width="7" height="5" rx="1" />
     </>
   ),
+  plans: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 10h18M7 15h4" />
+    </>
+  ),
   people: (
     <>
       <circle cx="9" cy="8" r="4" />

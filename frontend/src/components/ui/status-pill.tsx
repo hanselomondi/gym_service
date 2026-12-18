@@ -19,6 +19,11 @@ const stateTones: Record<string, Tone> = {
   expired: "warn",
   suspended: "warn",
   cancelled: "neutral",
+  pending_payment: "info",
+  retired: "neutral",
+  removed: "neutral",
+  revoked: "bad",
+  verified: "good",
 };
 
 export function toneForState(state: string): Tone {

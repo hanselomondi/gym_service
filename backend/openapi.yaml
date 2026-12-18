@@ -13,6 +13,539 @@ info:
 
     **State changes**: stateful resources list `available_transitions` and change state only through `POST …/{id}/transitions/{name}/`.
 paths:
+  /api/v1/dependants/:
+    get:
+      operationId: dependants_list
+      description: People on a family subscription who only need door access. Changes
+        apply from the next period.
+      summary: List dependants
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - active
+          - removed
+        description: |-
+          * `active` - Active
+          * `removed` - Removed
+      - in: query
+        name: subscription
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - subscriptions
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDependantList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: dependants_create
+      description: They get a seat from the next period. 409 `seats-full` if the plan
+        has no seat left.
+      summary: Add a dependant
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DependantRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dependant'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/dependants/{id}/:
+    get:
+      operationId: dependants_retrieve
+      description: People on a family subscription who only need door access. Changes
+        apply from the next period.
+      summary: Get a dependant
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this dependant.
+        required: true
+      tags:
+      - subscriptions
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dependant'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/dependants/{id}/transitions/{transition}/:
+    post:
+      operationId: dependants_transitions_create
+      description: Runs the named transition. Valid names for an object are listed
+        in its `available_transitions`. Returns 409 `invalid-transition` if the object's
+        current state does not allow it, and 403 if your role does not.
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this dependant.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dependant'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/eligibilities/:
+    get:
+      operationId: eligibilities_list
+      description: Proof, checked in person, that someone may use student plans.
+      summary: List eligibility proofs
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: member
+        schema:
+          type: string
+          format: uuid
+        description: A person's membership id (from People).
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: rule
+        schema:
+          type: string
+          enum:
+          - age_under
+          - student_id
+        description: |-
+          * `student_id` - Student ID
+          * `age_under` - Under the age limit (national ID or passport)
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - revoked
+          - verified
+        description: |-
+          * `verified` - Verified
+          * `revoked` - Revoked
+      tags:
+      - eligibility
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEligibilityList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: eligibilities_create
+      description: 'Records an ID an admin has checked in person. Only the ID type
+        and its last 4 characters are kept. Valid until: a student ID''s expiry (12
+        months from today if it has none), or the day before the person reaches the
+        gym''s age limit.'
+      summary: Record an eligibility proof
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - eligibility
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddEligibilityRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Eligibility'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/eligibilities/{id}/:
+    get:
+      operationId: eligibilities_retrieve
+      description: Proof, checked in person, that someone may use student plans.
+      summary: Get an eligibility proof
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this eligibility.
+        required: true
+      tags:
+      - eligibility
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Eligibility'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/eligibilities/{id}/transitions/{transition}/:
+    post:
+      operationId: eligibilities_transitions_create
+      description: Runs the named transition. Valid names for an object are listed
+        in its `available_transitions`. Returns 409 `invalid-transition` if the object's
+        current state does not allow it, and 403 if your role does not.
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this eligibility.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - eligibility
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Eligibility'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -447,6 +980,436 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/my/subscription/:
+    get:
+      operationId: my_subscription_retrieve
+      description: Your plan, days left, current period and what your next renewal
+        costs. 404 `no-subscription`.
+      summary: My subscription
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MySubscription'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/plans/:
+    get:
+      operationId: plans_list
+      description: What a gym sells. Admins only; the public list is `public/gyms/{slug}/plans/`.
+      summary: List this gym's plans
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: query
+        name: category
+        schema:
+          type: string
+          enum:
+          - corporate
+          - family
+          - other
+          - standard
+          - student
+        description: |-
+          * `standard` - Standard
+          * `student` - Student
+          * `family` - Family
+          * `corporate` - Corporate
+          * `other` - Other
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - active
+          - retired
+        description: |-
+          * `active` - Active
+          * `retired` - Retired
+      tags:
+      - plans
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlanList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: plans_create
+      description: What a gym sells. Admins only; the public list is `public/gyms/{slug}/plans/`.
+      summary: Create a plan
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/plans/{id}/:
+    get:
+      operationId: plans_retrieve
+      description: What a gym sells. Admins only; the public list is `public/gyms/{slug}/plans/`.
+      summary: Get a plan
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      tags:
+      - plans
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: plans_partial_update
+      description: A price change applies to periods bought afterwards; nobody's current
+        period changes.
+      summary: Edit a plan
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/plans/{id}/retire/:
+    post:
+      operationId: plans_retire_create
+      description: Stops offering the plan. People on it keep their current period
+        and move to `replacement` at their next renewal. 400 `replacement-required`
+        if people are on it and no replacement is given.
+      summary: Retire a plan
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetirePlanRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/plans/{id}/transitions/{transition}/:
+    post:
+      operationId: plans_transitions_create
+      description: Runs the named transition. Valid names for an object are listed
+        in its `available_transitions`. Returns 409 `invalid-transition` if the object's
+        current state does not allow it, and 403 if your role does not.
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/public/gyms/{slug}/:
     get:
       operationId: public_gyms_retrieve
@@ -467,6 +1430,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicGym'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/public/gyms/{slug}/plans/:
+    get:
+      operationId: public_gyms_plans_list
+      description: Active plans the gym shows publicly, cheapest first. No authentication.
+      summary: A gym's plans, for its public site
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicPlan'
           description: ''
         '400':
           description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
@@ -585,6 +1594,347 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/subscriptions/:
+    get:
+      operationId: subscriptions_list
+      description: Who is on which plan, until when. Periods are added by payments.
+      summary: List subscriptions
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: query
+        name: category
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: holder
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: member
+        schema:
+          type: string
+          format: uuid
+        description: A person's membership id (from People).
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: plan
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - active
+          - cancelled
+          - expired
+          - pending_payment
+          - suspended
+        description: |-
+          * `pending_payment` - Pending payment
+          * `active` - Active
+          * `expired` - Expired
+          * `suspended` - Suspended
+          * `cancelled` - Cancelled
+      tags:
+      - subscriptions
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSubscriptionList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: subscriptions_create
+      description: 'Starts in `pending_payment`; the first payment makes it `active`.
+        Errors: 409 `already-subscribed`, `not-eligible`, `plan-retired`, `not-a-member`.'
+      summary: Subscribe someone to a plan
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscribeRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionDetail'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/subscriptions/{id}/:
+    get:
+      operationId: subscriptions_retrieve
+      description: Who is on which plan, until when. Periods are added by payments.
+      summary: Get a subscription with its periods
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this subscription.
+        required: true
+      tags:
+      - subscriptions
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionDetail'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/subscriptions/{id}/change-plan/:
+    post:
+      operationId: subscriptions_change_plan_create
+      description: 'The current period and its price don''t change. Errors: 409 `not-eligible`,
+        `seats-full`.'
+      summary: Change the plan from the next renewal
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this subscription.
+        required: true
+      tags:
+      - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePlanRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionDetail'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/subscriptions/{id}/transitions/{transition}/:
+    post:
+      operationId: subscriptions_transitions_create
+      description: Runs the named transition. Valid names for an object are listed
+        in its `available_transitions`. Returns 409 `invalid-transition` if the object's
+        current state does not allow it, and 403 if your role does not.
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this subscription.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionDetail'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     AcceptInvitationRequest:
@@ -596,6 +1946,54 @@ components:
           maxLength: 256
       required:
       - password
+    AddEligibilityRequest:
+      type: object
+      properties:
+        member:
+          type: string
+          format: uuid
+          description: The person's membership id (from People).
+        rule:
+          $ref: '#/components/schemas/EligibilityRuleEnum'
+        id_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        id_last4:
+          type: string
+          minLength: 1
+          description: Only the last 4 characters of the ID.
+          pattern: ^[A-Za-z0-9]{1,4}$
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+          description: Required for the age rule.
+        card_expiry:
+          type: string
+          format: date
+          nullable: true
+          description: 'Student ID: the card''s expiry. Without one, 12 months from
+            today.'
+      required:
+      - id_last4
+      - id_type
+      - member
+      - rule
+    BlankEnum:
+      enum:
+      - ''
+    ChangePlanRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 2000
+      required:
+      - plan
     ChannelEnum:
       enum:
       - sms
@@ -604,6 +2002,172 @@ components:
       description: |-
         * `sms` - SMS
         * `email` - Email
+    Dependant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subscription:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        phone_number:
+          type: string
+          description: E.164, optional
+          maxLength: 20
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/DependantStateEnum'
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - first_name
+      - id
+      - last_name
+      - state
+      - subscription
+    DependantRequest:
+      type: object
+      properties:
+        subscription:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone_number:
+          type: string
+          description: E.164, optional
+          maxLength: 20
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - first_name
+      - last_name
+      - subscription
+    DependantStateEnum:
+      enum:
+      - active
+      - removed
+      type: string
+      description: |-
+        * `active` - Active
+        * `removed` - Removed
+    DurationUnitEnum:
+      enum:
+      - day
+      - week
+      - month
+      type: string
+      description: |-
+        * `day` - Day
+        * `week` - Week
+        * `month` - Month
+    Eligibility:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        rule:
+          allOf:
+          - $ref: '#/components/schemas/EligibilityRuleEnum'
+          readOnly: true
+        id_type:
+          type: string
+          readOnly: true
+          description: e.g. University of Nairobi student ID, national ID
+        id_last4:
+          type: string
+          readOnly: true
+        date_of_birth:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: For the age rule.
+        valid_until:
+          type: string
+          format: date
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/EligibilityStateEnum'
+          readOnly: true
+        valid_today:
+          type: boolean
+          readOnly: true
+          description: Valid today (verified and not past valid_until).
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - date_of_birth
+      - id
+      - id_last4
+      - id_type
+      - rule
+      - state
+      - user
+      - valid_today
+      - valid_until
+    EligibilityRuleEnum:
+      enum:
+      - student_id
+      - age_under
+      type: string
+      description: |-
+        * `student_id` - Student ID
+        * `age_under` - Under the age limit (national ID or passport)
+    EligibilityStateEnum:
+      enum:
+      - verified
+      - revoked
+      type: string
+      description: |-
+        * `verified` - Verified
+        * `revoked` - Revoked
     GymMembership:
       type: object
       description: |-
@@ -810,6 +2374,74 @@ components:
       - gym_slug
       - id
       - role
+    MySubscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/PlanSummary'
+          readOnly: true
+        holder_uses_seat:
+          type: boolean
+          readOnly: true
+          description: On family plans the holder can give their seat to a dependant.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionStateEnum'
+          readOnly: true
+        ends_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Last day of the latest paid period, inclusive.
+        days_left:
+          type: integer
+          nullable: true
+          readOnly: true
+        seats_used:
+          type: integer
+          readOnly: true
+        current_period:
+          allOf:
+          - $ref: '#/components/schemas/Period'
+          nullable: true
+          readOnly: true
+        renewal:
+          allOf:
+          - $ref: '#/components/schemas/Renewal'
+          readOnly: true
+        dependants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dependant'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+          readOnly: true
+      required:
+      - created_at
+      - current_period
+      - days_left
+      - dependants
+      - ends_on
+      - holder_uses_seat
+      - id
+      - periods
+      - plan
+      - renewal
+      - seats_used
+      - state
     OnboardPersonRequest:
       type: object
       properties:
@@ -846,6 +2478,44 @@ components:
       - first_name
       - last_name
       - role
+    PaginatedDependantList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dependant'
+    PaginatedEligibilityList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Eligibility'
     PaginatedGymMembershipList:
       type: object
       required:
@@ -865,6 +2535,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GymMembership'
+    PaginatedPlanList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Plan'
+    PaginatedSubscriptionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
     PatchedGymMembershipRequest:
       type: object
       description: |-
@@ -875,6 +2583,288 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/RoleEnum'
+    PatchedPlanRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 300
+        category:
+          $ref: '#/components/schemas/PlanCategoryEnum'
+        duration_count:
+          type: integer
+          maximum: 32767
+          minimum: 1
+        duration_unit:
+          $ref: '#/components/schemas/DurationUnitEnum'
+        price_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Whole Kenyan shillings. Changes apply to future periods only.
+        max_seats:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          description: People covered, the holder included.
+        eligibility:
+          oneOf:
+          - $ref: '#/components/schemas/PlanEligibilityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        graduates_to:
+          type: string
+          format: uuid
+          nullable: true
+        is_public:
+          type: boolean
+          description: Shown on the gym's public site.
+    Period:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        starts_on:
+          type: string
+          format: date
+          readOnly: true
+        ends_on:
+          type: string
+          format: date
+          readOnly: true
+          description: 'Inclusive: access lasts until the end of this day, gym time.'
+        plan_name:
+          type: string
+          readOnly: true
+        price_kes:
+          type: integer
+          readOnly: true
+        seats:
+          type: array
+          items:
+            type: string
+          description: Names of the people this period covers.
+          readOnly: true
+      required:
+      - ends_on
+      - id
+      - plan_name
+      - price_kes
+      - seats
+      - starts_on
+    Plan:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 300
+        category:
+          $ref: '#/components/schemas/PlanCategoryEnum'
+        duration_count:
+          type: integer
+          maximum: 32767
+          minimum: 1
+        duration_unit:
+          $ref: '#/components/schemas/DurationUnitEnum'
+        price_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Whole Kenyan shillings. Changes apply to future periods only.
+        max_seats:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          description: People covered, the holder included.
+        eligibility:
+          oneOf:
+          - $ref: '#/components/schemas/PlanEligibilityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        graduates_to:
+          type: string
+          format: uuid
+          nullable: true
+        is_public:
+          type: boolean
+          description: Shown on the gym's public site.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/PlanStateEnum'
+          readOnly: true
+        replaced_by:
+          allOf:
+          - $ref: '#/components/schemas/PlanSummary'
+          readOnly: true
+        subscriber_count:
+          type: integer
+          readOnly: true
+          description: Open subscriptions on this plan.
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - duration_count
+      - id
+      - name
+      - price_kes
+      - replaced_by
+      - state
+      - subscriber_count
+      - updated_at
+    PlanCategoryEnum:
+      enum:
+      - standard
+      - student
+      - family
+      - corporate
+      - other
+      type: string
+      description: |-
+        * `standard` - Standard
+        * `student` - Student
+        * `family` - Family
+        * `corporate` - Corporate
+        * `other` - Other
+    PlanEligibilityEnum:
+      enum:
+      - student
+      type: string
+      description: |-
+        * `` - Anyone
+        * `student` - Students and under-age-limit
+    PlanRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 300
+        category:
+          $ref: '#/components/schemas/PlanCategoryEnum'
+        duration_count:
+          type: integer
+          maximum: 32767
+          minimum: 1
+        duration_unit:
+          $ref: '#/components/schemas/DurationUnitEnum'
+        price_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Whole Kenyan shillings. Changes apply to future periods only.
+        max_seats:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          description: People covered, the holder included.
+        eligibility:
+          oneOf:
+          - $ref: '#/components/schemas/PlanEligibilityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        graduates_to:
+          type: string
+          format: uuid
+          nullable: true
+        is_public:
+          type: boolean
+          description: Shown on the gym's public site.
+      required:
+      - duration_count
+      - name
+      - price_kes
+    PlanStateEnum:
+      enum:
+      - active
+      - retired
+      type: string
+      description: |-
+        * `active` - Active
+        * `retired` - Retired
+    PlanSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/PlanCategoryEnum'
+          readOnly: true
+        duration_count:
+          type: integer
+          readOnly: true
+        duration_unit:
+          allOf:
+          - $ref: '#/components/schemas/DurationUnitEnum'
+          readOnly: true
+        price_kes:
+          type: integer
+          readOnly: true
+          description: Whole Kenyan shillings. Changes apply to future periods only.
+        max_seats:
+          type: integer
+          readOnly: true
+          description: People covered, the holder included.
+        eligibility:
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/PlanEligibilityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - category
+      - duration_count
+      - duration_unit
+      - eligibility
+      - id
+      - max_seats
+      - name
+      - price_kes
     Problem:
       type: object
       description: RFC 9457 problem details. Switch on `type`; it is stable across
@@ -935,12 +2925,16 @@ components:
         timezone:
           type: string
           readOnly: true
+        student_age_limit:
+          type: integer
+          readOnly: true
       required:
       - address
       - name
       - opening_hours
       - phone
       - slug
+      - student_age_limit
       - tagline
       - timezone
     PublicInvitation:
@@ -984,6 +2978,80 @@ components:
         * `valid` - valid
         * `expired` - expired
         * `used` - used
+    PublicPlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/PlanCategoryEnum'
+          readOnly: true
+        duration_count:
+          type: integer
+          readOnly: true
+        duration_unit:
+          allOf:
+          - $ref: '#/components/schemas/DurationUnitEnum'
+          readOnly: true
+        price_kes:
+          type: integer
+          readOnly: true
+          description: Whole Kenyan shillings. Changes apply to future periods only.
+        max_seats:
+          type: integer
+          readOnly: true
+          description: People covered, the holder included.
+        eligibility:
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/PlanEligibilityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - category
+      - description
+      - duration_count
+      - duration_unit
+      - eligibility
+      - id
+      - max_seats
+      - name
+      - price_kes
+    ReasonEnum:
+      enum:
+      - same
+      - replaced
+      - graduated
+      type: string
+      description: |-
+        * `same` - same
+        * `replaced` - replaced
+        * `graduated` - graduated
+    Renewal:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/PlanSummary'
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          description: |-
+            `replaced`: the current plan was retired. `graduated`: no valid student proof.
+
+            * `same` - same
+            * `replaced` - replaced
+            * `graduated` - graduated
+      required:
+      - plan
+      - reason
     ResendInvitationRequest:
       type: object
       properties:
@@ -995,6 +3063,18 @@ components:
 
             * `sms` - SMS
             * `email` - Email
+    RetirePlanRequest:
+      type: object
+      properties:
+        replacement:
+          type: string
+          format: uuid
+          nullable: true
+          description: Where people on this plan move at their next renewal. Required
+            if anyone is on it.
+        reason:
+          type: string
+          maxLength: 2000
     RoleEnum:
       enum:
       - admin
@@ -1007,6 +3087,200 @@ components:
         * `instructor` - Instructor
         * `staff` - Staff
         * `client` - Client
+    SubscribeRequest:
+      type: object
+      properties:
+        member:
+          type: string
+          format: uuid
+          description: The person's membership id (from People).
+        plan:
+          type: string
+          format: uuid
+        holder_uses_seat:
+          type: boolean
+          default: true
+      required:
+      - member
+      - plan
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        holder:
+          allOf:
+          - $ref: '#/components/schemas/MemberUser'
+          readOnly: true
+        member:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The holder's membership id in this gym (People row).
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/PlanSummary'
+          readOnly: true
+        holder_uses_seat:
+          type: boolean
+          readOnly: true
+          description: On family plans the holder can give their seat to a dependant.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionStateEnum'
+          readOnly: true
+        ends_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Last day of the latest paid period, inclusive.
+        days_left:
+          type: integer
+          nullable: true
+          readOnly: true
+        seats_used:
+          type: integer
+          readOnly: true
+        current_period:
+          allOf:
+          - $ref: '#/components/schemas/Period'
+          nullable: true
+          readOnly: true
+        renewal:
+          allOf:
+          - $ref: '#/components/schemas/Renewal'
+          readOnly: true
+        dependants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dependant'
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - current_period
+      - days_left
+      - dependants
+      - ends_on
+      - holder
+      - holder_uses_seat
+      - id
+      - member
+      - plan
+      - renewal
+      - seats_used
+      - state
+    SubscriptionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        holder:
+          allOf:
+          - $ref: '#/components/schemas/MemberUser'
+          readOnly: true
+        member:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The holder's membership id in this gym (People row).
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/PlanSummary'
+          readOnly: true
+        holder_uses_seat:
+          type: boolean
+          readOnly: true
+          description: On family plans the holder can give their seat to a dependant.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionStateEnum'
+          readOnly: true
+        ends_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Last day of the latest paid period, inclusive.
+        days_left:
+          type: integer
+          nullable: true
+          readOnly: true
+        seats_used:
+          type: integer
+          readOnly: true
+        current_period:
+          allOf:
+          - $ref: '#/components/schemas/Period'
+          nullable: true
+          readOnly: true
+        renewal:
+          allOf:
+          - $ref: '#/components/schemas/Renewal'
+          readOnly: true
+        dependants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dependant'
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - current_period
+      - days_left
+      - dependants
+      - ends_on
+      - holder
+      - holder_uses_seat
+      - id
+      - member
+      - periods
+      - plan
+      - renewal
+      - seats_used
+      - state
+    SubscriptionStateEnum:
+      enum:
+      - pending_payment
+      - active
+      - expired
+      - suspended
+      - cancelled
+      type: string
+      description: |-
+        * `pending_payment` - Pending payment
+        * `active` - Active
+        * `expired` - Expired
+        * `suspended` - Suspended
+        * `cancelled` - Cancelled
     TransitionRequestRequest:
       type: object
       properties:

@@ -79,6 +79,24 @@ uv run python manage.py outbox --last 5                                         
 docker compose -f compose.deployed.yml exec api python manage.py outbox --last 5  # deployed stack
 ```
 
+## Plans and memberships
+
+Admins set up what the gym sells under **Plans**, and put people on a plan from their
+details in **People**. A membership starts when its first payment is recorded, and each
+payment adds one period, starting the day after the paid-until date (or today if it has
+lapsed). A month runs to the day before the same date next month (15 Jan to 14 Feb).
+Price changes and retired plans only take effect at a member's next renewal. Recording
+payments arrives with slice 1c; until then `seed_dev` gives the demo member a paid month.
+
+Memberships past their paid-until date are marked expired by a command. Until it runs on
+a schedule (Phase 2), run it by hand; it is safe to run more than once:
+
+```bash
+uv run python manage.py expire_subscriptions   # in backend/
+```
+
+Door access doesn't depend on the command: it checks the paid dates directly.
+
 ## Changing the Keycloak realm
 
 Keycloak reads `infra/keycloak/realm-gym-dev.json` only when its database has no

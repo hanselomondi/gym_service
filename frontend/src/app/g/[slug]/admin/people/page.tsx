@@ -7,11 +7,19 @@ import { cn } from "@/components/ui/cn";
 import { Card, EmptyState, Eyebrow, Heading, Initials, KeyValue } from "@/components/ui/primitives";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { StatusPill } from "@/components/ui/status-pill";
-import { api, type GymMembership, type Problem } from "@/lib/api";
+import {
+  api,
+  type Eligibility,
+  type GymMembership,
+  type Plan,
+  type Problem,
+  type Subscription,
+} from "@/lib/api";
 import { type Role, ROLE_LABEL } from "@/lib/onboarding";
 import { getMe } from "@/lib/session";
 
 import { InvitationPanel } from "./invitation-panel";
+import { MembershipPanel } from "./membership-panel";
 import { OnboardDialog } from "./onboard-dialog";
 import { TransitionButtons } from "./transition-buttons";
 
@@ -80,7 +88,7 @@ async function People({
   const personId = typeof query.person === "string" ? query.person : null;
 
   const client = await api(slug);
-  const [list, detail, me] = await Promise.all([
+  const [list, detail, me, membership] = await Promise.all([
     client.GET("/api/v1/memberships/", {
       params: { query: { page_size: 200, ...(role ? { role } : {}) } },
     }),
@@ -88,6 +96,7 @@ async function People({
       ? client.GET("/api/v1/memberships/{id}/", { params: { path: { id: personId } } })
       : Promise.resolve(null),
     getMe(),
+    personId ? loadMembership(client, personId) : Promise.resolve(null),
   ]);
 
   if (list.error) return <ProblemNotice problem={list.error as Problem} />;
@@ -163,12 +172,35 @@ async function People({
           gymName={gymName}
           person={selected}
           closeHref={hrefFor({ person: null })}
+          membership={membership}
         />
       ) : (
         personId && <ProblemNotice problem={(detail?.error as Problem) ?? null} />
       )}
     </div>
   );
+}
+
+type ApiClient = Awaited<ReturnType<typeof api>>;
+type MembershipData = {
+  subscription: Subscription | null;
+  eligibilities: Eligibility[];
+  plans: Plan[];
+} | null;
+
+/** The person's open subscription, their student proof and the active plans, for the panel. */
+async function loadMembership(client: ApiClient, personId: string): Promise<MembershipData> {
+  const [subs, proofs, plans] = await Promise.all([
+    client.GET("/api/v1/subscriptions/", { params: { query: { member: personId } } }),
+    client.GET("/api/v1/eligibilities/", { params: { query: { member: personId } } }),
+    client.GET("/api/v1/plans/", { params: { query: { state: "active", page_size: 200 } } }),
+  ]);
+  if (subs.error || proofs.error || plans.error) return null;
+  return {
+    subscription: subs.data.results.find((s) => s.state !== "cancelled") ?? null,
+    eligibilities: proofs.data.results,
+    plans: plans.data.results,
+  };
 }
 
 function fullName(person: GymMembership): string {
@@ -234,11 +266,13 @@ function PersonDetail({
   gymName,
   person,
   closeHref,
+  membership,
 }: {
   slug: string;
   gymName: string;
   person: GymMembership;
   closeHref: string;
+  membership: MembershipData;
 }) {
   const name = fullName(person);
   const since = new Intl.DateTimeFormat("en-GB", {
@@ -293,6 +327,17 @@ function PersonDetail({
           ]}
         />
       </section>
+      {membership && (
+        <MembershipPanel
+          slug={slug}
+          memberId={person.id}
+          firstName={person.user.first_name || name}
+          memberState={person.state}
+          subscription={membership.subscription}
+          eligibilities={membership.eligibilities}
+          plans={membership.plans}
+        />
+      )}
       {person.state === "invited" && (
         <InvitationPanel
           slug={slug}

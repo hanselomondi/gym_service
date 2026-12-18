@@ -19,7 +19,16 @@ def test_public_profile_exposes_no_people(client, db):
     gym = GymFactory(slug="ironworks")
     GymMembershipFactory(gym=gym)
     body = client.get("/api/v1/public/gyms/ironworks/").json()
-    assert set(body) == {"slug", "name", "tagline", "address", "phone", "opening_hours", "timezone"}
+    assert set(body) == {
+        "slug",
+        "name",
+        "tagline",
+        "address",
+        "phone",
+        "opening_hours",
+        "timezone",
+        "student_age_limit",
+    }
 
 
 def test_inactive_or_unknown_gym_is_404(client, db):

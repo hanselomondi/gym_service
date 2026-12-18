@@ -1,7 +1,10 @@
+import datetime
+
 import factory
 from factory.django import DjangoModelFactory
 
 from apps.accounts.models import User
+from apps.subscriptions.models import Dependant, Eligibility, EligibilityRule, Plan, Subscription
 from apps.tenancy.models import Gym, GymMembership, Role
 
 
@@ -53,9 +56,54 @@ class GymMembershipFactory(TenantFactory):
         return obj
 
 
+class PlanFactory(TenantFactory):
+    class Meta:
+        model = Plan
+
+    gym = factory.SubFactory(GymFactory)
+    name = factory.Sequence(lambda n: f"Plan {n}")
+    duration_count = 1
+    price_kes = 3500
+
+
+class SubscriptionFactory(TenantFactory):
+    class Meta:
+        model = Subscription
+
+    gym = factory.SubFactory(GymFactory)
+    holder = factory.SubFactory(UserFactory)
+    plan = factory.SubFactory(PlanFactory, gym=factory.SelfAttribute("..gym"))
+
+
+class DependantFactory(TenantFactory):
+    class Meta:
+        model = Dependant
+
+    gym = factory.SubFactory(GymFactory)
+    subscription = factory.SubFactory(SubscriptionFactory, gym=factory.SelfAttribute("..gym"))
+    first_name = "Baraka"
+    last_name = factory.Sequence(lambda n: f"Kid{n}")
+
+
+class EligibilityFactory(TenantFactory):
+    class Meta:
+        model = Eligibility
+
+    gym = factory.SubFactory(GymFactory)
+    user = factory.SubFactory(UserFactory)
+    rule = EligibilityRule.STUDENT_ID
+    id_type = "Student ID"
+    id_last4 = "1234"
+    valid_until = factory.LazyFunction(lambda: datetime.date.today() + datetime.timedelta(days=200))
+
+
 # One factory per tenant-scoped model exposed by the API. The isolation suite
 # fails if a TenantViewSet's model is missing here, so new endpoints cannot
 # skip the cross-tenant tests.
 TENANT_FACTORIES = {
     GymMembership: GymMembershipFactory,
+    Plan: PlanFactory,
+    Subscription: SubscriptionFactory,
+    Dependant: DependantFactory,
+    Eligibility: EligibilityFactory,
 }
