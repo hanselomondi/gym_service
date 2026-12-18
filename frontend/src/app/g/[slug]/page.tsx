@@ -5,14 +5,15 @@ import { Suspense } from "react";
 import { Wordmark } from "@/components/app/brand";
 import { ButtonAnchor, ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Card, Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
-import { publicApi, type PublicGym } from "@/lib/api";
+import { publicApi, type PublicGym, type PublicPlan } from "@/lib/api";
+import { type DurationUnit, formatKes, perDuration } from "@/lib/subscriptions";
 
 export const metadata: Metadata = { title: "Welcome" };
 
 /**
  * A gym's public site. Anyone can open it; sign-up happens at the front desk, so the
- * calls to action are "visit us" and "member login". Plans, timetable, events and the
- * visit-request form are added in frontend phases F1 and F2, with their APIs.
+ * calls to action are "visit us" and "member login". The timetable, events and the
+ * visit-request form are added in later phases, with their APIs.
  */
 export default function GymSitePage({ params }: PageProps<"/g/[slug]">) {
   return (
@@ -24,15 +25,18 @@ export default function GymSitePage({ params }: PageProps<"/g/[slug]">) {
 
 async function GymSite({ params }: { params: PageProps<"/g/[slug]">["params"] }) {
   const { slug } = await params;
-  const { data: gym } = await publicApi().GET("/api/v1/public/gyms/{slug}/", {
-    params: { path: { slug } },
-  });
+  const client = publicApi();
+  const [{ data: gym }, { data: plans }] = await Promise.all([
+    client.GET("/api/v1/public/gyms/{slug}/", { params: { path: { slug } } }),
+    client.GET("/api/v1/public/gyms/{slug}/plans/", { params: { path: { slug } } }),
+  ]);
   if (!gym) notFound();
 
   return (
     <div className="min-h-screen bg-ground text-ink">
       <Hero gym={gym} />
       <Strip gym={gym} />
+      {plans && plans.length > 0 && <Plans gym={gym} plans={plans} />}
       <Joining />
       <Visit gym={gym} />
     </div>
@@ -49,6 +53,9 @@ function Hero({ gym }: { gym: PublicGym }) {
       <header className="relative z-20 mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-5 px-8 py-7 max-sm:px-4">
         <Wordmark name={gym.name} href={`/g/${gym.slug}`} className="text-[22px]" />
         <nav aria-label="Main" className="flex flex-wrap gap-8 text-sm font-medium">
+          <a href="#plans" className="hover:text-lime">
+            Plans
+          </a>
           <a href="#join" className="hover:text-lime">
             How to join
           </a>
@@ -117,6 +124,98 @@ function Strip({ gym }: { gym: PublicGym }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** What each plan includes, in plain words. Promises no payment method. */
+function planPoints(plan: PublicPlan, ageLimit: number): string[] {
+  const seats = plan.max_seats ?? 1;
+  return [
+    plan.description,
+    plan.eligibility === "student"
+      ? `Valid student ID, or a national ID if you are under ${ageLimit}`
+      : null,
+    seats > 1 ? `Up to ${seats} people, one payment` : null,
+    plan.eligibility === "student" ? "Moves to a regular plan when your student proof ends" : null,
+    "Renew early and keep every day you paid for",
+  ].filter((point): point is string => Boolean(point));
+}
+
+function Plans({ gym, plans }: { gym: PublicGym; plans: PublicPlan[] }) {
+  // The first standard plan is the one most people want; it gets the lime card.
+  const featured = plans.find((p) => (p.category ?? "standard") === "standard")?.id;
+  return (
+    <section id="plans" className="scroll-mt-4">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-11 px-8 py-22 max-sm:px-4">
+        <div className="flex flex-col items-center gap-3.5 text-center">
+          <Eyebrow className="text-lime">Membership</Eyebrow>
+          <Heading size="section" className="text-[clamp(38px,5vw,68px)]">
+            One price.
+            <br />
+            Whole gym.
+          </Heading>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-stretch gap-5">
+          {plans.map((plan) => {
+            const lime = plan.id === featured;
+            const unit = plan.duration_unit as DurationUnit;
+            return (
+              // A plain div, not Card: cn() doesn't merge classes, so Card's bg-surface
+              // would win over bg-lime.
+              <div
+                key={plan.id}
+                role="region"
+                aria-label={plan.name}
+                className={
+                  lime
+                    ? "flex flex-col gap-5.5 rounded-[18px] border border-lime bg-lime px-7.5 py-8.5 text-on-lime"
+                    : "flex flex-col gap-5.5 rounded-[18px] border border-line bg-surface px-7.5 py-8.5"
+                }
+              >
+                <h3 className="m-0 display text-[28px]">{plan.name}</h3>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className={lime ? "text-[15px]" : "text-[15px] text-muted"}>KES</span>
+                    <span className="display text-[clamp(40px,3.4vw,56px)] leading-none">
+                      {formatKes(plan.price_kes)}
+                    </span>
+                  </div>
+                  <span className={lime ? "text-sm" : "text-sm text-muted"}>
+                    {perDuration(plan.duration_count, unit)}
+                  </span>
+                </div>
+                <ul className="m-0 flex list-none flex-col gap-3 p-0 text-[15px]">
+                  {planPoints(plan, gym.student_age_limit ?? 25).map((point) => (
+                    <li key={point} className="flex items-start gap-2.5">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        aria-hidden="true"
+                        className={lime ? "mt-1 flex-none" : "mt-1 flex-none text-lime"}
+                      >
+                        <path d="M5 12l5 5L20 7" />
+                      </svg>
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        <p className="m-0 text-center text-[15px] text-muted">
+          Plans are set up in person at the front desk.{" "}
+          <a href="#visit" className="text-lime hover:text-lime-hover">
+            Book a visit
+          </a>{" "}
+          and we&apos;ll get you started.
+        </p>
+      </div>
+    </section>
   );
 }
 

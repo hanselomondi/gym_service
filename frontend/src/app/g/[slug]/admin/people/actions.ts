@@ -64,3 +64,96 @@ export async function resendInvitation(
   refresh();
   return { ok: true };
 }
+
+// --- Plans and subscriptions ----------------------------------------------------------
+
+/** Puts someone on a plan. The subscription waits for its first payment. */
+export async function subscribePerson(
+  slug: string,
+  member: string,
+  plan: string,
+  holderUsesSeat: boolean,
+): Promise<ActionResult> {
+  const client = await api(slug);
+  const { error } = await client.POST("/api/v1/subscriptions/", {
+    body: { member, plan, holder_uses_seat: holderUsesSeat },
+  });
+  if (error) return { ok: false, problem: error as Problem };
+  refresh();
+  return { ok: true };
+}
+
+/** Moves someone to another plan from their next renewal. */
+export async function changeSubscriptionPlan(
+  slug: string,
+  id: string,
+  plan: string,
+  reason: string,
+): Promise<ActionResult> {
+  const client = await api(slug);
+  const { error } = await client.POST("/api/v1/subscriptions/{id}/change-plan/", {
+    params: { path: { id } },
+    body: { plan, reason },
+  });
+  if (error) return { ok: false, problem: error as Problem };
+  refresh();
+  return { ok: true };
+}
+
+const TRANSITION_PATHS = {
+  subscription: "/api/v1/subscriptions/{id}/transitions/{transition}/",
+  dependant: "/api/v1/dependants/{id}/transitions/{transition}/",
+  eligibility: "/api/v1/eligibilities/{id}/transitions/{transition}/",
+} as const;
+
+/** Runs a transition the API listed in `available_transitions` (suspend, cancel, remove, revoke…). */
+export async function runTransition(
+  slug: string,
+  kind: keyof typeof TRANSITION_PATHS,
+  id: string,
+  transition: string,
+  reason = "",
+): Promise<ActionResult> {
+  if (!/^[a-z_]+$/.test(transition)) {
+    return { ok: false, problem: { title: "Unknown action", status: 400 } };
+  }
+  const client = await api(slug);
+  const { error } = await client.POST(TRANSITION_PATHS[kind], {
+    params: { path: { id, transition } },
+    body: { reason },
+  });
+  if (error) return { ok: false, problem: error as Problem };
+  refresh();
+  return { ok: true };
+}
+
+/** Adds someone to a family subscription; they get a seat from the next period. */
+export async function addDependant(
+  slug: string,
+  body: { subscription: string; first_name: string; last_name: string; phone_number: string },
+): Promise<ActionResult> {
+  const client = await api(slug);
+  const { error } = await client.POST("/api/v1/dependants/", { body });
+  if (error) return { ok: false, problem: error as Problem };
+  refresh();
+  return { ok: true };
+}
+
+/** Records an ID an admin has checked in person (student ID, or age proof). */
+export async function addEligibility(
+  slug: string,
+  body: {
+    member: string;
+    rule: "student_id" | "age_under";
+    id_type: string;
+    id_last4: string;
+    card_expiry?: string | null;
+    date_of_birth?: string | null;
+  },
+): Promise<ActionResult> {
+  const client = await api(slug);
+  const { error } = await client.POST("/api/v1/eligibilities/", { body });
+  if (error) return { ok: false, problem: error as Problem };
+  refresh();
+  return { ok: true };
+}

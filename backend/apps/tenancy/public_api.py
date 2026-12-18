@@ -24,7 +24,7 @@ class PublicGymSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Gym
-        fields = ["slug", "name", "tagline", "address", "phone", "opening_hours", "timezone"]
+        fields = ["slug", "name", "tagline", "address", "phone", "opening_hours", "timezone", "student_age_limit"]
         read_only_fields = fields
 
     def get_opening_hours(self, gym: Gym) -> list[str]:

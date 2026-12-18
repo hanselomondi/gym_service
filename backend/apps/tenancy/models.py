@@ -37,6 +37,9 @@ class Gym(BaseModel):
     opening_hours = models.TextField(blank=True, help_text="One line per day range, e.g. 'Mon – Sat 5 am – 10 pm'")
     tagline = models.CharField(max_length=160, blank=True, help_text="Short intro under the hero headline")
 
+    # Plans: someone under this age (national ID or passport as proof) may use student plans.
+    student_age_limit = models.PositiveSmallIntegerField(default=25)
+
     history = HistoricalRecords()
 
     class Meta:

@@ -10,7 +10,17 @@ from django.db import transaction
 
 from apps.accounts.models import User
 from apps.core import tenant_context
+from apps.subscriptions import services as subscriptions
+from apps.subscriptions.models import Plan, PlanCategory, PlanEligibility, Subscription
 from apps.tenancy.models import Gym, GymMembership, Role
+
+PLANS = [
+    # name, category, months or (count, unit), price, seats, description
+    ("Standard", PlanCategory.STANDARD, (1, "month"), 3500, 1, "Full gym floor and every class."),
+    ("Student", PlanCategory.STUDENT, (1, "month"), 2500, 1, "Students and under-25s, with a valid ID."),
+    ("Family of 4", PlanCategory.FAMILY, (1, "month"), 9000, 4, "Up to four people on one membership."),
+    ("Day pass", PlanCategory.OTHER, (1, "day"), 500, 1, "One visit, any time we're open."),
+]
 
 PEOPLE = [
     # username, first, last, gym slug, role
@@ -65,4 +75,33 @@ class Command(BaseCommand):
                     membership.activate(reason="seed_dev")
                     membership.save()
             self.stdout.write(f"{username:16} {slug:10} {role}")
+        self._seed_plans(gyms["ironworks"])
         self.stdout.write(self.style.SUCCESS("Seeded demo gyms: ironworks, kilimani"))
+
+    def _seed_plans(self, gym: Gym) -> None:
+        """Ironworks' plans, and a paid month for `member` so the member home has data."""
+        with tenant_context.use_gym(gym):
+            plans = {}
+            for name, category, (count, unit), price, seats, description in PLANS:
+                plans[name], _ = Plan.objects.get_or_create(
+                    name=name,
+                    defaults={
+                        "category": category,
+                        "duration_count": count,
+                        "duration_unit": unit,
+                        "price_kes": price,
+                        "max_seats": seats,
+                        "description": description,
+                    },
+                )
+            student = plans["Student"]
+            if not student.eligibility:
+                student.eligibility = PlanEligibility.STUDENT
+                student.graduates_to = plans["Standard"]
+                student.save()
+
+            member = GymMembership.objects.get(user__username="member")
+            if not Subscription.objects.filter(holder=member.user).exists():
+                sub = subscriptions.subscribe(gym=gym, by=None, member=member, plan=plans["Standard"])
+                subscriptions.add_period(sub, reason="seed_dev")
+            self.stdout.write(f"plans            ironworks  {', '.join(plans)}")

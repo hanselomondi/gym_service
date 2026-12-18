@@ -14,6 +14,14 @@ export type PublicGym = components["schemas"]["PublicGym"];
 export type InvitationSummary = components["schemas"]["InvitationSummary"];
 export type PublicInvitation = components["schemas"]["PublicInvitation"];
 export type OnboardPersonRequest = components["schemas"]["OnboardPersonRequest"];
+export type Plan = components["schemas"]["Plan"];
+export type PlanRequest = components["schemas"]["PlanRequest"];
+export type PublicPlan = components["schemas"]["PublicPlan"];
+export type Subscription = components["schemas"]["Subscription"];
+export type SubscriptionDetail = components["schemas"]["SubscriptionDetail"];
+export type MySubscription = components["schemas"]["MySubscription"];
+export type Eligibility = components["schemas"]["Eligibility"];
+export type Dependant = components["schemas"]["Dependant"];
 
 /**
  * openapi-fetch hands `fetch` a Request object. On the server, Next's patched fetch rebuilds

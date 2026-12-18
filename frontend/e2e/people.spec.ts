@@ -13,7 +13,7 @@ test.describe("people, as the ironworks admin", () => {
 
     const panel = page.getByRole("region", { name: "Details for Wanjiku Kamau" });
     await expect(panel).toBeVisible();
-    await expect(panel.getByText("Active", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Active", { exact: true }).first()).toBeVisible();
 
     await panel.getByRole("button", { name: "Deactivate" }).click();
     const dialog = page.getByRole("dialog", { name: "Deactivate Wanjiku Kamau?" });
@@ -21,7 +21,8 @@ test.describe("people, as the ironworks admin", () => {
     await dialog.getByRole("button", { name: "Cancel" }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(panel.getByText("Active", { exact: true })).toBeVisible();
+    // The first pill is the person's own status; a membership pill may follow it.
+    await expect(panel.getByText("Active", { exact: true }).first()).toBeVisible();
   });
 
   test("the role filter narrows the list", async ({ page }) => {

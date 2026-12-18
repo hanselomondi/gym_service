@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.tenancy",
     "apps.messaging",
+    "apps.subscriptions",
 ]
 
 MIDDLEWARE = [
@@ -191,6 +192,14 @@ SPECTACULAR_SETTINGS = {
         "MembershipStateEnum": "apps.tenancy.models.GymMembership.State",
         "InvitationStateEnum": "apps.tenancy.models.Invitation.State",
         "ChannelEnum": "apps.messaging.models.Channel",
+        "PlanCategoryEnum": "apps.subscriptions.models.PlanCategory",
+        "DurationUnitEnum": "apps.subscriptions.models.DurationUnit",
+        "PlanEligibilityEnum": "apps.subscriptions.models.PlanEligibility",
+        "PlanStateEnum": "apps.subscriptions.models.PlanState",
+        "EligibilityRuleEnum": "apps.subscriptions.models.EligibilityRule",
+        "EligibilityStateEnum": "apps.subscriptions.models.EligibilityState",
+        "SubscriptionStateEnum": "apps.subscriptions.models.SubscriptionState",
+        "DependantStateEnum": "apps.subscriptions.models.DependantState",
     },
 }
 
