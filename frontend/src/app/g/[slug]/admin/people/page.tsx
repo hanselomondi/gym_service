@@ -11,6 +11,7 @@ import {
   api,
   type Eligibility,
   type GymMembership,
+  type Payment,
   type Plan,
   type Problem,
   type Subscription,
@@ -186,20 +187,25 @@ type MembershipData = {
   subscription: Subscription | null;
   eligibilities: Eligibility[];
   plans: Plan[];
+  payments: Payment[];
 } | null;
 
-/** The person's open subscription, their student proof and the active plans, for the panel. */
+/** The person's open subscription, its payments, their student proof and the active plans. */
 async function loadMembership(client: ApiClient, personId: string): Promise<MembershipData> {
-  const [subs, proofs, plans] = await Promise.all([
+  const [subs, proofs, plans, payments] = await Promise.all([
     client.GET("/api/v1/subscriptions/", { params: { query: { member: personId } } }),
     client.GET("/api/v1/eligibilities/", { params: { query: { member: personId } } }),
     client.GET("/api/v1/plans/", { params: { query: { state: "active", page_size: 200 } } }),
+    client.GET("/api/v1/payments/", { params: { query: { member: personId, page_size: 10 } } }),
   ]);
-  if (subs.error || proofs.error || plans.error) return null;
+  if (subs.error || proofs.error || plans.error || payments.error) return null;
+  const subscription = subs.data.results.find((s) => s.state !== "cancelled") ?? null;
   return {
-    subscription: subs.data.results.find((s) => s.state !== "cancelled") ?? null,
+    subscription,
     eligibilities: proofs.data.results,
     plans: plans.data.results,
+    // Only this membership's payments; a cancelled one's stay in its history.
+    payments: payments.data.results.filter((p) => p.subscription === subscription?.id),
   };
 }
 
@@ -336,6 +342,7 @@ function PersonDetail({
           subscription={membership.subscription}
           eligibilities={membership.eligibilities}
           plans={membership.plans}
+          payments={membership.payments}
         />
       )}
       {person.state === "invited" && (

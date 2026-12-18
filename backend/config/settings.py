@@ -5,22 +5,28 @@ local, dev and prod comes from environment variables (12-factor), so the same
 Docker image runs everywhere. See `.env.example` for the full list.
 """
 
+import base64
+import hashlib
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env()
-environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
+# parse_comments: allow "KEY=value  # note" lines, as in .env.example.
+environ.Env.read_env(BASE_DIR / ".env", overwrite=False, parse_comments=True)
 
-APP_ENV = env.str("APP_ENV", default="local")  # local | test | dev | prod
+APP_ENV = env.str("APP_ENV", default="local").strip()  # local | test | dev | prod
 DEBUG = env.bool("DJANGO_DEBUG", default=APP_ENV == "local")
 # Local and test runs get a throwaway key; dev and prod must set one.
-SECRET_KEY = env.str(
-    "DJANGO_SECRET_KEY",
-    default="insecure-local-only-key" if APP_ENV in {"local", "test"} else environ.Env.NOTSET,
-)
+# An empty value counts as unset (e.g. "DJANGO_SECRET_KEY=   # set in dev/prod").
+SECRET_KEY = env.str("DJANGO_SECRET_KEY", default="").strip()
+if not SECRET_KEY:
+    if APP_ENV not in {"local", "test"}:
+        raise ImproperlyConfigured("Set the DJANGO_SECRET_KEY environment variable")
+    SECRET_KEY = "insecure-local-only-key"
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1", ".localhost"])
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
@@ -56,6 +62,7 @@ INSTALLED_APPS = [
     "apps.tenancy",
     "apps.messaging",
     "apps.subscriptions",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -143,6 +150,31 @@ AFRICASTALKING_USERNAME = env.str("AFRICASTALKING_USERNAME", default="sandbox")
 AFRICASTALKING_API_KEY = env.str("AFRICASTALKING_API_KEY", default="")
 AFRICASTALKING_SENDER_ID = env.str("AFRICASTALKING_SENDER_ID", default="")
 
+# --- Secrets stored in the database ------------------------------------------
+# Fernet keys for encrypted fields (apps.core.encryption); the first one encrypts.
+# Make one with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Local, test and image-build runs derive a throwaway key from SECRET_KEY; dev and prod must
+# set them (losing them makes the stored secrets unreadable).
+FIELD_ENCRYPTION_KEYS = env.list(
+    "FIELD_ENCRYPTION_KEYS",
+    default=(
+        [base64.urlsafe_b64encode(hashlib.sha256(SECRET_KEY.encode()).digest()).decode()]
+        if APP_ENV in {"local", "test", "build"}
+        else environ.Env.NOTSET
+    ),
+)
+
+# --- Payments ------------------------------------------------------------------
+# "fake" pretends to be M-Pesa (local and e2e: prompts succeed after a few seconds; numbers
+# ending in 000 decline). "daraja" calls Safaricom, sandbox or production per gym.
+MPESA_GATEWAY = env.str("MPESA_GATEWAY", default="fake")
+# Public HTTPS address of this API, for Safaricom's payment callbacks. Without one (as on a
+# laptop) payments are still confirmed, by asking Daraja for their status.
+MPESA_CALLBACK_BASE_URL = env.str("MPESA_CALLBACK_BASE_URL", default="").rstrip("/")
+# Sandbox app keys, used by seed_dev to give the demo gym an M-Pesa account.
+DARAJA_SANDBOX_CONSUMER_KEY = env.str("DARAJA_SANDBOX_CONSUMER_KEY", default="")
+DARAJA_SANDBOX_CONSUMER_SECRET = env.str("DARAJA_SANDBOX_CONSUMER_SECRET", default="")
+
 EMAIL_BACKEND = env.str("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = env.str("EMAIL_HOST", default="localhost")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
@@ -200,6 +232,8 @@ SPECTACULAR_SETTINGS = {
         "EligibilityStateEnum": "apps.subscriptions.models.EligibilityState",
         "SubscriptionStateEnum": "apps.subscriptions.models.SubscriptionState",
         "DependantStateEnum": "apps.subscriptions.models.DependantState",
+        "PaymentMethodEnum": "apps.payments.models.PaymentMethod",
+        "PaymentStateEnum": "apps.payments.models.PaymentState",
     },
 }
 

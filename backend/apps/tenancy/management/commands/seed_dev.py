@@ -8,8 +8,11 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from apps.accounts.identity import IdentityProviderError, NewLogin, get_identity_provider
 from apps.accounts.models import User
 from apps.core import tenant_context
+from apps.payments import services as payments
+from apps.payments.models import MpesaAccount, PaymentMethod
 from apps.subscriptions import services as subscriptions
 from apps.subscriptions.models import Plan, PlanCategory, PlanEligibility, Subscription
 from apps.tenancy.models import Gym, GymMembership, Role
@@ -26,10 +29,17 @@ PEOPLE = [
     # username, first, last, gym slug, role
     ("ironworks-admin", "Achieng", "Otieno", "ironworks", Role.ADMIN),
     ("ironworks-coach", "Brian", "Mwangi", "ironworks", Role.INSTRUCTOR),
+    ("ironworks-desk", "Grace", "Wambui", "ironworks", Role.STAFF),
     ("kilimani-admin", "Fatuma", "Hassan", "kilimani", Role.ADMIN),
     ("member", "Wanjiku", "Kamau", "ironworks", Role.CLIENT),
     ("member", "Wanjiku", "Kamau", "kilimani", Role.CLIENT),
 ]
+
+
+# People added after the realm file was first imported. seed_dev creates their Keycloak logins
+# (with the demo password) so existing local setups get them without resetting Keycloak.
+LOGINS_NOT_IN_REALM_FILE = {"ironworks-desk"}
+DEMO_PASSWORD = "dev-password-1"  # noqa: S105 - the public demo password, as in the realm file
 
 
 class Command(BaseCommand):
@@ -75,11 +85,25 @@ class Command(BaseCommand):
                     membership.activate(reason="seed_dev")
                     membership.save()
             self.stdout.write(f"{username:16} {slug:10} {role}")
+        self._seed_logins()
         self._seed_plans(gyms["ironworks"])
         self.stdout.write(self.style.SUCCESS("Seeded demo gyms: ironworks, kilimani"))
 
+    def _seed_logins(self) -> None:
+        provider = get_identity_provider()
+        for username, first, last, *_ in PEOPLE:
+            if username not in LOGINS_NOT_IN_REALM_FILE:
+                continue
+            try:
+                subject = provider.create_user(
+                    NewLogin(username=username, first_name=first, last_name=last, email=f"{username}@example.com")
+                )
+                provider.set_password(subject, DEMO_PASSWORD)
+            except IdentityProviderError as exc:
+                self.stderr.write(f"Couldn't create the {username} login in Keycloak ({exc}); sign-in won't work.")
+
     def _seed_plans(self, gym: Gym) -> None:
-        """Ironworks' plans, and a paid month for `member` so the member home has data."""
+        """Ironworks' plans, its M-Pesa account (sandbox), and a month `member` paid in cash."""
         with tenant_context.use_gym(gym):
             plans = {}
             for name, category, (count, unit), price, seats, description in PLANS:
@@ -103,5 +127,25 @@ class Command(BaseCommand):
             member = GymMembership.objects.get(user__username="member")
             if not Subscription.objects.filter(holder=member.user).exists():
                 sub = subscriptions.subscribe(gym=gym, by=None, member=member, plan=plans["Standard"])
-                subscriptions.add_period(sub, reason="seed_dev")
+                admin = GymMembership.objects.get(user__username="ironworks-admin").user
+                payments.record_payment(
+                    sub,
+                    by=admin,
+                    method=PaymentMethod.CASH,
+                    plan=None,
+                    period_count=1,
+                    amount_kes=plans["Standard"].price_kes,
+                )
             self.stdout.write(f"plans            ironworks  {', '.join(plans)}")
+
+            # Safaricom's public sandbox Paybill. With MPESA_GATEWAY=fake (the default) the keys
+            # don't matter; with "daraja" they must be your sandbox app's keys.
+            if not MpesaAccount.objects.exists():
+                MpesaAccount.objects.create(
+                    gym=gym,
+                    shortcode="174379",
+                    passkey="bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919",
+                    consumer_key=settings.DARAJA_SANDBOX_CONSUMER_KEY or "not-set",
+                    consumer_secret=settings.DARAJA_SANDBOX_CONSUMER_SECRET or "not-set",
+                )
+            self.stdout.write(f"m-pesa           ironworks  sandbox Paybill 174379 ({settings.MPESA_GATEWAY} gateway)")

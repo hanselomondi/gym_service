@@ -45,6 +45,15 @@ services:
         value: sandbox
       - key: AFRICASTALKING_API_KEY
         sync: false
+      # Fernet key(s) for gyms' M-Pesa keys in the database, comma-separated, newest first.
+      # Make one with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+      # Keep a copy with the other secrets: without it the stored keys can't be read.
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: MPESA_GATEWAY # "fake" until a gym's Daraja sandbox app is set up; then "daraja"
+        value: fake
+      - key: MPESA_CALLBACK_BASE_URL # where Safaricom posts payment results
+        value: https://api.dev.gymplatform.co.ke
       - key: SENTRY_DSN
         sync: false
       - key: SENTRY_TRACES_SAMPLE_RATE

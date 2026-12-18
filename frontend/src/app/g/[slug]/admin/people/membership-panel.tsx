@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 
+import { PayDialog } from "@/components/app/payments/pay-dialog";
+import { PaymentList } from "@/components/app/payments/payment-list";
 import { Button } from "@/components/ui/button";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
@@ -9,7 +12,7 @@ import { describedBy, Field, FormDialog } from "@/components/ui/form-dialog";
 import { KeyValue } from "@/components/ui/primitives";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { StatusPill } from "@/components/ui/status-pill";
-import type { Eligibility, Plan, Subscription } from "@/lib/api";
+import type { Eligibility, Payment, Plan, Subscription } from "@/lib/api";
 import { fieldErrorsFrom } from "@/lib/onboarding";
 import type { Problem } from "@/lib/problem";
 import {
@@ -59,8 +62,8 @@ function useConfirmedAction() {
 
 /**
  * The "Membership" part of a person's detail panel: their plan, paid-until date, what the
- * next renewal will be, who else is covered, and their student proof. Every change asks
- * first. Payments (which start and renew subscriptions) arrive with slice 1c.
+ * next renewal will be, who else is covered, their payments and their student proof.
+ * Every change asks first.
  */
 export function MembershipPanel({
   slug,
@@ -70,6 +73,7 @@ export function MembershipPanel({
   subscription,
   eligibilities,
   plans,
+  payments,
 }: {
   slug: string;
   memberId: string;
@@ -78,6 +82,7 @@ export function MembershipPanel({
   subscription: Subscription | null;
   eligibilities: Eligibility[];
   plans: PlanOption[];
+  payments: Payment[];
 }) {
   const hasValidProof = eligibilities.some((e) => e.valid_today);
   return (
@@ -90,6 +95,7 @@ export function MembershipPanel({
           subscription={subscription}
           plans={plans}
           hasValidProof={hasValidProof}
+          payments={payments}
         />
       ) : memberState === "deactivated" ? (
         <p className="m-0 text-sm text-muted">Not on a plan. Reactivate them to put them on one.</p>
@@ -145,12 +151,14 @@ function SubscriptionDetails({
   subscription: sub,
   plans,
   hasValidProof,
+  payments,
 }: {
   slug: string;
   firstName: string;
   subscription: Subscription;
   plans: PlanOption[];
   hasValidProof: boolean;
+  payments: Payment[];
 }) {
   const { run, pending, problem } = useConfirmedAction();
   const period = sub.current_period;
@@ -196,12 +204,48 @@ function SubscriptionDetails({
         </p>
       )}
       {sub.state === "pending_payment" && (
-        <p className="m-0 text-[13px] text-muted">
-          Starts when the first payment is recorded. Recording payments arrives in the next release.
-        </p>
+        <p className="m-0 text-[13px] text-muted">Starts when the first payment is recorded.</p>
       )}
 
       {seats > 1 && <Dependants slug={slug} subscription={sub} seats={seats} />}
+
+      <section aria-label="Payments" className="flex flex-col gap-2.5">
+        <span className="text-[13px] font-semibold text-ink-soft">Payments</span>
+        {open && (
+          <div className="flex flex-wrap gap-2.5">
+            <PayDialog
+              slug={slug}
+              who={{ subscription: sub.id }}
+              mode="cash"
+              personName={firstName}
+            />
+            <PayDialog
+              slug={slug}
+              who={{ subscription: sub.id }}
+              mode="code"
+              personName={firstName}
+              triggerVariant="ghost"
+            />
+            <PayDialog
+              slug={slug}
+              who={{ subscription: sub.id }}
+              mode="prompt"
+              personName={firstName}
+              defaultPhone={sub.holder.phone_number}
+              triggerVariant="ghost"
+            />
+          </div>
+        )}
+        <PaymentList slug={slug} payments={payments.slice(0, 5)} personName={firstName} />
+        {payments.length > 5 && (
+          <Link
+            href={`/g/${slug}/admin/payments?member=${sub.member}`}
+            className="text-sm text-lime hover:text-lime-hover"
+          >
+            All of {firstName}&apos;s payments
+          </Link>
+        )}
+      </section>
 
       {open && (
         <div className="flex flex-wrap gap-2.5">

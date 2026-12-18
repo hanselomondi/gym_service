@@ -14,6 +14,7 @@ export const PASSWORD = "dev-password-1";
 export const SESSIONS = {
   "ironworks-admin": "e2e/.auth/ironworks-admin.json",
   member: "e2e/.auth/member.json",
+  "ironworks-desk": "e2e/.auth/ironworks-desk.json",
 } as const;
 
 /** Open `path` signed out, sign in on Keycloak's page, and wait to land back on the app. */

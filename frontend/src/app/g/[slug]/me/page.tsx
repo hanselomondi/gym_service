@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PayDialog } from "@/components/app/payments/pay-dialog";
+import { PaymentList } from "@/components/app/payments/payment-list";
 import { Skeleton } from "@/components/app/skeleton";
 import { Card, EmptyState, Eyebrow, Heading } from "@/components/ui/primitives";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { StatusPill } from "@/components/ui/status-pill";
-import { api, type MySubscription, type Problem } from "@/lib/api";
+import { api, type MyPayment, type MySubscription, type Problem } from "@/lib/api";
 import { problemCode } from "@/lib/problem";
 import { getMe } from "@/lib/session";
 import {
@@ -26,8 +28,7 @@ export const metadata: Metadata = { title: "My membership" };
 
 /**
  * Member home: the membership card (days left, the current period on a timeline, what
- * renewing costs) and an expiry warning in the last 7 days. Renewing with M-Pesa and the
- * payment history arrive with slice 1c.
+ * renewing costs, Pay with M-Pesa), an expiry warning in the last 7 days, and payments.
  */
 export default function MemberHome({ params }: PageProps<"/g/[slug]/me">) {
   return (
@@ -40,12 +41,23 @@ export default function MemberHome({ params }: PageProps<"/g/[slug]/me">) {
 async function Home({ params }: Pick<PageProps<"/g/[slug]/me">, "params">) {
   const { slug } = await params;
   const client = await api(slug);
-  const [me, mine] = await Promise.all([getMe(), client.GET("/api/v1/my/subscription/")]);
+  const [me, mine, payments] = await Promise.all([
+    getMe(),
+    client.GET("/api/v1/my/subscription/"),
+    client.GET("/api/v1/my/payments/"),
+  ]);
   const name = me?.first_name || me?.username;
 
   let body: React.ReactNode;
   if (mine.data) {
-    body = <Membership sub={mine.data} />;
+    body = (
+      <Membership
+        slug={slug}
+        sub={mine.data}
+        phone={me?.phone_number ?? ""}
+        payments={payments.data ?? []}
+      />
+    );
   } else if (problemCode(mine.error as Problem) === "no-subscription") {
     body = (
       <Card className="p-8">
@@ -74,7 +86,17 @@ async function Home({ params }: Pick<PageProps<"/g/[slug]/me">, "params">) {
   );
 }
 
-function Membership({ sub }: { sub: MySubscription }) {
+function Membership({
+  slug,
+  sub,
+  phone,
+  payments,
+}: {
+  slug: string;
+  sub: MySubscription;
+  phone: string;
+  payments: MyPayment[];
+}) {
   const today = gymToday();
   const period = sub.current_period;
   const daysLeft = sub.days_left ?? null;
@@ -130,10 +152,13 @@ function Membership({ sub }: { sub: MySubscription }) {
         </div>
 
         {sub.state === "pending_payment" ? (
-          <p className="relative m-0 max-w-[460px] text-[15px] leading-relaxed text-ink-soft">
-            Your membership starts when your first payment of KES {formatKes(sub.plan.price_kes)} is
-            made at the front desk. The door opens for you from then.
-          </p>
+          <div className="relative flex flex-col gap-4">
+            <p className="m-0 max-w-[460px] text-[15px] leading-relaxed text-ink-soft">
+              Your membership starts with your first payment of KES {formatKes(sub.plan.price_kes)}.
+              Pay with M-Pesa here or at the front desk; the door opens for you from then.
+            </p>
+            <PayDialog slug={slug} who="me" mode="prompt" personName="" defaultPhone={phone} />
+          </div>
         ) : (
           <>
             <div className="relative flex flex-wrap items-end gap-x-7 gap-y-3">
@@ -158,6 +183,12 @@ function Membership({ sub }: { sub: MySubscription }) {
                   <span className="text-ink">Today {formatDay(today)}</span>
                   <span>Ends {formatDay(period.ends_on)}</span>
                 </div>
+                {sub.ends_on && sub.ends_on > period.ends_on && (
+                  <p className="m-0 text-sm text-ink-soft">
+                    This period ends {formatLongDay(period.ends_on)}; you&apos;ve paid up to{" "}
+                    <span className="text-ink">{formatLongDay(sub.ends_on)}</span>.
+                  </p>
+                )}
               </div>
             )}
           </>
@@ -175,8 +206,10 @@ function Membership({ sub }: { sub: MySubscription }) {
             <p className="m-0 max-w-[520px] text-[15px] leading-relaxed text-ink-soft">
               Your next {renewal.name} period costs KES {formatKes(renewal.price_kes)} and starts on{" "}
               {formatLongDay(nextStart)}. Renew early and you keep every day you&apos;ve paid for.
-              For now, pay at the front desk; paying from your phone is coming soon.
             </p>
+            {sub.state !== "cancelled" && (
+              <PayDialog slug={slug} who="me" mode="prompt" personName="" defaultPhone={phone} />
+            )}
             {notice && (
               <p className="m-0 max-w-[520px] rounded-xl border border-amber-edge bg-amber-deep px-4 py-3 text-sm text-amber-soft">
                 {notice}
@@ -184,6 +217,11 @@ function Membership({ sub }: { sub: MySubscription }) {
             )}
           </div>
         )}
+      </Card>
+
+      <Card className="flex flex-col gap-2 p-6.5" role="region" aria-label="Payments">
+        <h2 className="m-0 display text-[22px]">Payments</h2>
+        <PaymentList payments={payments} empty="No payments yet." />
       </Card>
 
       {sub.dependants.length > 0 && (

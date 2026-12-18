@@ -182,7 +182,7 @@ def valid_eligibility(user: Any, on: date) -> Eligibility | None:
 @dataclass(frozen=True)
 class RenewalPlan:
     plan: Plan
-    reason: Literal["same", "replaced", "graduated"]
+    reason: Literal["same", "chosen", "replaced", "graduated"]
 
 
 def _follow_replacements(plan: Plan) -> Plan:
@@ -202,7 +202,7 @@ def resolve_renewal_plan(sub: Subscription, on: date) -> RenewalPlan:
     2. A student plan whose holder has no valid proof on `on` becomes its graduation plan.
     """
     plan = _follow_replacements(sub.plan)
-    reason: Literal["same", "replaced", "graduated"] = "same" if plan.pk == sub.plan_id else "replaced"
+    reason: Literal["same", "chosen", "replaced", "graduated"] = "same" if plan.pk == sub.plan_id else "replaced"
     if plan.eligibility == PlanEligibility.STUDENT and valid_eligibility(sub.holder, on) is None:
         plan = _follow_replacements(plan.graduates_to)  # type: ignore[arg-type]
         reason = "graduated"
@@ -212,7 +212,7 @@ def resolve_renewal_plan(sub: Subscription, on: date) -> RenewalPlan:
 # --- Subscriptions ------------------------------------------------------------------------
 
 
-def _check_can_use(plan: Plan, holder: Any, on: date) -> None:
+def check_can_use(plan: Plan, holder: Any, on: date) -> None:
     if not plan.is_active:
         raise PlanRetired()
     if plan.eligibility and valid_eligibility(holder, on) is None:
@@ -226,7 +226,7 @@ def subscribe(*, gym: Gym, by: Any, member: GymMembership, plan: Plan, holder_us
     # have opened their set-password link. Deactivated people don't.
     if member.state == GymMembership.State.DEACTIVATED:
         raise NotAMember()
-    _check_can_use(plan, member.user, gym_today(gym))
+    check_can_use(plan, member.user, gym_today(gym))
     if not holder_uses_seat and plan.max_seats < 2:
         raise PlanRulesBroken("On a one-person plan the holder uses the seat.")
     if Subscription.objects.filter(holder=member.user, state__in=OPEN_SUBSCRIPTION_STATES).exists():
@@ -240,7 +240,7 @@ def subscribe(*, gym: Gym, by: Any, member: GymMembership, plan: Plan, holder_us
         raise AlreadySubscribed() from exc
 
 
-def _ensure_open(sub: Subscription) -> None:
+def ensure_open(sub: Subscription) -> None:
     if sub.state == SubscriptionState.CANCELLED:
         raise SubscriptionClosed()
 
@@ -254,8 +254,8 @@ def seats_used(sub: Subscription, *, holder_uses_seat: bool | None = None) -> in
 def change_plan(sub: Subscription, *, by: Any, plan: Plan, reason: str = "") -> Subscription:
     """Move someone to another plan from their next renewal. The current period is unchanged."""
     sub = Subscription.objects.select_for_update().get(pk=sub.pk)
-    _ensure_open(sub)
-    _check_can_use(plan, sub.holder, gym_today(sub.gym))
+    ensure_open(sub)
+    check_can_use(plan, sub.holder, gym_today(sub.gym))
     if seats_used(sub) > plan.max_seats:
         raise SeatsFull(f"{plan.name} covers {plan.max_seats}; remove dependants first.")
     sub.plan = plan
@@ -268,7 +268,7 @@ def change_plan(sub: Subscription, *, by: Any, plan: Plan, reason: str = "") -> 
 def add_dependant(sub: Subscription, *, by: Any, first_name: str, last_name: str, **details: Any) -> Dependant:
     """Add someone to a family subscription. They get a seat from the next period."""
     sub = Subscription.objects.select_for_update().get(pk=sub.pk)
-    _ensure_open(sub)
+    ensure_open(sub)
     if seats_used(sub) + 1 > sub.plan.max_seats:
         raise SeatsFull()
     return Dependant.objects.create(
@@ -287,17 +287,29 @@ def next_period_start(sub: Subscription, today: date) -> date:
 
 
 @transaction.atomic
-def add_period(sub: Subscription, *, by: Any = None, today: date | None = None, reason: str = "") -> SubscriptionPeriod:
-    """Create the next paid term. Called by payments (slice 1c) once money has arrived.
+def add_period(
+    sub: Subscription,
+    *,
+    by: Any = None,
+    today: date | None = None,
+    reason: str = "",
+    plan: Plan | None = None,
+    price_kes: int | None = None,
+    payment: Any = None,
+) -> SubscriptionPeriod:
+    """Create the next paid term. Called by payments once money has arrived.
 
-    Resolves the renewal plan (replacement or graduation), snapshots its price, copies the
-    seats (the holder if they use one, then active dependants in the order added, up to
-    the plan's seats) and starts or renews the subscription.
+    Without `plan`, resolves the renewal plan (replacement or graduation). A payment passes
+    the plan and price the payer chose and paid, already checked by `payments.services`.
+    Snapshots the plan, copies the seats (the holder if they use one, then active dependants
+    in the order added, up to the plan's seats) and starts or renews the subscription.
     """
     sub = Subscription.objects.select_for_update().select_related("plan", "holder", "gym").get(pk=sub.pk)
-    _ensure_open(sub)
+    ensure_open(sub)
     today = today or gym_today(sub.gym)
-    resolved = resolve_renewal_plan(sub, today)
+    resolved = (
+        RenewalPlan(plan, "same" if plan.pk == sub.plan_id else "chosen") if plan else resolve_renewal_plan(sub, today)
+    )
     plan = resolved.plan
 
     starts_on = next_period_start(sub, today)
@@ -308,7 +320,8 @@ def add_period(sub: Subscription, *, by: Any = None, today: date | None = None, 
         ends_on=period_end(starts_on, plan.duration_count, plan.duration_unit),
         plan=plan,
         plan_snapshot=plan.snapshot(),
-        price_kes=plan.price_kes,
+        price_kes=plan.price_kes if price_kes is None else price_kes,
+        payment=payment,
     )
 
     seats_left = plan.max_seats
@@ -324,7 +337,12 @@ def add_period(sub: Subscription, *, by: Any = None, today: date | None = None, 
     sub.ends_on = period.ends_on
     note = (
         reason
-        or {"same": "", "replaced": "Plan retired; moved to replacement", "graduated": "Graduated"}[resolved.reason]
+        or {
+            "same": "",
+            "chosen": f"Paid for {plan.name}",
+            "replaced": "Plan retired; moved to replacement",
+            "graduated": "Graduated",
+        }[resolved.reason]
     )
     if sub.state == SubscriptionState.PENDING_PAYMENT:
         sub.start(by=by, reason=note or "First period")

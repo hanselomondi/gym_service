@@ -441,6 +441,7 @@ class ChangePlanSerializer(serializers.Serializer):
 
 class SubscriptionFilter(filters.FilterSet):
     member = filters.UUIDFilter(method="filter_member", help_text="A person's membership id (from People).")
+    search = filters.CharFilter(method="filter_search", help_text="Part of the holder's name, phone or email.")
     category = filters.CharFilter(field_name="plan__category")
 
     class Meta:
@@ -449,6 +450,21 @@ class SubscriptionFilter(filters.FilterSet):
 
     def filter_member(self, queryset, name, value):
         return queryset.filter(holder__gym_memberships__id=value)
+
+    def filter_search(self, queryset, name, value):
+        query = Q()
+        for word in value.split()[:4]:
+            digits = "".join(ch for ch in word if ch.isdigit())
+            match = (
+                Q(holder__first_name__icontains=word)
+                | Q(holder__last_name__icontains=word)
+                | Q(holder__email__icontains=word)
+            )
+            if len(digits) >= 3:
+                # "0712 345" and "+254712345" both find +254712345678.
+                match |= Q(holder__phone_number__contains=digits.lstrip("0"))
+            query &= match
+        return queryset.filter(query)
 
 
 def _same_gym(request: Request, **objects: Any) -> None:
@@ -471,9 +487,13 @@ _SUBSCRIPTION_PREFETCH = (
     transition=extend_schema(tags=["subscriptions"]),
 )
 class SubscriptionViewSet(TenantViewSet):
-    """Who is on which plan, until when. Periods are added by payments."""
+    """Who is on which plan, until when. Periods are added by payments.
+
+    Front-desk staff can look memberships up (to take payments); only admins change them.
+    """
 
     model = Subscription
+    read_roles = {Role.ADMIN, Role.STAFF}
     serializer_class = SubscriptionSerializer
     filterset_class = SubscriptionFilter
     fsm_field_name = "state"

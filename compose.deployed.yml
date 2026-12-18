@@ -63,6 +63,10 @@ services:
       APP_BASE_URL: http://app.localhost
       KEYCLOAK_ADMIN_CLIENT_SECRET: gym-backend-dev-secret
       SMS_BACKEND: log
+      # Encrypts gyms' M-Pesa keys in the database. Local only; not a real secret.
+      FIELD_ENCRYPTION_KEYS: bG9jYWwtZGVwbG95ZWQtc3RhY2stbm90LXNlY3JldCE=
+      # "fake": prompts are approved after a few seconds (numbers ending 000 decline).
+      MPESA_GATEWAY: fake
     depends_on:
       db: { condition: service_healthy }
 

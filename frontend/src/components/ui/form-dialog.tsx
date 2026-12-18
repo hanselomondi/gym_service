@@ -20,6 +20,7 @@ export function FormDialog({
   submitLabel,
   pendingLabel,
   pending,
+  submitDisabled = false,
   onSubmit,
   children,
   wide = false,
@@ -32,6 +33,8 @@ export function FormDialog({
   submitLabel: string;
   pendingLabel?: string;
   pending: boolean;
+  /** Disables only the submit button (e.g. nothing to submit yet); Cancel still works. */
+  submitDisabled?: boolean;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   children: ReactNode;
   wide?: boolean;
@@ -65,7 +68,7 @@ export function FormDialog({
                   Cancel
                 </Button>
               </Dialog.Close>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" disabled={pending || submitDisabled}>
                 {pending ? (pendingLabel ?? "Saving…") : submitLabel}
               </Button>
             </div>

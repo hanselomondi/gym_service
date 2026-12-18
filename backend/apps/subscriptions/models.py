@@ -6,7 +6,7 @@ price it was bought at, so price changes, plan changes and student graduation be
 history instead of edits. A period's **Seats** say who may use it (the holder and, on
 family plans, dependants), so seats are fixed for the term by construction.
 
-Payments (slice 1c) create periods through `services.add_period`. Nothing else does.
+Payments (`apps.payments`) create periods through `services.add_period`. Nothing else does.
 """
 
 from __future__ import annotations
@@ -254,9 +254,10 @@ class Subscription(ConcurrentTransitionMixin, TenantScopedModel):
 
         pending_payment --start--> active --expire--> expired --renew--> active
         active --suspend--> suspended --reinstate--> active
+        active, expired --unpay--> pending_payment   (its only payment was voided)
         any open state --cancel--> cancelled
 
-    `start`, `renew` and `expire` run only from services (a payment or the daily job).
+    `start`, `renew`, `expire` and `unpay` run only from services (payments or the daily job).
     `plan` is the plan the *next* period will use; what was paid for lives on each period.
     """
 
@@ -299,6 +300,15 @@ class Subscription(ConcurrentTransitionMixin, TenantScopedModel):
 
     @transition(field=state, source=SubscriptionState.ACTIVE, target=SubscriptionState.EXPIRED, permission=_system_only)
     def expire(self, *, by: object = None, reason: str = "") -> None:
+        pass
+
+    @transition(
+        field=state,
+        source=[SubscriptionState.ACTIVE, SubscriptionState.EXPIRED],
+        target=SubscriptionState.PENDING_PAYMENT,
+        permission=_system_only,
+    )
+    def unpay(self, *, by: object = None, reason: str = "") -> None:
         pass
 
     @transition(field=state, source=SubscriptionState.ACTIVE, target=SubscriptionState.SUSPENDED, permission=_admin)
@@ -350,9 +360,18 @@ class Dependant(ConcurrentTransitionMixin, TenantScopedModel):
 
 
 class SubscriptionPeriod(TenantScopedModel):
-    """One paid term. Immutable: created by `services.add_period`, never edited."""
+    """One paid term. Created by `services.add_period` and never edited; removed only when
+    the payment that bought it is voided (the history keeps it)."""
 
     subscription = models.ForeignKey(Subscription, on_delete=models.PROTECT, related_name="periods")
+    payment = models.ForeignKey(
+        "payments.Payment",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="periods",
+        help_text="The payment that bought it. Empty only for demo data.",
+    )
     starts_on = models.DateField()
     ends_on = models.DateField(help_text="Inclusive: access lasts until the end of this day, gym time.")
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="+")

@@ -980,6 +980,186 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/my/payments/:
+    get:
+      operationId: my_payments_list
+      description: Your latest payments at the gym in X-Gym, newest first.
+      summary: My payments
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyPayment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/payments/{id}/check/:
+    post:
+      operationId: my_payments_check_create
+      summary: Check my M-Pesa payment
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPayment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/payments/mpesa-prompt/:
+    post:
+      operationId: my_payments_mpesa_prompt_create
+      description: Sends an M-Pesa prompt to your phone (or `phone_number`) for the
+        quoted amount. Poll `my/payments/{id}/check/` until it is `paid` or `failed`.
+      summary: Pay with M-Pesa
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyPromptRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPayment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/payments/quote/:
+    post:
+      operationId: my_payments_quote_create
+      description: Like the front-desk quote, for your own membership and the gym's
+        public plans.
+      summary: Price my renewal
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/my/subscription/:
     get:
       operationId: my_subscription_retrieve
@@ -996,6 +1176,564 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MySubscription'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/:
+    get:
+      operationId: payments_list
+      description: Money in. Admins and front-desk staff record and look up payments;
+        admins void them.
+      summary: List payments
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: member
+        schema:
+          type: string
+          format: uuid
+        description: A person's membership id (from People).
+      - in: query
+        name: method
+        schema:
+          type: string
+          enum:
+          - cash
+          - mpesa_code
+          - mpesa_prompt
+        description: |-
+          * `cash` - Cash
+          * `mpesa_prompt` - M-Pesa prompt
+          * `mpesa_code` - M-Pesa code
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: paid_on
+        schema:
+          type: string
+          format: date
+        description: Paid on this day, gym time.
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - failed
+          - paid
+          - pending
+          - voided
+        description: |-
+          * `pending` - Waiting for M-Pesa
+          * `paid` - Paid
+          * `failed` - Failed
+          * `voided` - Voided
+      - in: query
+        name: subscription
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - payments
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: payments_create
+      description: 'For money already received at the front desk. Send the `amount_kes`
+        from the quote to confirm exactly that was received; the payment is `paid`
+        at once and adds its periods. Errors: 409 `amount-changed`, `duplicate-mpesa-code`,
+        `not-eligible`, `plan-retired`, `seats-full`, `proof-runs-out`, `subscription-closed`.'
+      summary: Record cash or an M-Pesa code
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPaymentRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/{id}/:
+    get:
+      operationId: payments_retrieve
+      description: Money in. Admins and front-desk staff record and look up payments;
+        admins void them.
+      summary: Get a payment
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payment.
+        required: true
+      tags:
+      - payments
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/{id}/check/:
+    post:
+      operationId: payments_check_create
+      description: Asks M-Pesa about a pending prompt (at most every few seconds)
+        and returns the payment.
+      summary: Check an M-Pesa prompt
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payment.
+        required: true
+      tags:
+      - payments
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/{id}/transitions/{transition}/:
+    post:
+      operationId: payments_transitions_create
+      description: '`void` (admins, with a reason): undo the latest paid payment of
+        a membership. The periods it bought are removed and the paid-until date moves
+        back. M-Pesa money isn''t returned by this; refund it in M-Pesa. 409 `invalid-transition`
+        if it isn''t the latest, 400 `reason-required`.'
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payment.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/mpesa-prompt/:
+    post:
+      operationId: payments_mpesa_prompt_create
+      description: 'Asks the phone to approve paying the quoted amount. Returns the
+        payment `pending`; poll `check` until it is `paid` or `failed`. Errors: 409
+        `mpesa-not-set-up`, `payment-in-progress`; 400 `amount-too-large`; 502 `mpesa-unavailable`.'
+      summary: Send an M-Pesa prompt
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskPromptRequestRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/mpesa/callback/{token}/:
+    post:
+      operationId: payments_mpesa_callback_create
+      description: 'Safaricom posts the STK Push result here. The URL holds a secret
+        per payment. Always answers `ResultCode: 0` so Safaricom doesn''t retry; unknown
+        or mismatched callbacks are logged and ignored.'
+      summary: M-Pesa result callback (Safaricom only)
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MpesaCallbackAck'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/quote/:
+    post:
+      operationId: payments_quote_create
+      description: What paying for `period_count` periods of `plan` costs and which
+        dates it covers, with the plans that can be chosen. Business rules that block
+        a choice come back in `problem`, not as an error.
+      summary: Price a payment
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskQuoteRequestRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/payments/summary/:
+    get:
+      operationId: payments_summary_retrieve
+      description: Paid payments on `day` (default today, gym time), for cashing up.
+      summary: Money taken on a day
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - payments
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DaySummary'
           description: ''
         '400':
           description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
@@ -1597,7 +2335,10 @@ paths:
   /api/v1/subscriptions/:
     get:
       operationId: subscriptions_list
-      description: Who is on which plan, until when. Periods are added by payments.
+      description: |-
+        Who is on which plan, until when. Periods are added by payments.
+
+        Front-desk staff can look memberships up (to take payments); only admins change them.
       summary: List subscriptions
       parameters:
       - in: header
@@ -1644,6 +2385,11 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of the holder's name, phone or email.
       - in: query
         name: state
         schema:
@@ -1751,7 +2497,10 @@ paths:
   /api/v1/subscriptions/{id}/:
     get:
       operationId: subscriptions_retrieve
-      description: Who is on which plan, until when. Periods are added by payments.
+      description: |-
+        Who is on which plan, until when. Periods are added by payments.
+
+        Front-desk staff can look memberships up (to take payments); only admins change them.
       summary: Get a subscription with its periods
       parameters:
       - in: header
@@ -2002,6 +2751,26 @@ components:
       description: |-
         * `sms` - SMS
         * `email` - Email
+    DaySummary:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        total_kes:
+          type: integer
+        count:
+          type: integer
+        by_method:
+          type: object
+          additionalProperties:
+            type: integer
+          description: KES per method.
+      required:
+      - by_method
+      - count
+      - day
+      - total_kes
     Dependant:
       type: object
       properties:
@@ -2081,6 +2850,48 @@ components:
       description: |-
         * `active` - Active
         * `removed` - Removed
+    DeskPromptRequestRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Default: the renewal plan.'
+        period_count:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 1
+        phone_number:
+          type: string
+          minLength: 1
+          description: The phone to prompt, e.g. 0712 345 678.
+          maxLength: 32
+        subscription:
+          type: string
+          format: uuid
+      required:
+      - phone_number
+      - subscription
+    DeskQuoteRequestRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Default: the renewal plan.'
+        period_count:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 1
+        subscription:
+          type: string
+          format: uuid
+      required:
+      - subscription
     DurationUnitEnum:
       enum:
       - day
@@ -2354,6 +3165,16 @@ components:
         * `invited` - Invited
         * `active` - Active
         * `deactivated` - Deactivated
+    MpesaCallbackAck:
+      type: object
+      properties:
+        ResultCode:
+          type: integer
+        ResultDesc:
+          type: string
+      required:
+      - ResultCode
+      - ResultDesc
     MyGym:
       type: object
       properties:
@@ -2374,6 +3195,114 @@ components:
       - gym_slug
       - id
       - role
+    MyPayment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          description: Our receipt number.
+        subscription:
+          type: string
+          format: uuid
+          readOnly: true
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/PlanSummary'
+          readOnly: true
+        period_count:
+          type: integer
+          readOnly: true
+        price_kes:
+          type: integer
+          readOnly: true
+          description: Price of one period when the payment was made.
+        amount_kes:
+          type: integer
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+          description: 'M-Pesa: the paying phone, E.164.'
+        mpesa_receipt:
+          type: string
+          readOnly: true
+        failure_reason:
+          type: string
+          readOnly: true
+        recorded_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        covers_from:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: First day of the periods it paid for.
+        covers_to:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Last day of the periods it paid for.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_kes
+      - covers_from
+      - covers_to
+      - created_at
+      - failure_reason
+      - id
+      - method
+      - mpesa_receipt
+      - paid_at
+      - period_count
+      - phone_number
+      - plan
+      - price_kes
+      - recorded_by_name
+      - reference
+      - state
+      - subscription
+    MyPromptRequestRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Default: the renewal plan.'
+        period_count:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 1
+        phone_number:
+          type: string
+          minLength: 1
+          description: 'Default: the phone number on your account.'
+          maxLength: 32
     MySubscription:
       type: object
       properties:
@@ -2535,6 +3464,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GymMembership'
+    PaginatedPaymentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
     PaginatedPlanList:
       type: object
       required:
@@ -2627,6 +3575,134 @@ components:
         is_public:
           type: boolean
           description: Shown on the gym's public site.
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          description: Our receipt number.
+        subscription:
+          type: string
+          format: uuid
+          readOnly: true
+        member:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The payer's membership id (from People).
+        holder_name:
+          type: string
+          readOnly: true
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/PlanSummary'
+          readOnly: true
+        period_count:
+          type: integer
+          readOnly: true
+        price_kes:
+          type: integer
+          readOnly: true
+          description: Price of one period when the payment was made.
+        amount_kes:
+          type: integer
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+          description: 'M-Pesa: the paying phone, E.164.'
+        mpesa_receipt:
+          type: string
+          readOnly: true
+        failure_reason:
+          type: string
+          readOnly: true
+        recorded_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        covers_from:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: First day of the periods it paid for.
+        covers_to:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Last day of the periods it paid for.
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_kes
+      - available_transitions
+      - covers_from
+      - covers_to
+      - created_at
+      - failure_reason
+      - holder_name
+      - id
+      - member
+      - method
+      - mpesa_receipt
+      - paid_at
+      - period_count
+      - phone_number
+      - plan
+      - price_kes
+      - recorded_by_name
+      - reference
+      - state
+      - subscription
+    PaymentMethodEnum:
+      enum:
+      - cash
+      - mpesa_prompt
+      - mpesa_code
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `mpesa_prompt` - M-Pesa prompt
+        * `mpesa_code` - M-Pesa code
+    PaymentStateEnum:
+      enum:
+      - pending
+      - paid
+      - failed
+      - voided
+      type: string
+      description: |-
+        * `pending` - Waiting for M-Pesa
+        * `paid` - Paid
+        * `failed` - Failed
+        * `voided` - Voided
     Period:
       type: object
       properties:
@@ -2766,6 +3842,20 @@ components:
       description: |-
         * `` - Anyone
         * `student` - Students and under-age-limit
+    PlanOption:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/PlanSummary'
+        available:
+          type: boolean
+        reason:
+          type: string
+          description: Why it can't be chosen now; empty when it can.
+      required:
+      - available
+      - plan
+      - reason
     PlanRequest:
       type: object
       description: |-
@@ -3025,6 +4115,75 @@ components:
       - max_seats
       - name
       - price_kes
+    Quote:
+      type: object
+      properties:
+        quote:
+          allOf:
+          - $ref: '#/components/schemas/QuoteDetail'
+          nullable: true
+          description: Null when this choice can't be paid for.
+        problem:
+          type: string
+          description: Why not, in words a person can act on.
+        default_plan:
+          type: string
+          format: uuid
+          description: The plan renewing would normally use.
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanOption'
+        max_periods:
+          type: integer
+        mpesa_enabled:
+          type: boolean
+          description: Whether M-Pesa prompts can be sent at this gym.
+      required:
+      - default_plan
+      - max_periods
+      - mpesa_enabled
+      - options
+      - problem
+      - quote
+    QuoteDetail:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/PlanSummary'
+        period_count:
+          type: integer
+        price_kes:
+          type: integer
+        amount_kes:
+          type: integer
+          description: price_kes times period_count. Cash and codes must echo it.
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+      required:
+      - amount_kes
+      - ends_on
+      - period_count
+      - plan
+      - price_kes
+      - starts_on
+    QuoteRequestRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Default: the renewal plan.'
+        period_count:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 1
     ReasonEnum:
       enum:
       - same
@@ -3035,6 +4194,47 @@ components:
         * `same` - same
         * `replaced` - replaced
         * `graduated` - graduated
+    RecordPaymentMethodEnum:
+      enum:
+      - cash
+      - mpesa_code
+      type: string
+      description: |-
+        * `cash` - cash
+        * `mpesa_code` - mpesa_code
+    RecordPaymentRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Default: the renewal plan.'
+        period_count:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 1
+        subscription:
+          type: string
+          format: uuid
+        method:
+          $ref: '#/components/schemas/RecordPaymentMethodEnum'
+        amount_kes:
+          type: integer
+          minimum: 1
+          description: The quoted amount, confirming exactly this was received. 409
+            `amount-changed` if not.
+        mpesa_receipt:
+          type: string
+          maxLength: 20
+        phone_number:
+          type: string
+          maxLength: 32
+      required:
+      - amount_kes
+      - method
+      - subscription
     Renewal:
       type: object
       properties:

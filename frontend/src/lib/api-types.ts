@@ -245,6 +245,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/my/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My payments
+         * @description Your latest payments at the gym in X-Gym, newest first.
+         */
+        get: operations["my_payments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/payments/{id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check my M-Pesa payment */
+        post: operations["my_payments_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/payments/mpesa-prompt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay with M-Pesa
+         * @description Sends an M-Pesa prompt to your phone (or `phone_number`) for the quoted amount. Poll `my/payments/{id}/check/` until it is `paid` or `failed`.
+         */
+        post: operations["my_payments_mpesa_prompt_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/payments/quote/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price my renewal
+         * @description Like the front-desk quote, for your own membership and the gym's public plans.
+         */
+        post: operations["my_payments_quote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my/subscription/": {
         parameters: {
             query?: never;
@@ -257,6 +334,170 @@ export interface paths {
          * @description Your plan, days left, current period and what your next renewal costs. 404 `no-subscription`.
          */
         get: operations["my_subscription_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payments
+         * @description Money in. Admins and front-desk staff record and look up payments; admins void them.
+         */
+        get: operations["payments_list"];
+        put?: never;
+        /**
+         * Record cash or an M-Pesa code
+         * @description For money already received at the front desk. Send the `amount_kes` from the quote to confirm exactly that was received; the payment is `paid` at once and adds its periods. Errors: 409 `amount-changed`, `duplicate-mpesa-code`, `not-eligible`, `plan-retired`, `seats-full`, `proof-runs-out`, `subscription-closed`.
+         */
+        post: operations["payments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a payment
+         * @description Money in. Admins and front-desk staff record and look up payments; admins void them.
+         */
+        get: operations["payments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check an M-Pesa prompt
+         * @description Asks M-Pesa about a pending prompt (at most every few seconds) and returns the payment.
+         */
+        post: operations["payments_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/transitions/{transition}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a state transition
+         * @description `void` (admins, with a reason): undo the latest paid payment of a membership. The periods it bought are removed and the paid-until date moves back. M-Pesa money isn't returned by this; refund it in M-Pesa. 409 `invalid-transition` if it isn't the latest, 400 `reason-required`.
+         */
+        post: operations["payments_transitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/mpesa-prompt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an M-Pesa prompt
+         * @description Asks the phone to approve paying the quoted amount. Returns the payment `pending`; poll `check` until it is `paid` or `failed`. Errors: 409 `mpesa-not-set-up`, `payment-in-progress`; 400 `amount-too-large`; 502 `mpesa-unavailable`.
+         */
+        post: operations["payments_mpesa_prompt_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/mpesa/callback/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * M-Pesa result callback (Safaricom only)
+         * @description Safaricom posts the STK Push result here. The URL holds a secret per payment. Always answers `ResultCode: 0` so Safaricom doesn't retry; unknown or mismatched callbacks are logged and ignored.
+         */
+        post: operations["payments_mpesa_callback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/quote/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price a payment
+         * @description What paying for `period_count` periods of `plan` costs and which dates it covers, with the plans that can be chosen. Business rules that block a choice come back in `problem`, not as an error.
+         */
+        post: operations["payments_quote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Money taken on a day
+         * @description Paid payments on `day` (default today, gym time), for cashing up.
+         */
+        get: operations["payments_summary_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -443,6 +684,8 @@ export interface paths {
         /**
          * List subscriptions
          * @description Who is on which plan, until when. Periods are added by payments.
+         *
+         *     Front-desk staff can look memberships up (to take payments); only admins change them.
          */
         get: operations["subscriptions_list"];
         put?: never;
@@ -467,6 +710,8 @@ export interface paths {
         /**
          * Get a subscription with its periods
          * @description Who is on which plan, until when. Periods are added by payments.
+         *
+         *     Front-desk staff can look memberships up (to take payments); only admins change them.
          */
         get: operations["subscriptions_retrieve"];
         put?: never;
@@ -558,6 +803,16 @@ export interface components {
          * @enum {string}
          */
         ChannelEnum: "sms" | "email";
+        DaySummary: {
+            /** Format: date */
+            day: string;
+            total_kes: number;
+            count: number;
+            /** @description KES per method. */
+            by_method: {
+                [key: string]: number;
+            };
+        };
         Dependant: {
             /** Format: uuid */
             readonly id: string;
@@ -590,6 +845,30 @@ export interface components {
          * @enum {string}
          */
         DependantStateEnum: "active" | "removed";
+        DeskPromptRequestRequest: {
+            /**
+             * Format: uuid
+             * @description Default: the renewal plan.
+             */
+            plan?: string | null;
+            /** @default 1 */
+            period_count: number;
+            /** @description The phone to prompt, e.g. 0712 345 678. */
+            phone_number: string;
+            /** Format: uuid */
+            subscription: string;
+        };
+        DeskQuoteRequestRequest: {
+            /**
+             * Format: uuid
+             * @description Default: the renewal plan.
+             */
+            plan?: string | null;
+            /** @default 1 */
+            period_count: number;
+            /** Format: uuid */
+            subscription: string;
+        };
         /**
          * @description * `day` - Day
          *     * `week` - Week
@@ -713,6 +992,10 @@ export interface components {
          * @enum {string}
          */
         MembershipStateEnum: "invited" | "active" | "deactivated";
+        MpesaCallbackAck: {
+            ResultCode: number;
+            ResultDesc: string;
+        };
         MyGym: {
             /** Format: uuid */
             readonly id: string;
@@ -720,6 +1003,51 @@ export interface components {
             gym_name: string;
             role: components["schemas"]["RoleEnum"];
             state?: components["schemas"]["MembershipStateEnum"];
+        };
+        MyPayment: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Our receipt number. */
+            readonly reference: string;
+            /** Format: uuid */
+            readonly subscription: string;
+            readonly plan: components["schemas"]["PlanSummary"];
+            readonly period_count: number;
+            /** @description Price of one period when the payment was made. */
+            readonly price_kes: number;
+            readonly amount_kes: number;
+            readonly method: components["schemas"]["PaymentMethodEnum"];
+            readonly state: components["schemas"]["PaymentStateEnum"];
+            /** @description M-Pesa: the paying phone, E.164. */
+            readonly phone_number: string;
+            readonly mpesa_receipt: string;
+            readonly failure_reason: string;
+            readonly recorded_by_name: string | null;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            /**
+             * Format: date
+             * @description First day of the periods it paid for.
+             */
+            readonly covers_from: string | null;
+            /**
+             * Format: date
+             * @description Last day of the periods it paid for.
+             */
+            readonly covers_to: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        MyPromptRequestRequest: {
+            /**
+             * Format: uuid
+             * @description Default: the renewal plan.
+             */
+            plan?: string | null;
+            /** @default 1 */
+            period_count: number;
+            /** @description Default: the phone number on your account. */
+            phone_number?: string;
         };
         MySubscription: {
             /** Format: uuid */
@@ -796,6 +1124,19 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["GymMembership"][];
         };
+        PaginatedPaymentList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["Payment"][];
+        };
         PaginatedPlanList: {
             /**
              * Format: uri
@@ -853,6 +1194,59 @@ export interface components {
             /** @description Shown on the gym's public site. */
             is_public?: boolean;
         };
+        Payment: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Our receipt number. */
+            readonly reference: string;
+            /** Format: uuid */
+            readonly subscription: string;
+            /** @description The payer's membership id (from People). */
+            readonly member: string | null;
+            readonly holder_name: string;
+            readonly plan: components["schemas"]["PlanSummary"];
+            readonly period_count: number;
+            /** @description Price of one period when the payment was made. */
+            readonly price_kes: number;
+            readonly amount_kes: number;
+            readonly method: components["schemas"]["PaymentMethodEnum"];
+            readonly state: components["schemas"]["PaymentStateEnum"];
+            /** @description M-Pesa: the paying phone, E.164. */
+            readonly phone_number: string;
+            readonly mpesa_receipt: string;
+            readonly failure_reason: string;
+            readonly recorded_by_name: string | null;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            /**
+             * Format: date
+             * @description First day of the periods it paid for.
+             */
+            readonly covers_from: string | null;
+            /**
+             * Format: date
+             * @description Last day of the periods it paid for.
+             */
+            readonly covers_to: string | null;
+            readonly available_transitions: string[];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `cash` - Cash
+         *     * `mpesa_prompt` - M-Pesa prompt
+         *     * `mpesa_code` - M-Pesa code
+         * @enum {string}
+         */
+        PaymentMethodEnum: "cash" | "mpesa_prompt" | "mpesa_code";
+        /**
+         * @description * `pending` - Waiting for M-Pesa
+         *     * `paid` - Paid
+         *     * `failed` - Failed
+         *     * `voided` - Voided
+         * @enum {string}
+         */
+        PaymentStateEnum: "pending" | "paid" | "failed" | "voided";
         Period: {
             /** Format: uuid */
             readonly id: string;
@@ -916,6 +1310,12 @@ export interface components {
          * @enum {string}
          */
         PlanEligibilityEnum: "student";
+        PlanOption: {
+            plan: components["schemas"]["PlanSummary"];
+            available: boolean;
+            /** @description Why it can't be chosen now; empty when it can. */
+            reason: string;
+        };
         /**
          * @description Rejects references to objects that belong to a different gym.
          *
@@ -1025,6 +1425,41 @@ export interface components {
             readonly max_seats: number;
             readonly eligibility: components["schemas"]["PlanEligibilityEnum"] | components["schemas"]["BlankEnum"];
         };
+        Quote: {
+            /** @description Null when this choice can't be paid for. */
+            quote: components["schemas"]["QuoteDetail"] | null;
+            /** @description Why not, in words a person can act on. */
+            problem: string;
+            /**
+             * Format: uuid
+             * @description The plan renewing would normally use.
+             */
+            default_plan: string;
+            options: components["schemas"]["PlanOption"][];
+            max_periods: number;
+            /** @description Whether M-Pesa prompts can be sent at this gym. */
+            mpesa_enabled: boolean;
+        };
+        QuoteDetail: {
+            plan: components["schemas"]["PlanSummary"];
+            period_count: number;
+            price_kes: number;
+            /** @description price_kes times period_count. Cash and codes must echo it. */
+            amount_kes: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+        };
+        QuoteRequestRequest: {
+            /**
+             * Format: uuid
+             * @description Default: the renewal plan.
+             */
+            plan?: string | null;
+            /** @default 1 */
+            period_count: number;
+        };
         /**
          * @description * `same` - same
          *     * `replaced` - replaced
@@ -1032,6 +1467,28 @@ export interface components {
          * @enum {string}
          */
         ReasonEnum: "same" | "replaced" | "graduated";
+        /**
+         * @description * `cash` - cash
+         *     * `mpesa_code` - mpesa_code
+         * @enum {string}
+         */
+        RecordPaymentMethodEnum: "cash" | "mpesa_code";
+        RecordPaymentRequest: {
+            /**
+             * Format: uuid
+             * @description Default: the renewal plan.
+             */
+            plan?: string | null;
+            /** @default 1 */
+            period_count: number;
+            /** Format: uuid */
+            subscription: string;
+            method: components["schemas"]["RecordPaymentMethodEnum"];
+            /** @description The quoted amount, confirming exactly this was received. 409 `amount-changed` if not. */
+            amount_kes: number;
+            mpesa_receipt?: string;
+            phone_number?: string;
+        };
         Renewal: {
             plan: components["schemas"]["PlanSummary"];
             /**
@@ -2154,6 +2611,236 @@ export interface operations {
             };
         };
     };
+    my_payments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPayment"][];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_payments_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPayment"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_payments_mpesa_prompt_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MyPromptRequestRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPayment"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_payments_quote_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["QuoteRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     my_subscription_retrieve: {
         parameters: {
             query?: never;
@@ -2169,6 +2856,593 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MySubscription"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description A person's membership id (from People). */
+                member?: string;
+                /**
+                 * @description * `cash` - Cash
+                 *     * `mpesa_prompt` - M-Pesa prompt
+                 *     * `mpesa_code` - M-Pesa code
+                 */
+                method?: "cash" | "mpesa_code" | "mpesa_prompt";
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description Paid on this day, gym time. */
+                paid_on?: string;
+                /**
+                 * @description * `pending` - Waiting for M-Pesa
+                 *     * `paid` - Paid
+                 *     * `failed` - Failed
+                 *     * `voided` - Voided
+                 */
+                state?: "failed" | "paid" | "pending" | "voided";
+                subscription?: string;
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPaymentList"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPaymentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this payment. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_check_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this payment. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_transitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this payment. */
+                id: string;
+                transition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The object's current state does not allow this transition (`invalid-transition`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_mpesa_prompt_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskPromptRequestRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_mpesa_callback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MpesaCallbackAck"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_quote_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskQuoteRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaySummary"];
                 };
             };
             /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
@@ -2860,6 +4134,8 @@ export interface operations {
                 /** @description Number of results to return per page. */
                 page_size?: number;
                 plan?: string;
+                /** @description Part of the holder's name, phone or email. */
+                search?: string;
                 /**
                  * @description * `pending_payment` - Pending payment
                  *     * `active` - Active

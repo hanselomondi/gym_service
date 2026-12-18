@@ -43,6 +43,8 @@ jobs:
         env:
           APP_ENV: dev
           DJANGO_SECRET_KEY: ci-only-not-secret-ci-only-not-secret-ci-only-not-secret
+          # A valid Fernet key (base64 of 32 bytes) that guards nothing.
+          FIELD_ENCRYPTION_KEYS: Y2ktb25seS1ub3Qtc2VjcmV0LWNpLW9ubHktbm90LXM=
       - name: Tests (includes cross-tenant isolation suite)
         run: uv run pytest
       - name: OpenAPI schema is valid and committed
