@@ -1,7 +1,7 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
-from .models import Gym, GymMembership
+from .models import Gym, GymMembership, Invitation
 
 
 @admin.register(Gym)
@@ -26,3 +26,22 @@ class GymMembershipAdmin(SimpleHistoryAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         return ("gym", "state") if obj else ("state",)
+
+
+@admin.register(Invitation)
+class InvitationAdmin(SimpleHistoryAdmin):
+    """Set-password links, read-only. Only the token's hash is stored, so links can't be recovered here."""
+
+    list_display = ("membership", "gym", "channel", "recipient", "state", "expires_at", "created_at")
+    list_filter = ("gym", "channel", "state")
+    search_fields = ("recipient", "membership__user__username")
+    exclude = ("token_hash",)
+
+    def get_queryset(self, request):
+        return Invitation.all_tenants.select_related("gym", "membership__user")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

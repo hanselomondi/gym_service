@@ -33,11 +33,19 @@ export interface paths {
         };
         /**
          * List people in this gym
-         * @description People in a gym and their roles. Creating people arrives with onboarding (Phase 1).
+         * @description People in a gym and their roles.
          */
         get: operations["memberships_list"];
         put?: never;
-        /** @description People in a gym and their roles. Creating people arrives with onboarding (Phase 1). */
+        /**
+         * Onboard a person
+         * @description Adds someone to this gym with a role.
+         *
+         *     - **New person**: creates their login and sends a set-password link by the chosen channel, valid for 48 hours. The membership is `invited` until they use it.
+         *     - **Existing account** (matched by phone or email, e.g. a member of another gym): adds them straight away as `active` and tells them by the chosen channel.
+         *
+         *     Errors: 409 `already-a-member`, 409 `contact-conflict` (the phone and the email belong to different accounts), 503 `identity-provider-unavailable` (nothing was changed).
+         */
         post: operations["memberships_create"];
         delete?: never;
         options?: never;
@@ -54,7 +62,7 @@ export interface paths {
         };
         /**
          * Get one person's membership of this gym
-         * @description People in a gym and their roles. Creating people arrives with onboarding (Phase 1).
+         * @description People in a gym and their roles.
          */
         get: operations["memberships_retrieve"];
         put?: never;
@@ -64,9 +72,29 @@ export interface paths {
         head?: never;
         /**
          * Change a person's role
-         * @description People in a gym and their roles. Creating people arrives with onboarding (Phase 1).
+         * @description People in a gym and their roles.
          */
         patch: operations["memberships_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/memberships/{id}/resend-invitation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a new set-password link
+         * @description For someone who hasn't set their password yet (`invited`). The previous link stops working. Errors: 409 `not-invited`.
+         */
+        post: operations["memberships_resend_invitation_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/memberships/{id}/transitions/{transition}/": {
@@ -109,10 +137,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/invitations/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look up a set-password link
+         * @description What the activation page shows for a link. 404 `invitation-not-found` for unknown links.
+         */
+        get: operations["public_invitations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/invitations/{token}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a password from a link
+         * @description Sets the person's password and activates their membership. The link then stops working. Errors: 400 `password-rejected` (with the rule in `detail`), 404 `invitation-not-found`, 410 `invitation-expired`, 410 `invitation-used`.
+         */
+        post: operations["public_invitations_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptInvitationRequest: {
+            password: string;
+        };
+        /**
+         * @description * `sms` - SMS
+         *     * `email` - Email
+         * @enum {string}
+         */
+        ChannelEnum: "sms" | "email";
         /**
          * @description Rejects references to objects that belong to a different gym.
          *
@@ -126,20 +203,38 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             readonly state: components["schemas"]["MembershipStateEnum"];
             readonly available_transitions: string[];
+            readonly invitation: components["schemas"]["InvitationSummary"] | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
         };
-        /**
-         * @description Rejects references to objects that belong to a different gym.
-         *
-         *     Querysets are tenant-filtered already, but a request body can still carry
-         *     another gym's ID. This check closes that gap for every related field.
-         */
-        GymMembershipRequest: {
-            role: components["schemas"]["RoleEnum"];
+        /** @description The latest set-password link sent to someone who hasn't activated yet. */
+        InvitationSummary: {
+            readonly channel: components["schemas"]["ChannelEnum"];
+            readonly recipient: string;
+            /** Format: date-time */
+            readonly sent_at: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+            /**
+             * @description `expired` is a pending link past `expires_at`.
+             *
+             *     * `pending` - pending
+             *     * `expired` - expired
+             *     * `accepted` - accepted
+             *     * `revoked` - revoked
+             */
+            readonly state: components["schemas"]["InvitationSummaryStateEnum"];
         };
+        /**
+         * @description * `pending` - pending
+         *     * `expired` - expired
+         *     * `accepted` - accepted
+         *     * `revoked` - revoked
+         * @enum {string}
+         */
+        InvitationSummaryStateEnum: "pending" | "expired" | "accepted" | "revoked";
         Me: {
             /** Format: uuid */
             readonly id: string;
@@ -166,6 +261,8 @@ export interface components {
             readonly email: string;
             /** @description E.164, e.g. +254712345678 */
             readonly phone_number: string;
+            /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */
+            readonly username: string;
         };
         /**
          * @description * `invited` - Invited
@@ -181,6 +278,21 @@ export interface components {
             gym_name: string;
             role: components["schemas"]["RoleEnum"];
             state?: components["schemas"]["MembershipStateEnum"];
+        };
+        OnboardPersonRequest: {
+            first_name: string;
+            last_name: string;
+            /** @description Any common form, e.g. 0712 345 678 or +254712345678 */
+            phone_number?: string;
+            email?: string;
+            role: components["schemas"]["RoleEnum"];
+            /**
+             * @description How to send the set-password link (or the 'you've been added' message)
+             *
+             *     * `sms` - SMS
+             *     * `email` - Email
+             */
+            channel: components["schemas"]["ChannelEnum"];
         };
         PaginatedGymMembershipList: {
             /**
@@ -232,6 +344,39 @@ export interface components {
             readonly phone: string;
             readonly opening_hours: string[];
             readonly timezone: string;
+        };
+        PublicInvitation: {
+            /**
+             * @description `used`: the password was already set, or a newer link replaced this one.
+             *
+             *     * `valid` - valid
+             *     * `expired` - expired
+             *     * `used` - used
+             */
+            state: components["schemas"]["PublicInvitationStateEnum"];
+            gym_name: string;
+            gym_slug: string;
+            first_name: string;
+            /** @description What the person types on the sign-in page */
+            username: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /**
+         * @description * `valid` - valid
+         *     * `expired` - expired
+         *     * `used` - used
+         * @enum {string}
+         */
+        PublicInvitationStateEnum: "valid" | "expired" | "used";
+        ResendInvitationRequest: {
+            /**
+             * @description Defaults to the channel of the last link
+             *
+             *     * `sms` - SMS
+             *     * `email` - Email
+             */
+            channel?: components["schemas"]["ChannelEnum"];
         };
         /**
          * @description * `admin` - Admin
@@ -398,7 +543,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GymMembershipRequest"];
+                "application/json": components["schemas"]["OnboardPersonRequest"];
             };
         };
         responses: {
@@ -574,6 +719,71 @@ export interface operations {
             };
         };
     };
+    memberships_resend_invitation_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this gym membership. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResendInvitationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GymMembership"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     memberships_transitions_create: {
         parameters: {
             query?: never;
@@ -667,6 +877,123 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicGym"];
                 };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    public_invitations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitation"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    public_invitations_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
             400: {

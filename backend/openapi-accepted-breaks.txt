@@ -1,0 +1,14 @@
+# Breaking changes to /api/v1 that were accepted on purpose. CI's api-compat job
+# (oasdiff --err-ignore) lets these through and still fails on any other break.
+#
+# Each entry: a comment saying why, then the change as oasdiff reports it
+# ("METHOD /path description"). Reviewers: a new line here is a decision to break
+# clients, so ask why. Empty this file after each release; the next release's
+# base schema already contains these changes.
+
+# Onboarding (feat/onboarding): POST /memberships/ became "onboard a person".
+# The old POST could never succeed (a membership needs a user, which was
+# read-only), so no client depended on it.
+POST /api/v1/memberships/ added the new required request property `channel`
+POST /api/v1/memberships/ added the new required request property `first_name`
+POST /api/v1/memberships/ added the new required request property `last_name`

@@ -57,8 +57,7 @@ paths:
   /api/v1/memberships/:
     get:
       operationId: memberships_list
-      description: People in a gym and their roles. Creating people arrives with onboarding
-        (Phase 1).
+      description: People in a gym and their roles.
       summary: List people in this gym
       parameters:
       - in: header
@@ -148,8 +147,14 @@ paths:
                 $ref: '#/components/schemas/Problem'
     post:
       operationId: memberships_create
-      description: People in a gym and their roles. Creating people arrives with onboarding
-        (Phase 1).
+      description: |-
+        Adds someone to this gym with a role.
+
+        - **New person**: creates their login and sends a set-password link by the chosen channel, valid for 48 hours. The membership is `invited` until they use it.
+        - **Existing account** (matched by phone or email, e.g. a member of another gym): adds them straight away as `active` and tells them by the chosen channel.
+
+        Errors: 409 `already-a-member`, 409 `contact-conflict` (the phone and the email belong to different accounts), 503 `identity-provider-unavailable` (nothing was changed).
+      summary: Onboard a person
       parameters:
       - in: header
         name: X-Gym
@@ -163,7 +168,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/GymMembershipRequest'
+              $ref: '#/components/schemas/OnboardPersonRequest'
         required: true
       security:
       - oidcBearer: []
@@ -201,8 +206,7 @@ paths:
   /api/v1/memberships/{id}/:
     get:
       operationId: memberships_retrieve
-      description: People in a gym and their roles. Creating people arrives with onboarding
-        (Phase 1).
+      description: People in a gym and their roles.
       summary: Get one person's membership of this gym
       parameters:
       - in: header
@@ -255,8 +259,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     patch:
       operationId: memberships_partial_update
-      description: People in a gym and their roles. Creating people arrives with onboarding
-        (Phase 1).
+      description: People in a gym and their roles.
       summary: Change a person's role
       parameters:
       - in: header
@@ -279,6 +282,66 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedGymMembershipRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GymMembership'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/memberships/{id}/resend-invitation/:
+    post:
+      operationId: memberships_resend_invitation_create
+      description: 'For someone who hasn''t set their password yet (`invited`). The
+        previous link stops working. Errors: 409 `not-invited`.'
+      summary: Send a new set-password link
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this gym membership.
+        required: true
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendInvitationRequest'
       security:
       - oidcBearer: []
       responses:
@@ -429,8 +492,118 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/public/invitations/{token}/:
+    get:
+      operationId: public_invitations_retrieve
+      description: What the activation page shows for a link. 404 `invitation-not-found`
+        for unknown links.
+      summary: Look up a set-password link
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicInvitation'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/public/invitations/{token}/accept/:
+    post:
+      operationId: public_invitations_accept_create
+      description: 'Sets the person''s password and activates their membership. The
+        link then stops working. Errors: 400 `password-rejected` (with the rule in
+        `detail`), 404 `invitation-not-found`, 410 `invitation-expired`, 410 `invitation-used`.'
+      summary: Set a password from a link
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitationRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
+    AcceptInvitationRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - password
+    ChannelEnum:
+      enum:
+      - sms
+      - email
+      type: string
+      description: |-
+        * `sms` - SMS
+        * `email` - Email
     GymMembership:
       type: object
       description: |-
@@ -458,6 +631,11 @@ components:
           items:
             type: string
           readOnly: true
+        invitation:
+          allOf:
+          - $ref: '#/components/schemas/InvitationSummary'
+          nullable: true
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -470,22 +648,60 @@ components:
       - available_transitions
       - created_at
       - id
+      - invitation
       - role
       - state
       - updated_at
       - user
-    GymMembershipRequest:
+    InvitationSummary:
       type: object
-      description: |-
-        Rejects references to objects that belong to a different gym.
-
-        Querysets are tenant-filtered already, but a request body can still carry
-        another gym's ID. This check closes that gap for every related field.
+      description: The latest set-password link sent to someone who hasn't activated
+        yet.
       properties:
-        role:
-          $ref: '#/components/schemas/RoleEnum'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          readOnly: true
+        recipient:
+          type: string
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/InvitationSummaryStateEnum'
+          readOnly: true
+          description: |-
+            `expired` is a pending link past `expires_at`.
+
+            * `pending` - pending
+            * `expired` - expired
+            * `accepted` - accepted
+            * `revoked` - revoked
       required:
-      - role
+      - channel
+      - expires_at
+      - recipient
+      - sent_at
+      - state
+    InvitationSummaryStateEnum:
+      enum:
+      - pending
+      - expired
+      - accepted
+      - revoked
+      type: string
+      description: |-
+        * `pending` - pending
+        * `expired` - expired
+        * `accepted` - accepted
+        * `revoked` - revoked
     Me:
       type: object
       properties:
@@ -552,12 +768,18 @@ components:
           type: string
           readOnly: true
           description: E.164, e.g. +254712345678
+        username:
+          type: string
+          readOnly: true
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
       required:
       - email
       - first_name
       - id
       - last_name
       - phone_number
+      - username
     MembershipStateEnum:
       enum:
       - invited
@@ -587,6 +809,42 @@ components:
       - gym_name
       - gym_slug
       - id
+      - role
+    OnboardPersonRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone_number:
+          type: string
+          description: Any common form, e.g. 0712 345 678 or +254712345678
+          maxLength: 32
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          description: |-
+            How to send the set-password link (or the 'you've been added' message)
+
+            * `sms` - SMS
+            * `email` - Email
+      required:
+      - channel
+      - first_name
+      - last_name
       - role
     PaginatedGymMembershipList:
       type: object
@@ -685,6 +943,58 @@ components:
       - slug
       - tagline
       - timezone
+    PublicInvitation:
+      type: object
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/PublicInvitationStateEnum'
+          description: |-
+            `used`: the password was already set, or a newer link replaced this one.
+
+            * `valid` - valid
+            * `expired` - expired
+            * `used` - used
+        gym_name:
+          type: string
+        gym_slug:
+          type: string
+        first_name:
+          type: string
+        username:
+          type: string
+          description: What the person types on the sign-in page
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - first_name
+      - gym_name
+      - gym_slug
+      - state
+      - username
+    PublicInvitationStateEnum:
+      enum:
+      - valid
+      - expired
+      - used
+      type: string
+      description: |-
+        * `valid` - valid
+        * `expired` - expired
+        * `used` - used
+    ResendInvitationRequest:
+      type: object
+      properties:
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          description: |-
+            Defaults to the channel of the last link
+
+            * `sms` - SMS
+            * `email` - Email
     RoleEnum:
       enum:
       - admin

@@ -9,6 +9,7 @@ from django_fsm import ConcurrentTransitionMixin, FSMField, transition
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import BaseModel, TenantScopedModel
+from apps.messaging.models import Channel
 
 
 class Role(models.TextChoices):
@@ -86,8 +87,9 @@ class GymMembership(ConcurrentTransitionMixin, TenantScopedModel):
     def __str__(self) -> str:
         return f"{self.user} @ {self.gym_id} ({self.role}, {self.state})"
 
-    # Activation is triggered by the person themselves through the activation
-    # link (Phase 1), so no role permission is required here.
+    # Activation happens when the person sets their password through their invitation
+    # link (or straight away for someone who already has an account), so no role
+    # permission is required here.
     @transition(field=state, source=State.INVITED, target=State.ACTIVE)
     def activate(self, *, by: object = None, reason: str = "") -> None:
         pass
@@ -98,4 +100,61 @@ class GymMembership(ConcurrentTransitionMixin, TenantScopedModel):
 
     @transition(field=state, source=State.DEACTIVATED, target=State.ACTIVE, permission=_requires_admin)
     def reactivate(self, *, by: object = None, reason: str = "") -> None:
+        pass
+
+
+class Invitation(TenantScopedModel):
+    """A set-password link sent to someone an admin onboarded.
+
+    Only a SHA-256 hash of the link's token is stored, so the database never holds a
+    usable link. Each link works once and expires after `INVITATION_TTL_HOURS`.
+
+    State machine:
+
+        pending --accept--> accepted
+        pending --revoke--> revoked      (a newer link was sent)
+
+    "Expired" is not stored: it is a pending invitation past `expires_at`.
+    """
+
+    class State(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACCEPTED = "accepted", "Accepted"
+        REVOKED = "revoked", "Revoked"
+
+    membership = models.ForeignKey(GymMembership, on_delete=models.CASCADE, related_name="invitations")
+    channel = models.CharField(max_length=10, choices=Channel.choices)
+    recipient = models.CharField(max_length=254)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    state = FSMField(default=State.PENDING, choices=State.choices, protected=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Invitation for {self.membership_id} by {self.channel} ({self.state})"
+
+    @property
+    def is_expired(self) -> bool:
+        from django.utils import timezone
+
+        return self.state == self.State.PENDING and self.expires_at <= timezone.now()
+
+    @property
+    def display_state(self) -> str:
+        """What people see: pending, expired, accepted or revoked."""
+        return "expired" if self.is_expired else self.state
+
+    @transition(field=state, source=State.PENDING, target=State.ACCEPTED)
+    def accept(self, *, by: object = None, reason: str = "") -> None:
+        pass
+
+    @transition(field=state, source=State.PENDING, target=State.REVOKED)
+    def revoke(self, *, by: object = None, reason: str = "") -> None:
         pass

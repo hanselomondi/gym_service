@@ -67,6 +67,27 @@ Browsers resolve `*.localhost` to your own machine without any `/etc/hosts` chan
 After changing code, rebuild with `docker compose -f compose.deployed.yml up -d --build`.
 Stop with `docker compose -f compose.deployed.yml down` (add `-v` to wipe its data).
 
+## Onboarding people and reading their messages
+
+Admins add people from **People → Onboard person**. Someone new gets a login (their phone
+number without the `+` is their username, or their email if they only gave an email) and
+a set-password link by SMS or email, valid for 48 hours. Locally, nothing is really sent:
+SMS and email go to the log. To read them, and to open a link:
+
+```bash
+uv run python manage.py outbox --last 5                                         # in backend/
+docker compose -f compose.deployed.yml exec api python manage.py outbox --last 5  # deployed stack
+```
+
+## Changing the Keycloak realm
+
+Keycloak reads `infra/keycloak/realm-gym-dev.json` only when its database has no
+`gym-dev` realm yet. A Keycloak that already has the realm ignores changes to the file.
+To apply them, either make the same change in the admin console, or start again from
+empty volumes: `docker compose down -v && docker compose up -d`, then `migrate` and
+`seed_dev` (add `-f compose.deployed.yml` for the deployed stack). That wipes all local
+data, the app database included. On Render, make the change in the console.
+
 ## Formatting, linting and checks
 
 Run from the repo root to act on both projects, or from `backend/` or `frontend/` for one:
@@ -97,6 +118,12 @@ After changing an API endpoint, regenerate and commit the schema and frontend ty
 ```bash
 cd backend && uv run python manage.py spectacular --file openapi.yaml && cd ../frontend && npm run api:types
 ```
+
+On pull requests, CI's `api-compat` job compares the schema with the target branch's
+and fails on any change that would break an existing client, such as a new required
+field or a removed endpoint. If a break is deliberate, add it to
+`backend/openapi-accepted-breaks.txt` as oasdiff reports it, with a comment saying why.
+Empty that file after each release.
 
 ## Branches and releases
 

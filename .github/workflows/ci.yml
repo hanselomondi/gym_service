@@ -60,9 +60,13 @@ jobs:
           fetch-depth: 0
       - run: git show origin/${{ github.base_ref }}:backend/openapi.yaml > /tmp/base.yaml || echo "no base schema yet"
       - name: Check for breaking changes
+        # Breaks listed in backend/openapi-accepted-breaks.txt were accepted on purpose,
+        # with the reason next to each; anything else fails.
         run: |
           [ -s /tmp/base.yaml ] || exit 0
-          docker run --rm -v /tmp:/base -v "$PWD/backend:/head" tufin/oasdiff breaking /base/base.yaml /head/openapi.yaml --fail-on ERR
+          ignore=()
+          [ -f backend/openapi-accepted-breaks.txt ] && ignore=(--err-ignore /head/openapi-accepted-breaks.txt)
+          docker run --rm -v /tmp:/base -v "$PWD/backend:/head" tufin/oasdiff breaking /base/base.yaml /head/openapi.yaml --fail-on ERR "${ignore[@]}"
 
   release-gate:
     # Only a prepared release reaches main: the pull request must come from this repo's

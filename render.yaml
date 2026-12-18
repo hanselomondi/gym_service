@@ -35,6 +35,16 @@ services:
         value: https://auth.dev.gymplatform.co.ke/realms/gym-dev
       - key: OIDC_AUDIENCE
         value: gym-api
+      - key: KEYCLOAK_ADMIN_CLIENT_SECRET # gym-backend client: rotate in the Keycloak console, then paste here
+        sync: false
+      - key: APP_BASE_URL # set-password links in onboarding SMS/email
+        value: https://dev.gymplatform.co.ke
+      - key: SMS_BACKEND # "log" until Africa's Talking is set up; then "africastalking"
+        value: log
+      - key: AFRICASTALKING_USERNAME
+        value: sandbox
+      - key: AFRICASTALKING_API_KEY
+        sync: false
       - key: SENTRY_DSN
         sync: false
       - key: SENTRY_TRACES_SAMPLE_RATE
