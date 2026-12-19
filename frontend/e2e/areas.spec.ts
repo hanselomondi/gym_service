@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { gym, SESSIONS, signInAt } from "./helpers";
+import { gym, PASSWORD, SESSIONS, signInAt } from "./helpers";
 
 test.describe("public site", () => {
   test("anyone can open a gym's site @phone", async ({ page }) => {
@@ -73,16 +73,38 @@ test.describe("signing in lands each role in its own area", () => {
     await expect(page).toHaveURL(gym("ironworks"));
   });
 
-  test("instructor goes to their week", async ({ page }) => {
-    await signInAt(page, gym("ironworks", "/enter"), "ironworks-coach");
+  test("instructor goes to their week, and Back doesn't undo the sign-in", async ({ page }) => {
+    await page.goto(gym("ironworks"));
+    await page.getByRole("link", { name: "Member login" }).click();
+    await page.locator("#username").fill("ironworks-coach");
+    await page.locator("#password").fill(PASSWORD);
+    await page.locator("#kc-login").click();
     await expect(page).toHaveURL(gym("ironworks", "/staff"));
     await expect(page.getByRole("heading", { level: 1 })).toContainText("My week");
+
+    // Back returns to Keycloak's page, which replays the finished sign-in: that lands in the
+    // person's area again, not on an error.
+    await page.goBack();
+    await expect(page).toHaveURL(gym("ironworks", "/staff"));
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("My week");
+
+    // The public site offers the way back in by role.
+    await page.goto(gym("ironworks"));
+    await page.getByRole("link", { name: "My week" }).first().click();
+    await expect(page).toHaveURL(gym("ironworks", "/staff"));
   });
 });
 
 test.describe("areas are closed to the wrong people", () => {
   test.describe("as a member", () => {
     test.use({ storageState: SESSIONS.member });
+
+    test("the public site shows a signed-in member the way to their area", async ({ page }) => {
+      await page.goto(gym("ironworks"));
+      await expect(page.getByRole("link", { name: "My membership", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Go to My membership" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Member login" })).toHaveCount(0);
+    });
 
     test("a member can't open the admin area", async ({ page }) => {
       await page.goto(gym("ironworks", "/admin"));
