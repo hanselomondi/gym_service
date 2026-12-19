@@ -1,11 +1,12 @@
 # Local stand-in for Render's edge: one host name per service, like the real deployment.
 # Browsers and curl resolve *.localhost to 127.0.0.1; inside the Docker network the
 # same names resolve to this proxy (network aliases in compose.deployed.yml).
+# Each gym's site is a subdomain of the web app, e.g. http://ironworks.app.localhost.
 {
 	auto_https off
 }
 
-http://app.localhost {
+http://app.localhost, http://*.app.localhost {
 	reverse_proxy web:3000
 }
 

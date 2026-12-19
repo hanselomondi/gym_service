@@ -5,8 +5,8 @@
 #   docker compose -f compose.deployed.yml up -d --build
 #   docker compose -f compose.deployed.yml run --rm api python manage.py seed_dev
 #
-# Then open http://app.localhost (API: http://api.localhost/api/v1/docs/,
-# Keycloak: http://auth.localhost).
+# Then open http://app.localhost, or a gym's own site such as http://ironworks.app.localhost
+# (API: http://api.localhost/api/v1/docs/, Keycloak: http://auth.localhost).
 name: gym-deployed
 
 x-oidc:
@@ -73,6 +73,7 @@ services:
   web:
     build: ./frontend
     environment:
+      # The platform host. Gyms are its subdomains, and the session cookie is shared with them.
       AUTH_URL: http://app.localhost
       AUTH_SECRET: local-deployed-stack-not-a-real-secret-0123456789
       AUTH_KEYCLOAK_ID: gym-web

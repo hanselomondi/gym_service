@@ -1,6 +1,8 @@
 import NextAuth, { type DefaultSession } from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 
+import { safeUrl, sessionCookieDomain } from "@/lib/hosts";
+
 /**
  * Keycloak login for the Next.js server (backend-for-frontend).
  *
@@ -8,7 +10,11 @@ import Keycloak from "next-auth/providers/keycloak";
  * access token through `auth()`; the browser never receives it, because
  * `/api/auth/session` is filtered (see app/api/auth/[...nextauth]/route.ts).
  *
- * Env: AUTH_SECRET, AUTH_KEYCLOAK_ID, AUTH_KEYCLOAK_SECRET, AUTH_KEYCLOAK_ISSUER.
+ * Everyone signs in on the platform host (AUTH_URL), the only one registered with Keycloak.
+ * The session cookie is set for the platform's domain, so it also counts on every gym's
+ * subdomain (see lib/hosts.ts).
+ *
+ * Env: AUTH_URL, AUTH_SECRET, AUTH_KEYCLOAK_ID, AUTH_KEYCLOAK_SECRET, AUTH_KEYCLOAK_ISSUER.
  */
 
 declare module "next-auth" {
@@ -54,13 +60,11 @@ async function refresh(token: StoredToken): Promise<StoredToken> {
   };
 }
 
-/** Paths that need a signed-in user: a gym's member, admin and staff areas, and /enter. */
-export const PROTECTED_PATH = /^\/g\/[^/]+\/(me|admin|staff|enter)(\/|$)/;
-
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [Keycloak],
   session: { strategy: "jwt" },
   trustHost: true, // behind Render's proxy
+  cookies: { sessionToken: { options: { domain: sessionCookieDomain() } } },
   // Signed-out visitors of a protected page go straight to Keycloak (app/login/route.ts),
   // not to Auth.js's built-in provider-picker page.
   pages: { signIn: "/login" },
@@ -87,11 +91,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.error = stored.error;
       return session;
     },
-    // Used by proxy.ts: member, admin and staff areas need a signed-in user.
-    // A gym's public site (/g/<slug>) and the home page stay public.
-    authorized({ auth, request }) {
-      if (PROTECTED_PATH.test(request.nextUrl.pathname)) return !!auth?.user && !auth.error;
-      return true;
+    // After sign-in or sign-out, go back to the platform or to one of its gyms, never elsewhere.
+    // (The default allows the platform's own origin only.)
+    redirect({ url, baseUrl }) {
+      return safeUrl(url, baseUrl, baseUrl);
     },
   },
 });

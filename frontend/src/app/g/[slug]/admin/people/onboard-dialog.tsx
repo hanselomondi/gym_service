@@ -112,7 +112,7 @@ export function OnboardDialog({
       }
       setOpen(false);
       reset();
-      router.push(`/g/${slug}/admin/people?person=${result.id}`, { scroll: false });
+      router.push(`/admin/people?person=${result.id}`, { scroll: false });
     });
   }
 

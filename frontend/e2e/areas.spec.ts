@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import { SESSIONS, signInAt } from "./helpers";
+import { gym, SESSIONS, signInAt } from "./helpers";
 
 test.describe("public site", () => {
   test("anyone can open a gym's site @phone", async ({ page }) => {
-    await page.goto("/g/ironworks");
+    await page.goto(gym("ironworks"));
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ironworks Gym");
     await expect(page.getByRole("link", { name: "Member login" })).toBeVisible();
     await expect(page.getByText("Ngong Road, Nairobi")).toBeVisible();
@@ -16,7 +16,7 @@ test.describe("public site", () => {
     const errors: string[] = [];
     page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
     page.on("requestfailed", (req) => errors.push(`${req.url()} ${req.failure()?.errorText}`));
-    for (const path of ["/", "/g/ironworks"]) {
+    for (const path of ["/", gym("ironworks")]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
     }
@@ -26,22 +26,41 @@ test.describe("public site", () => {
   // The page streams (Cache Components), so a late notFound() keeps the 200 status and
   // Next adds a noindex tag instead. See next/dist/docs/01-app/02-guides/streaming.md.
   test("an unknown gym shows not found and isn't indexed", async ({ page }) => {
-    await page.goto("/g/no-such-gym");
+    await page.goto(gym("no-such-gym"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not found");
     await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
   });
 });
 
+test.describe("gym addresses", () => {
+  test("old /g/<slug> links go to the gym's own site", async ({ page }) => {
+    await page.goto("/g/ironworks");
+    await expect(page).toHaveURL(gym("ironworks"));
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Ironworks Gym");
+  });
+
+  test.describe("signed in", () => {
+    test.use({ storageState: SESSIONS["ironworks-admin"] });
+
+    // One sign-in on the platform counts on every gym's site, and the platform home sends
+    // someone with one gym straight to it.
+    test("the platform home opens your gym's site", async ({ page }) => {
+      await page.goto("/");
+      await expect(page).toHaveURL(gym("ironworks", "/admin"));
+    });
+  });
+});
+
 test.describe("signing in lands each role in its own area", () => {
   test("gym admin goes to the admin dashboard", async ({ page }) => {
-    await signInAt(page, "/g/ironworks/enter", "ironworks-admin");
-    await expect(page).toHaveURL(/\/g\/ironworks\/admin$/);
+    await signInAt(page, gym("ironworks", "/enter"), "ironworks-admin");
+    await expect(page).toHaveURL(gym("ironworks", "/admin"));
     await expect(page.getByRole("navigation", { name: "Admin" })).toBeVisible();
   });
 
   test("member goes to their membership page", async ({ page }) => {
-    await signInAt(page, "/g/ironworks/enter", "member");
-    await expect(page).toHaveURL(/\/g\/ironworks\/me$/);
+    await signInAt(page, gym("ironworks", "/enter"), "member");
+    await expect(page).toHaveURL(gym("ironworks", "/me"));
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Welcome back");
 
     // Members log out from the cog menu, which asks first like every other logout.
@@ -51,12 +70,12 @@ test.describe("signing in lands each role in its own area", () => {
       .getByRole("dialog", { name: "Log out?" })
       .getByRole("button", { name: "Log out" })
       .click();
-    await expect(page).toHaveURL(/\/g\/ironworks$/);
+    await expect(page).toHaveURL(gym("ironworks"));
   });
 
   test("instructor goes to their week", async ({ page }) => {
-    await signInAt(page, "/g/ironworks/enter", "ironworks-coach");
-    await expect(page).toHaveURL(/\/g\/ironworks\/staff$/);
+    await signInAt(page, gym("ironworks", "/enter"), "ironworks-coach");
+    await expect(page).toHaveURL(gym("ironworks", "/staff"));
     await expect(page.getByRole("heading", { level: 1 })).toContainText("My week");
   });
 });
@@ -66,7 +85,7 @@ test.describe("areas are closed to the wrong people", () => {
     test.use({ storageState: SESSIONS.member });
 
     test("a member can't open the admin area", async ({ page }) => {
-      await page.goto("/g/ironworks/admin");
+      await page.goto(gym("ironworks", "/admin"));
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Not available to you");
     });
   });
@@ -75,7 +94,7 @@ test.describe("areas are closed to the wrong people", () => {
     test.use({ storageState: SESSIONS["ironworks-admin"] });
 
     test("an admin of one gym gets not found in another", async ({ page }) => {
-      await page.goto("/g/kilimani/admin");
+      await page.goto(gym("kilimani", "/admin"));
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Not found");
     });
   });

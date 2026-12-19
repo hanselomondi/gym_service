@@ -1,5 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 
+const BASE = new URL(process.env.E2E_BASE_URL ?? "http://app.localhost");
+
+/** A page on a gym's own site: gym("ironworks", "/admin") is http://ironworks.app.localhost/admin. */
+export function gym(slug: string, path = "/"): string {
+  return `${BASE.protocol}//${slug}.${BASE.host}${path}`;
+}
+
 /** Demo users from infra/keycloak/realm-gym-dev.json, seeded into gyms by `seed_dev`. */
 export const PASSWORD = "dev-password-1";
 

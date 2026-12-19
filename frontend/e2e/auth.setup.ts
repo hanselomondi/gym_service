@@ -1,6 +1,6 @@
 import { test as setup } from "@playwright/test";
 
-import { SESSIONS, signInAt } from "./helpers";
+import { gym, SESSIONS, signInAt } from "./helpers";
 
 /**
  * Sign in once per user and save the session for tests that only need to be signed in.
@@ -9,7 +9,7 @@ import { SESSIONS, signInAt } from "./helpers";
  */
 for (const [username, file] of Object.entries(SESSIONS)) {
   setup(`sign in as ${username}`, async ({ page }) => {
-    await signInAt(page, "/g/ironworks/enter", username);
+    await signInAt(page, gym("ironworks", "/enter"), username);
     await page.context().storageState({ path: file });
   });
 }

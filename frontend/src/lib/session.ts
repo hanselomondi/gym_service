@@ -6,15 +6,16 @@ import { cache } from "react";
 import { auth } from "@/auth";
 
 import { api, type Me } from "./api";
+import { signInUrl } from "./hosts";
 
 export type GymRole = "admin" | "instructor" | "staff" | "client";
 export type MyGym = Me["gyms"][number];
 
-/** Where each role lands inside a gym. */
-export function areaFor(slug: string, role: GymRole | string): string {
-  if (role === "admin") return `/g/${slug}/admin`;
-  if (role === "instructor" || role === "staff") return `/g/${slug}/staff`;
-  return `/g/${slug}/me`;
+/** Where each role lands inside a gym: a path on the gym's own host. */
+export function areaFor(role: GymRole | string): string {
+  if (role === "admin") return "/admin";
+  if (role === "instructor" || role === "staff") return "/staff";
+  return "/me";
 }
 
 /** The signed-in user and their gyms, fetched once per request. Null when signed out. */
@@ -33,7 +34,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
  */
 export async function requireGymRole(slug: string, roles: GymRole[]) {
   const me = await getMe();
-  if (!me) redirect(`/login?callbackUrl=${encodeURIComponent(`/g/${slug}`)}`);
+  if (!me) redirect(signInUrl(slug));
 
   const gym = me.gyms.find((g) => g.gym_slug === slug && g.state === "active");
   if (me.is_platform_admin) {

@@ -29,7 +29,6 @@ async function AdminFrame({
   const { me, gym } = await requireGymRole(slug, ["admin"]);
   return (
     <AdminShell
-      slug={slug}
       gymName={gym?.gym_name ?? slug}
       personName={displayName(me)}
       roleLabel={me.is_platform_admin && !gym ? "Platform admin" : "Gym admin"}

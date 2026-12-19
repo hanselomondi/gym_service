@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django_fsm import ConcurrentTransitionMixin, FSMField, transition
@@ -21,12 +23,21 @@ class Role(models.TextChoices):
 
 slug_validator = RegexValidator(r"^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$", "Lowercase letters, digits and hyphens.")
 
+# A gym's site is <slug>.<platform domain>, so a slug can't be a subdomain the platform uses.
+# Keep in step with frontend/src/lib/hosts.ts.
+RESERVED_SLUGS = frozenset({"www", "api", "auth", "docs", "app", "admin", "mail", "static"})
+
+
+def validate_not_reserved(value: str) -> None:
+    if value in RESERVED_SLUGS:
+        raise ValidationError("This name is reserved for the platform.", code="reserved")
+
 
 class Gym(BaseModel):
     """A tenant. Not tenant-scoped itself: it *is* the scope."""
 
     name = models.CharField(max_length=120)
-    slug = models.CharField(max_length=50, unique=True, validators=[slug_validator])
+    slug = models.CharField(max_length=50, unique=True, validators=[slug_validator, validate_not_reserved])
     custom_domain = models.CharField(max_length=253, unique=True, null=True, blank=True)
     timezone = models.CharField(max_length=64, default="Africa/Nairobi")
     is_active = models.BooleanField(default=True)
@@ -47,6 +58,11 @@ class Gym(BaseModel):
 
     def __str__(self) -> str:
         return self.name
+
+    def site_url(self, path: str = "/") -> str:
+        """This gym's own site: <slug>.<web app host>, e.g. https://ironworks.dev.gymplatform.co.ke/enter."""
+        app = urlsplit(settings.APP_BASE_URL)
+        return f"{app.scheme}://{self.slug}.{app.netloc}{path}"
 
 
 def _requires_admin(instance: Any, user: Any) -> bool:

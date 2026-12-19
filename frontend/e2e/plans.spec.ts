@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { SESSIONS } from "./helpers";
+import { gym, SESSIONS } from "./helpers";
 
 /**
  * Plans and memberships end to end, on the `seed_dev` data: ironworks sells Standard,
@@ -13,7 +13,7 @@ test.describe("plans, as the ironworks admin", () => {
   test("create a plan, change its price after confirming, then retire it", async ({ page }) => {
     // A new name per run, so reruns never meet "a plan with this name already exists".
     const name = `Weekend ${Date.now().toString().slice(-6)}`;
-    await page.goto("/g/ironworks/admin/plans");
+    await page.goto(gym("ironworks", "/admin/plans"));
 
     await page.getByRole("button", { name: "New plan" }).click();
     const form = page.getByRole("dialog", { name: "New plan" });
@@ -58,7 +58,7 @@ test.describe("plans, as the ironworks admin", () => {
   });
 
   test("retiring a plan people are on asks where to move them", async ({ page }) => {
-    await page.goto("/g/ironworks/admin/plans");
+    await page.goto(gym("ironworks", "/admin/plans"));
     await page
       .getByRole("region", { name: "Standard" })
       .getByRole("button", { name: "Retire" })
@@ -71,7 +71,7 @@ test.describe("plans, as the ironworks admin", () => {
   });
 
   test("cancelling 'Put on plan' leaves the person without one", async ({ page }) => {
-    await page.goto("/g/ironworks/admin/people");
+    await page.goto(gym("ironworks", "/admin/people"));
     await page.getByRole("link", { name: /Brian Mwangi/ }).click();
     const panel = page.getByRole("region", { name: "Details for Brian Mwangi" });
     await expect(panel).toContainText("Not on a plan yet.");
@@ -90,7 +90,7 @@ test.describe("plans, as the ironworks admin", () => {
   });
 
   test("a member's details show their plan and paid-until date", async ({ page }) => {
-    await page.goto("/g/ironworks/admin/people");
+    await page.goto(gym("ironworks", "/admin/people"));
     await page.getByRole("link", { name: /Wanjiku Kamau/ }).click();
     const panel = page.getByRole("region", { name: "Details for Wanjiku Kamau" });
     await expect(panel).toContainText("Standard");
@@ -102,7 +102,7 @@ test.describe("the member home", () => {
   test.use({ storageState: SESSIONS.member });
 
   test("shows the plan, days left and next renewal price", async ({ page }) => {
-    await page.goto("/g/ironworks/me");
+    await page.goto(gym("ironworks", "/me"));
     const card = page.getByRole("region", { name: "Membership" });
     await expect(card).toContainText("Standard");
     await expect(card).toContainText(/\d+ days? left/);
@@ -111,7 +111,7 @@ test.describe("the member home", () => {
 });
 
 test("the public site lists the plans for sale @phone", async ({ page }) => {
-  await page.goto("/g/ironworks");
+  await page.goto(gym("ironworks"));
   const plans = page.locator("#plans");
   await expect(plans.getByRole("region", { name: "Standard" })).toContainText("3,500");
   await expect(plans.getByRole("region", { name: "Family of 4" })).toContainText(

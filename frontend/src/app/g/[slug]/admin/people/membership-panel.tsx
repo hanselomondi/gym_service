@@ -239,7 +239,7 @@ function SubscriptionDetails({
         <PaymentList slug={slug} payments={payments.slice(0, 5)} personName={firstName} />
         {payments.length > 5 && (
           <Link
-            href={`/g/${slug}/admin/payments?member=${sub.member}`}
+            href={`/admin/payments?member=${sub.member}`}
             className="text-sm text-lime hover:text-lime-hover"
           >
             All of {firstName}&apos;s payments

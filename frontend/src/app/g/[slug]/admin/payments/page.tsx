@@ -79,7 +79,7 @@ async function Payments({
   ]);
   if (list.error) return <ProblemNotice problem={list.error as Problem} />;
 
-  const base = `/g/${slug}/admin/payments`;
+  const base = "/admin/payments";
   const hrefFor = (q: Filter & { cursor?: string }) => {
     const sp = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
     const qs = sp.toString();
@@ -144,7 +144,7 @@ async function Payments({
               </thead>
               <tbody>
                 {list.data.results.map((p) => (
-                  <Row key={p.id} slug={slug} payment={p} />
+                  <Row key={p.id} payment={p} />
                 ))}
               </tbody>
             </table>
@@ -202,7 +202,7 @@ function Today({ summary }: { summary: DaySummary }) {
   );
 }
 
-function Row({ slug, payment: p }: { slug: string; payment: Payment }) {
+function Row({ payment: p }: { payment: Payment }) {
   return (
     <tr className="border-t border-line align-top">
       <td className="py-3 pr-3 font-mono text-[13px] whitespace-nowrap text-muted">
@@ -210,10 +210,7 @@ function Row({ slug, payment: p }: { slug: string; payment: Payment }) {
       </td>
       <td className="py-3 pr-3">
         {p.member ? (
-          <Link
-            href={`/g/${slug}/admin/people?person=${p.member}`}
-            className="font-semibold hover:text-lime"
-          >
+          <Link href={`/admin/people?person=${p.member}`} className="font-semibold hover:text-lime">
             {p.holder_name}
           </Link>
         ) : (

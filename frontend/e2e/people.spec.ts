@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { SESSIONS, signInAt } from "./helpers";
+import { gym, SESSIONS, signInAt } from "./helpers";
 
 test.describe("people, as the ironworks admin", () => {
   test.use({ storageState: SESSIONS["ironworks-admin"] });
@@ -8,7 +8,7 @@ test.describe("people, as the ironworks admin", () => {
   test("opening a person's details, and cancelling a deactivation changes nothing", async ({
     page,
   }) => {
-    await page.goto("/g/ironworks/admin/people");
+    await page.goto(gym("ironworks", "/admin/people"));
     await page.getByRole("link", { name: /Wanjiku Kamau/ }).click();
 
     const panel = page.getByRole("region", { name: "Details for Wanjiku Kamau" });
@@ -26,27 +26,27 @@ test.describe("people, as the ironworks admin", () => {
   });
 
   test("the role filter narrows the list", async ({ page }) => {
-    await page.goto("/g/ironworks/admin/people?role=instructor");
+    await page.goto(gym("ironworks", "/admin/people?role=instructor"));
     await expect(page.getByRole("link", { name: /Brian Mwangi/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Wanjiku Kamau/ })).toHaveCount(0);
   });
 });
 
 test("logging out ends the Keycloak session too", async ({ page }) => {
-  await signInAt(page, "/g/kilimani/enter", "kilimani-admin");
+  await signInAt(page, gym("kilimani", "/enter"), "kilimani-admin");
 
   // It asks first; cancelling keeps you signed in.
   await page.getByRole("button", { name: "Log out" }).click();
   const dialog = page.getByRole("dialog", { name: "Log out?" });
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/\/g\/kilimani\/admin$/);
+  await expect(page).toHaveURL(gym("kilimani", "/admin"));
 
   await page.getByRole("button", { name: "Log out" }).click();
   await dialog.getByRole("button", { name: "Log out" }).click();
-  await expect(page).toHaveURL(/\/g\/kilimani$/);
+  await expect(page).toHaveURL(gym("kilimani"));
 
   // Without a Keycloak logout this would sign straight back in; it must ask for a password.
-  await page.goto("/g/kilimani/enter");
+  await page.goto(gym("kilimani", "/enter"));
   await expect(page.locator("#password")).toBeVisible();
 });
