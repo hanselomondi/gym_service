@@ -189,7 +189,9 @@ export function PayDialog({
       mpesa_receipt: fields.mpesa_receipt?.[0],
     });
     if (!Object.keys(fields).length) setProblem(next);
-    // A price change: show the new one.
+    // A price change: show the new one. (planId is always set here: submit only gets this
+    // far once a plan matching it was found, so the `|| null` side can't happen.)
+    /* v8 ignore next */
     requote(planId || null, count);
   }
 

@@ -649,3 +649,268 @@ def test_mpesa_keys_are_encrypted_in_the_database(mpesa):
     assert "test" not in stored_secret
     account = MpesaAccount.all_tenants.get(pk=mpesa.pk)
     assert (account.consumer_secret, account.passkey) == ("test-secret", "test-passkey")
+
+
+# --- Edge cases --------------------------------------------------------------------------------
+
+
+def test_plans_too_small_for_the_people_on_it_are_shown_but_blocked(sub, standard, family, admin_a):
+    subs.change_plan(sub, by=admin_a, plan=family)
+    DependantFactory(gym=sub.gym, subscription=sub)
+
+    options = {o.plan.name: o for o in services.payable_plans(refresh(sub), include_private=True)}
+
+    assert not options["Standard"].available
+    assert options["Standard"].reason == "Covers 1; more people are on this membership"
+    assert options["Family of 4"].available
+
+
+@pytest.mark.parametrize("periods", [0, services.MAX_PERIODS_PER_PAYMENT + 1])
+def test_a_payment_covers_one_to_the_most_periods(sub, periods):
+    with pytest.raises(ValueError, match="period_count must be"):
+        services.quote(sub, period_count=periods)
+
+
+def test_prompts_are_not_recorded_by_hand(sub, staff):
+    with pytest.raises(ValueError, match="Can't record a mpesa_prompt payment by hand"):
+        services.record_payment(
+            sub, by=staff, method=PaymentMethod.MPESA_PROMPT, plan=None, period_count=1, amount_kes=3500
+        )
+
+
+def test_a_code_recorded_at_the_same_moment_elsewhere_is_a_duplicate(sub, staff, monkeypatch):
+    services.record_payment(
+        sub,
+        by=staff,
+        method=PaymentMethod.MPESA_CODE,
+        plan=None,
+        period_count=1,
+        amount_kes=3500,
+        mpesa_receipt="SLK4H7XY2Q",
+    )
+    real_filter = Payment.objects.filter
+
+    def misses_the_other_desk(*args, **kwargs):  # the other desk's row wasn't committed yet
+        return Payment.objects.none() if "mpesa_receipt" in kwargs else real_filter(*args, **kwargs)
+
+    monkeypatch.setattr(Payment.objects, "filter", misses_the_other_desk)
+
+    with pytest.raises(services.DuplicateMpesaCode):
+        services.record_payment(
+            sub,
+            by=staff,
+            method=PaymentMethod.MPESA_CODE,
+            plan=None,
+            period_count=1,
+            amount_kes=3500,
+            mpesa_receipt="SLK4H7XY2Q",
+        )
+
+
+def test_receipts_go_by_email_to_people_without_a_phone(gym, standard, staff, admin_a):
+    user = UserFactory(phone_number="", email="amina@example.com")
+    sub = subs.subscribe(gym=gym, by=admin_a, member=GymMembershipFactory(gym=gym, user=user), plan=standard)
+
+    payment = cash(sub, staff)
+
+    message = OutboundMessage.all_tenants.get(recipient="amina@example.com")
+    assert (message.channel, message.subject) == ("email", "Payment received")
+    assert payment.reference in message.body
+
+
+def test_mpesa_down_when_prompting_leaves_no_payment(sub, mpesa, monkeypatch):
+    def down(self, *args, **kwargs):
+        raise services.GatewayError("M-Pesa can't be reached right now.")
+
+    monkeypatch.setattr(FakeMpesaGateway, "send_prompt", down)
+
+    with pytest.raises(services.MpesaUnavailable, match="can't be reached"):
+        prompt(sub)
+    assert not Payment.objects.exists()
+
+
+def test_a_receipt_arriving_after_the_status_check_is_filled_in(client, sub, mpesa, monkeypatch):
+    from apps.payments.gateways import PromptResult
+
+    payment = prompt(sub)
+    # Daraja's status query says "paid" but doesn't give the M-Pesa code.
+    monkeypatch.setattr(
+        FakeMpesaGateway, "query", lambda self, account, checkout: PromptResult(checkout, True, "0", "Paid.")
+    )
+    payment = services.check_payment(payment, now=timezone.now() + timedelta(seconds=30))
+    assert (payment.state, payment.mpesa_receipt) == (PaymentState.PAID, "")
+
+    post_callback(client, payment.callback_token, daraja_callback(payment))
+
+    assert refresh(payment).mpesa_receipt == "SLK4H7XY2Q"
+    assert SubscriptionPeriod.all_tenants.filter(payment=payment).count() == 1
+
+
+def test_late_answers_for_voided_or_paid_prompts_change_nothing(client, sub, mpesa, admin_a):
+    payment = prompt(sub)
+    post_callback(client, payment.callback_token, daraja_callback(payment))
+    post_callback(client, payment.callback_token, daraja_callback(payment, code=1032))  # a failure after paying
+    assert refresh(payment).state == PaymentState.PAID
+
+    services.void_payment(refresh(payment), by=admin_a, reason="Paid twice")
+    post_callback(client, payment.callback_token, daraja_callback(payment))
+    assert refresh(payment).state == PaymentState.VOIDED
+
+
+def test_money_for_a_cancelled_membership_is_kept_and_flagged(client, sub, mpesa, admin_a):
+    payment = prompt(sub)
+    sub = refresh(sub)
+    sub.cancel(by=admin_a)
+    sub.save()
+
+    post_callback(client, payment.callback_token, daraja_callback(payment))
+
+    payment = refresh(payment)
+    assert payment.state == PaymentState.PAID
+    assert "Refund it" in payment.failure_reason
+    assert not SubscriptionPeriod.all_tenants.filter(payment=payment).exists()
+
+
+def test_checking_a_payment_only_asks_when_it_should(sub, staff, mpesa):
+    paid = cash(sub, staff)
+    assert services.check_payment(paid) is paid  # not a pending prompt
+
+    payment = prompt(sub)
+    soon = timezone.now() + timedelta(seconds=30)
+    payment = services.check_payment(payment, now=soon)
+    checked_at = refresh(payment).last_checked_at
+    services.check_payment(payment, now=soon + timedelta(seconds=1))  # checked a moment ago
+    assert refresh(payment).last_checked_at == checked_at
+
+
+def test_a_prompt_settled_while_waiting_for_the_lock_is_left_alone(client, sub, mpesa):
+    payment = prompt(sub)
+    post_callback(client, payment.callback_token, daraja_callback(payment))  # the callback won
+
+    result = services.check_payment(payment, now=timezone.now() + timedelta(seconds=30))
+
+    assert result.state == PaymentState.PAID
+
+
+def test_without_the_mpesa_account_a_prompt_is_given_up_in_time(sub, mpesa):
+    payment = prompt(sub)
+    MpesaAccount.all_tenants.filter(pk=mpesa.pk).delete()
+
+    assert services.check_payment(payment, now=timezone.now() + timedelta(minutes=2)).state == PaymentState.PENDING
+    later = services.check_payment(refresh(payment), now=timezone.now() + timedelta(minutes=11))
+    assert later.state == PaymentState.FAILED
+
+
+def test_mpesa_down_when_checking_waits_for_later(sub, mpesa, monkeypatch):
+    payment = prompt(sub)
+
+    def down(self, account, checkout):
+        raise services.GatewayError("down")
+
+    monkeypatch.setattr(FakeMpesaGateway, "query", down)
+
+    assert services.check_payment(payment, now=timezone.now() + timedelta(minutes=2)).state == PaymentState.PENDING
+
+
+def test_voiding_a_plan_change_goes_back_to_the_old_plan(sub, staff, family, standard, admin_a):
+    cash(sub, staff)
+    switched = cash(sub, staff, plan=family)
+
+    services.void_payment(switched, by=admin_a, reason="Wrong plan")
+
+    assert refresh(sub).plan == standard
+
+
+def test_other_payment_transitions_run_through_the_viewset(sub, mpesa):
+    from apps.payments.api import PaymentViewSet
+
+    payment = prompt(sub)
+
+    PaymentViewSet().perform_transition(payment, "fail", by=None, reason="Given up", data={})
+
+    assert refresh(payment).state == PaymentState.FAILED
+
+
+def test_payments_filter_by_member_and_day(desk, sub, staff, member):
+    payment = cash(sub, staff)
+    today = refresh(payment).paid_at.date()
+
+    by_member = desk.get("/api/v1/payments/", {"member": str(member.pk)}).json()["results"]
+    by_day = desk.get("/api/v1/payments/", {"paid_on": str(today)}).json()["results"]
+    other_day = desk.get("/api/v1/payments/", {"paid_on": str(today - timedelta(days=1))}).json()["results"]
+
+    assert [p["id"] for p in by_member] == [str(payment.pk)] == [p["id"] for p in by_day]
+    assert other_day == []
+
+
+def test_day_summary_wants_an_iso_date(desk):
+    res = desk.get("/api/v1/payments/summary/", {"day": "18/12/2026"})
+
+    assert res.status_code == 400
+    assert res.json()["errors"] == {"day": "Use YYYY-MM-DD."}
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({"method": "mpesa_code"}, "mpesa_receipt"),
+        ({"method": "cash", "phone_number": "12"}, "phone_number"),
+    ],
+    ids=["code-missing", "bad-phone"],
+)
+def test_recording_checks_the_fields(desk, sub, body, field):
+    res = desk.post("/api/v1/payments/", {"subscription": str(sub.pk), "period_count": 1, "amount_kes": 3500, **body})
+
+    assert res.status_code == 400
+    assert field in res.json()["errors"]
+
+
+def test_a_code_payment_keeps_the_payers_phone_and_cash_drops_the_code(desk, sub):
+    code = desk.post(
+        "/api/v1/payments/",
+        {
+            "subscription": str(sub.pk),
+            "method": "mpesa_code",
+            "period_count": 1,
+            "amount_kes": 3500,
+            "mpesa_receipt": "slk4h7xy2q",
+            "phone_number": "0712 345 678",
+        },
+    ).json()
+    assert (code["mpesa_receipt"], code["phone_number"]) == ("SLK4H7XY2Q", "+254712345678")
+
+    cash_body = desk.post(
+        "/api/v1/payments/",
+        {"subscription": str(sub.pk), "method": "cash", "period_count": 1, "amount_kes": 3500, "mpesa_receipt": ""},
+    ).json()
+    assert cash_body["mpesa_receipt"] == ""
+
+
+def test_desk_cant_use_another_gyms_plan(desk, sub, gym_b):
+    with tenant_context.use_gym(gym_b):
+        theirs = PlanFactory(gym=gym_b)
+
+    res = desk.post("/api/v1/payments/quote/", {"subscription": str(sub.pk), "plan": str(theirs.pk)})
+
+    assert res.status_code == 400
+    assert res.json()["errors"] == {"plan": "Not found."}
+
+
+def test_a_member_without_a_phone_must_give_one(gym_a, gym, standard, admin_a, mpesa, client_for):
+    user = UserFactory(phone_number="", email="amina@example.com")
+    member = GymMembershipFactory(gym=gym, user=user)
+    subs.subscribe(gym=gym, by=admin_a, member=member, plan=standard)
+
+    res = client_for(user, gym_a).post("/api/v1/my/payments/mpesa-prompt/", {})
+
+    assert res.status_code == 400
+    assert "phone_number" in res.json()["errors"]
+
+
+def test_no_receipt_for_people_without_a_phone_or_email(gym, standard, staff, admin_a):
+    user = UserFactory(phone_number="", email="")
+    sub = subs.subscribe(gym=gym, by=admin_a, member=GymMembershipFactory(gym=gym, user=user), plan=standard)
+
+    cash(sub, staff)
+
+    assert not OutboundMessage.all_tenants.filter(kind="service", body__contains="we received").exists()

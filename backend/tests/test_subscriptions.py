@@ -7,7 +7,16 @@ import pytest
 from apps.core import tenant_context
 from apps.core.models import StateTransition
 from apps.subscriptions import services
-from apps.subscriptions.models import Eligibility, PlanCategory, PlanEligibility, Seat, SubscriptionState
+from apps.subscriptions.models import (
+    Eligibility,
+    EligibilityRule,
+    Plan,
+    PlanCategory,
+    PlanEligibility,
+    Seat,
+    Subscription,
+    SubscriptionState,
+)
 from apps.tenancy.models import GymMembership, Role
 
 from .factories import DependantFactory, EligibilityFactory, GymMembershipFactory, PlanFactory, UserFactory
@@ -516,3 +525,162 @@ def test_graduation_is_shown_ahead_of_renewal(gym, member, student, client_for):
     body = client_for(member.user, gym).get("/api/v1/my/subscription/").json()
     assert body["renewal"]["reason"] == "graduated"
     assert body["renewal"]["plan"]["name"] == "Standard"
+
+
+# --- Rules at the edges ----------------------------------------------------------------------
+
+
+def test_the_age_rule_needs_a_date_of_birth():
+    with pytest.raises(ValueError, match="needs a date of birth"):
+        services.eligibility_valid_until(EligibilityRule.AGE_UNDER, today=date(2026, 1, 1))
+
+
+def test_plan_graduation_rules(gym, standard, student):
+    rules = {"plan": standard, "eligibility": "", "max_seats": 1}
+    with pytest.raises(services.PlanRulesBroken, match="graduate to itself"):
+        services.check_plan_rules(**rules, graduates_to=standard)
+    with pytest.raises(services.PlanRulesBroken, match="open to anyone"):
+        services.check_plan_rules(**rules, graduates_to=student)
+    retired = PlanFactory(gym=gym)
+    services.retire_plan(retired, by=None, replacement=None)
+    with pytest.raises(services.PlanRetired):
+        services.check_plan_rules(**rules, graduates_to=retired)
+    with pytest.raises(services.PlanRulesBroken, match="cover one person"):
+        services.check_plan_rules(plan=None, eligibility="student", graduates_to=standard, max_seats=2)
+
+
+def test_a_replacement_must_be_another_active_plan(gym, standard):
+    with pytest.raises(services.PlanRulesBroken, match="different, active plan"):
+        services.retire_plan(standard, by=None, replacement=standard)
+
+
+def test_a_loop_of_replacements_stops(gym, member, standard):
+    sub = subscribe(gym, member, standard)
+    newer = PlanFactory(gym=gym, name="Standard v2")
+    services.retire_plan(standard, by=None, replacement=newer)
+    services.retire_plan(newer, by=None, replacement=None)
+    Plan.all_tenants.filter(pk=newer.pk).update(replaced_by=standard)  # bad data: a loop
+
+    plan = services.resolve_renewal_plan(Subscription.all_tenants.get(pk=sub.pk), services.gym_today(gym)).plan
+
+    assert plan.pk in {standard.pk, newer.pk}
+
+
+def test_on_a_one_person_plan_the_holder_takes_the_seat(gym, member, standard):
+    with pytest.raises(services.PlanRulesBroken, match="holder uses the seat"):
+        subscribe(gym, member, standard, holder_uses_seat=False)
+
+
+def test_two_admins_subscribing_at_once_get_one_subscription(gym, member, standard, monkeypatch):
+    subscribe(gym, member, standard)
+    real_filter = Subscription.objects.filter
+
+    def misses_the_other_admin(*args, **kwargs):  # the other admin's row wasn't committed yet
+        return Subscription.objects.none() if "holder" in kwargs else real_filter(*args, **kwargs)
+
+    monkeypatch.setattr(Subscription.objects, "filter", misses_the_other_admin)
+
+    with pytest.raises(services.AlreadySubscribed):
+        subscribe(gym, member, standard)
+
+
+def test_nobody_named_has_no_access(gym):
+    assert services.has_access(gym=gym, on=services.gym_today(gym)) is False
+
+
+def test_seats_name_who_they_are_for(gym, member, standard):
+    from apps.payments import services as payments
+
+    sub = subscribe(gym, member, standard)
+    payments.record_payment(sub, by=None, method="cash", plan=None, period_count=1, amount_kes=3500)
+    seat = Seat.all_tenants.get(period__subscription=sub)
+
+    assert str(seat) == f"seat {member.user_id} in {seat.period_id}"
+
+
+# --- API at the edges ------------------------------------------------------------------------
+
+
+def test_retiring_a_plan_into_another_gyms_plan_is_refused(admin, standard, gym_b):
+    with tenant_context.use_gym(gym_b):
+        theirs = PlanFactory(gym=gym_b)
+
+    res = admin.post(f"/api/v1/plans/{standard.pk}/retire/", {"replacement": str(theirs.pk)})
+
+    assert res.status_code == 400
+    assert res.json()["errors"] == {"replacement": "Not found."}
+
+
+def test_a_retired_plan_can_be_reinstated(admin, standard):
+    admin.post(f"/api/v1/plans/{standard.pk}/retire/", {"reason": "old"})
+
+    res = admin.post(f"/api/v1/plans/{standard.pk}/transitions/reinstate/", {"reason": "back"})
+
+    assert res.status_code == 200, res.json()
+    assert res.json()["state"] == "active"
+    assert res.json()["replaced_by"] is None
+
+
+def test_a_suspended_membership_can_be_reinstated(admin, gym, member, standard):
+    from apps.payments import services as payments
+
+    sub = subscribe(gym, member, standard)
+    payments.record_payment(sub, by=None, method="cash", plan=None, period_count=1, amount_kes=3500)
+    assert admin.post(f"/api/v1/subscriptions/{sub.pk}/transitions/suspend/", {"reason": "x"}).status_code == 200
+
+    res = admin.post(f"/api/v1/subscriptions/{sub.pk}/transitions/reinstate/", {"reason": "y"})
+
+    assert res.status_code == 200, res.json()
+    assert res.json()["state"] == "active"
+
+
+@pytest.mark.parametrize(
+    ("body", "error"),
+    [
+        ({"rule": "age_under", "id_type": "National ID", "id_last4": "9921"}, "date_of_birth"),
+        (
+            {"rule": "student_id", "id_type": "Student ID", "id_last4": "4821", "card_expiry": "2020-01-31"},
+            "card_expiry",
+        ),
+    ],
+    ids=["age-without-birthday", "expired-card"],
+)
+def test_proof_needs_usable_dates(admin, member, body, error):
+    res = admin.post("/api/v1/eligibilities/", {"member": str(member.pk), **body})
+
+    assert res.status_code == 400
+    assert error in res.json()["errors"]
+
+
+def test_another_gyms_people_and_plans_are_not_found(admin, member, standard, gym_b):
+    with tenant_context.use_gym(gym_b):
+        their_member = GymMembershipFactory(gym=gym_b)
+        their_plan = PlanFactory(gym=gym_b)
+
+    proof = admin.post(
+        "/api/v1/eligibilities/",
+        {"member": str(their_member.pk), "rule": "student_id", "id_type": "ID", "id_last4": "1"},
+    )
+    sub = admin.post("/api/v1/subscriptions/", {"member": str(member.pk), "plan": str(their_plan.pk)})
+
+    assert proof.json()["errors"] == {"member": "Not found."}
+    assert sub.json()["errors"] == {"plan": "Not found."}
+
+
+def test_proof_is_listed_per_person(admin, gym, member):
+    EligibilityFactory(gym=gym, user=member.user)
+    EligibilityFactory(gym=gym)
+
+    res = admin.get(f"/api/v1/eligibilities/?member={member.pk}")
+
+    assert len(res.json()["results"]) == 1
+
+
+def test_dependant_phone_numbers_are_optional_but_checked(admin, gym, member, family):
+    sub = subscribe(gym, member, family)
+    body = {"subscription": str(sub.pk), "first_name": "Amani", "last_name": "Njoroge"}
+
+    assert admin.post("/api/v1/dependants/", {**body, "phone_number": " "}).json()["phone_number"] == ""
+    bad = admin.post("/api/v1/dependants/", {**body, "first_name": "Imani", "phone_number": "12"})
+    assert bad.status_code == 400
+    assert "phone_number" in bad.json()["errors"]

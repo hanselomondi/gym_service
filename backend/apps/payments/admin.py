@@ -23,8 +23,13 @@ class MpesaAccountForm(forms.ModelForm):
     def clean(self):
         data = super().clean() or {}
         for name in self.SECRETS:
-            if not data.get(name) and not (self.instance.pk and getattr(self.instance, name)):
+            if data.get(name):
+                continue
+            if not (self.instance.pk and getattr(self.instance, name)):
                 self.add_error(name, "Required.")
+            # Left empty: keep the saved key. (The admin passes these fields to the model
+            # form, which would otherwise copy the empty value onto the account.)
+            data.pop(name, None)
         return data
 
     def save(self, commit=True):

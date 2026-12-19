@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from datetime import timedelta
 
 import pytest
@@ -311,3 +312,38 @@ def test_unanswered_requests_expire_after_their_day(gym):
     states = {v.pk: v.state for v in requests_in(gym)}
     assert states == {past.pk: "expired", today.pk: "new", booked.pk: "confirmed"}
     assert sms_to(past.phone_number) == []
+
+
+def test_the_same_number_asking_twice_at_once_gets_one_request(gym, monkeypatch):
+    from apps.visits import services
+
+    ask = {
+        "name": "Achieng",
+        "phone_number": "+254712345678",
+        "preferred_day": gym_today(gym),
+        "part_of_day": "evening",
+    }
+    with tenant_context.use_gym(gym):
+        services.request_visit(gym, **ask)
+        # The other request wasn't committed when this one looked for an open request.
+        monkeypatch.setattr(VisitRequest.objects, "select_for_update", lambda: VisitRequest.objects.none())
+
+        with pytest.raises(services.VisitAlreadyBooked, match="already has a visit request"):
+            services.request_visit(gym, **ask)
+
+
+def test_expiry_skips_a_request_answered_meanwhile(gym, monkeypatch):
+    from apps.visits import services
+
+    visit = VisitRequestFactory(gym=gym, preferred_day=gym_today(gym) - timedelta(days=1))
+    real_atomic = services.transaction.atomic
+
+    @contextlib.contextmanager
+    def declined_meanwhile():
+        VisitRequest.all_tenants.filter(pk=visit.pk).update(state=VisitState.DECLINED)
+        with real_atomic():
+            yield
+
+    monkeypatch.setattr(services.transaction, "atomic", declined_meanwhile)
+
+    assert services.expire_due(gym) == 0

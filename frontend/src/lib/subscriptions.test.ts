@@ -11,6 +11,7 @@ import {
   perDuration,
   periodProgress,
   renewalNotice,
+  renewalNoticeForAdmin,
 } from "./subscriptions";
 
 describe("money and durations", () => {
@@ -61,6 +62,17 @@ describe("notices", () => {
     );
     expect(renewalNotice("replaced", { name: "Standard 2027", price_kes: 3800 })).toMatch(
       /retired/,
+    );
+  });
+
+  it("explains a change of plan at renewal to admins", () => {
+    const plan = { name: "Standard", price_kes: 3500 };
+    expect(renewalNoticeForAdmin("same", plan)).toBeNull();
+    expect(renewalNoticeForAdmin("graduated", plan)).toBe(
+      "Graduates to Standard (KES 3,500) at renewal: no valid student proof by then.",
+    );
+    expect(renewalNoticeForAdmin("replaced", plan)).toBe(
+      "Moves to Standard (KES 3,500) at renewal: their plan was retired.",
     );
   });
 });

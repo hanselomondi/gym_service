@@ -53,6 +53,10 @@ def test_transition_runs_and_is_logged(gym_a, admin_a, client_for):
     assert last.reason == "Left the gym"
     assert last.gym_id == gym_a.id
 
+    res = client_for(admin_a, gym_a).post(f"/api/v1/memberships/{m.pk}/transitions/reactivate/", {"reason": "Back"})
+    assert res.status_code == 200
+    assert res.json()["state"] == "active"
+
 
 def test_invalid_transition_is_409_problem(gym_a, admin_a, client_for):
     m = GymMembershipFactory(gym=gym_a)
