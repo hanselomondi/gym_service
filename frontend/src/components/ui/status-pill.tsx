@@ -33,6 +33,7 @@ const stateTones: Record<string, Tone> = {
   visited: "good",
   declined: "neutral",
   no_show: "neutral",
+  joined: "strong",
 };
 
 export function toneForState(state: string): Tone {

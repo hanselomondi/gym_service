@@ -26,6 +26,7 @@ export const VISIT_STATE_LABEL: Record<string, string> = {
   declined: "Declined",
   no_show: "No-show",
   expired: "Expired",
+  joined: "Joined",
 };
 
 /** "Today · Sat 20 Dec", "Tomorrow · Sun 21 Dec", then "Mon 22 Dec". */
@@ -104,7 +105,20 @@ export function visitStatusLine(visit: VisitLike, now: Date = new Date()): strin
       return `Declined ${timeAgo(visit.updated_at, now)}`;
     case "expired":
       return `No answer before ${formatLongDay(visit.preferred_day)}`;
+    case "joined":
+      return `Became a member ${timeAgo(visit.updated_at, now)}${at ? ` · visited ${at}` : ""}`;
     default:
       return "";
   }
+}
+
+/** "64% of visitors became members", or what to do when nobody has come yet. */
+export function conversionNote(summary: {
+  came_last_30_days: number;
+  joined_after_visit_last_30_days: number;
+}): string {
+  const came = summary.came_last_30_days;
+  if (!came) return "Nobody has come for a visit yet";
+  const percent = Math.round((summary.joined_after_visit_last_30_days / came) * 100);
+  return `${percent}% of visitors became members`;
 }

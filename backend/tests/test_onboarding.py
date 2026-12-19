@@ -392,3 +392,82 @@ def test_keycloak_down_when_setting_a_password_keeps_the_link(onboard, client, m
     assert res.status_code == 503
     assert res.json()["type"].endswith("/identity-provider-unavailable")
     assert client.get(f"/api/v1/public/invitations/{token}/").json()["state"] == "valid"
+
+
+# --- Joining after a visit request ------------------------------------------------------
+
+
+def visit_of(visit):
+    from apps.visits.models import VisitRequest
+
+    return VisitRequest.all_tenants.get(pk=visit.pk)
+
+
+def test_onboard_as_member_links_the_visit_request(onboard, gym_a):
+    from apps.visits.models import VisitState
+
+    from .factories import VisitRequestFactory
+
+    visit = VisitRequestFactory(
+        gym=gym_a, phone_number="+254799999999", state=VisitState.VISITED, visit_at=timezone.now()
+    )
+
+    res = onboard(visit_request=str(visit.pk))
+
+    assert res.status_code == 201, res.content
+    joined = visit_of(visit)
+    assert joined.state == VisitState.JOINED
+    assert str(joined.membership_id) == res.json()["id"]
+
+
+def test_the_same_phone_within_60_days_links_it(onboard, gym_a):
+    from apps.visits.models import VisitRequest, VisitState
+
+    from .factories import VisitRequestFactory
+
+    recent = VisitRequestFactory(
+        gym=gym_a, phone_number="+254712345678", state=VisitState.VISITED, visit_at=timezone.now() - timedelta(days=50)
+    )
+    stale = VisitRequestFactory(gym=gym_a, phone_number="+254712345678", state=VisitState.EXPIRED)
+    VisitRequest.all_tenants.filter(pk=stale.pk).update(created_at=timezone.now() - timedelta(days=61))
+    other_gym = VisitRequestFactory(phone_number="+254712345678", state=VisitState.VISITED, visit_at=timezone.now())
+
+    assert onboard().status_code == 201
+
+    assert visit_of(recent).state == VisitState.JOINED
+    assert visit_of(stale).state == VisitState.EXPIRED
+    assert visit_of(other_gym).state == VisitState.VISITED
+
+
+def test_staff_are_never_linked_to_a_visit(onboard, gym_a):
+    from apps.visits.models import VisitState
+
+    from .factories import VisitRequestFactory
+
+    visit = VisitRequestFactory(gym=gym_a, phone_number="+254712345678")
+
+    assert onboard(role="staff").status_code == 201
+
+    assert visit_of(visit).state == VisitState.NEW
+
+
+@pytest.mark.parametrize("state", ["declined", "joined"])
+def test_a_closed_visit_cannot_be_linked_and_nobody_is_added(onboard, gym_a, state):
+    from .factories import VisitRequestFactory
+
+    member = GymMembershipFactory(gym=gym_a) if state == "joined" else None
+    visit = VisitRequestFactory(gym=gym_a, state=state, membership=member)
+
+    res = onboard(visit_request=str(visit.pk))
+
+    assert res.status_code == 409
+    assert res.json()["type"].endswith("/visit-not-joinable")
+    assert not User.objects.filter(phone_number="+254712345678").exists()
+
+
+def test_another_gyms_visit_cannot_be_linked(onboard, gym_b):
+    from .factories import VisitRequestFactory
+
+    visit = VisitRequestFactory(gym=gym_b)
+
+    assert onboard(visit_request=str(visit.pk)).status_code == 409

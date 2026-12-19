@@ -4,7 +4,9 @@ Usernames match the users in infra/keycloak/realm-gym-dev.json, so logging in
 through Keycloak links to these rows on first login.
 """
 
-from datetime import datetime, time, timedelta
+import random
+import string
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -16,9 +18,18 @@ from apps.accounts.identity import IdentityProviderError, NewLogin, get_identity
 from apps.accounts.models import User
 from apps.core import tenant_context
 from apps.payments import services as payments
-from apps.payments.models import MpesaAccount, PaymentMethod
+from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
 from apps.subscriptions import services as subscriptions
-from apps.subscriptions.models import Plan, PlanCategory, PlanEligibility, Subscription
+from apps.subscriptions.models import (
+    Dependant,
+    Plan,
+    PlanCategory,
+    PlanEligibility,
+    Seat,
+    Subscription,
+    SubscriptionPeriod,
+    SubscriptionState,
+)
 from apps.tenancy.models import Gym, GymMembership, Role
 from apps.visits import services as visits
 from apps.visits.models import VisitRequest, VisitState
@@ -45,6 +56,8 @@ PEOPLE = [
 # People added after the realm file was first imported. seed_dev creates their Keycloak logins
 # (with the demo password) so existing local setups get them without resetting Keycloak.
 LOGINS_NOT_IN_REALM_FILE = {"ironworks-desk"}
+DEMO_FIRST_NAMES = ["Amina", "Brian", "Cynthia", "David", "Esther", "Felix", "Joy", "Kevin", "Lilian", "Moses"]
+DEMO_LAST_NAMES = ["Achieng", "Kariuki", "Mutua", "Njoroge", "Ochieng", "Wafula", "Chebet", "Mwende"]
 DEMO_PASSWORD = "dev-password-1"  # noqa: S105 - the public demo password, as in the realm file
 
 
@@ -94,6 +107,7 @@ class Command(BaseCommand):
         self._seed_logins()
         self._seed_plans(gyms["ironworks"])
         self._seed_visits(gyms["ironworks"])
+        self._seed_history(gyms["ironworks"])
         self.stdout.write(self.style.SUCCESS("Seeded demo gyms: ironworks, kilimani"))
 
     def _seed_visits(self, gym: Gym) -> None:
@@ -129,6 +143,113 @@ class Command(BaseCommand):
                 visit_at=evening - timedelta(days=2),
             )
         self.stdout.write("visits           ironworks  2 new, 1 booked, 1 visited")
+
+    def _seed_history(self, gym: Gym) -> None:
+        """A year of demo members paying monthly, so the dashboard has something to show.
+
+        They have no logins and are never texted. Same data on every run (fixed seed).
+        """
+        if User.objects.filter(username__startswith="demo-").exists():
+            return
+        rng = random.Random(7)  # noqa: S311 - demo data, not security
+        tz = ZoneInfo(gym.timezone)
+        today = subscriptions.gym_today(gym)
+        admin = User.objects.get(username="ironworks-admin")
+        with tenant_context.use_gym(gym):
+            plans = {p.category: p for p in Plan.objects.filter(duration_unit="month")}
+            demo: list[tuple[date, date, GymMembership, Subscription]] = []  # joined, paid until
+            for n in range(48):
+                # More people join recently: the gym is growing.
+                months_ago = min(12, int(rng.triangular(0, 13, 1)))
+                start = subscriptions.add_months(today, -months_ago) - timedelta(days=rng.randrange(0, 28))
+                category = rng.choices(
+                    [PlanCategory.STANDARD, PlanCategory.STUDENT, PlanCategory.FAMILY], weights=[6, 3, 1]
+                )[0]
+                plan = plans[category]
+                user = User.objects.create(
+                    username=f"demo-{n:02d}",
+                    first_name=rng.choice(DEMO_FIRST_NAMES),
+                    last_name=rng.choice(DEMO_LAST_NAMES),
+                    phone_number=f"+25470010{n:04d}",
+                )
+                member = GymMembership.objects.create(user=user, role=Role.CLIENT)
+                member.activate(reason="seed_dev history")
+                member.save()
+                sub = Subscription.objects.create(gym=gym, holder=user, plan=plan)
+                dependants = [
+                    Dependant.objects.create(gym=gym, subscription=sub, first_name=name, last_name=user.last_name)
+                    for name in (["Baraka", "Imani"] if category == PlanCategory.FAMILY else [])
+                ]
+                stays_for = rng.choice([1, 2, 3, 6, 99, 99, 99])  # months before they stop renewing
+                period_start, paid = start, 0
+                while period_start <= today and paid < stays_for:
+                    ends_on = subscriptions.add_months(period_start, 1) - timedelta(days=1)
+                    mpesa = rng.random() < 0.8
+                    payment = Payment.objects.create(
+                        gym=gym,
+                        subscription=sub,
+                        plan=plan,
+                        period_count=1,
+                        price_kes=plan.price_kes,
+                        amount_kes=plan.price_kes,
+                        method=PaymentMethod.MPESA_CODE if mpesa else PaymentMethod.CASH,
+                        mpesa_receipt="".join(rng.choices(string.ascii_uppercase + string.digits, k=10))
+                        if mpesa
+                        else "",
+                        state=PaymentState.PAID,
+                        recorded_by=admin,
+                        paid_at=datetime.combine(period_start, time(10, rng.randrange(60)), tzinfo=tz),
+                    )
+                    period = SubscriptionPeriod.objects.create(
+                        gym=gym,
+                        subscription=sub,
+                        payment=payment,
+                        starts_on=period_start,
+                        ends_on=ends_on,
+                        plan=plan,
+                        plan_snapshot=plan.snapshot(),
+                        price_kes=plan.price_kes,
+                    )
+                    Seat.objects.create(gym=gym, period=period, user=user)
+                    for dependant in dependants:
+                        Seat.objects.create(gym=gym, period=period, dependant=dependant)
+                    period_start, paid = ends_on + timedelta(days=1), paid + 1
+                last_day = period_start - timedelta(days=1)
+                Subscription.objects.filter(pk=sub.pk).update(
+                    ends_on=last_day,
+                    state=SubscriptionState.ACTIVE if last_day >= today else SubscriptionState.EXPIRED,
+                )
+                demo.append((start, last_day, member, sub))
+            # The newest member came for a visit first, for the Visits conversion figure.
+            _, _, newest, _ = max(demo, key=lambda row: row[0])
+            visited = datetime.combine(today - timedelta(days=9), time(18, 0), tzinfo=tz)
+            VisitRequest.objects.create(
+                gym=gym,
+                name=newest.user.get_full_name(),
+                phone_number=newest.user.phone_number,
+                preferred_day=visited.date(),
+                part_of_day="evening",
+                state=VisitState.JOINED,
+                visit_at=visited,
+                membership=newest,
+            )
+            # An M-Pesa prompt nobody answered, for "Needs attention": from the member whose
+            # membership lapsed longest ago.
+            _, _, _, lapsed = min(demo, key=lambda row: row[1])
+            stuck = Payment.objects.create(
+                gym=gym,
+                subscription=lapsed,
+                plan=lapsed.plan,
+                period_count=1,
+                price_kes=lapsed.plan.price_kes,
+                amount_kes=lapsed.plan.price_kes,
+                method=PaymentMethod.MPESA_PROMPT,
+                phone_number=lapsed.holder.phone_number,
+                state=PaymentState.PENDING,
+                recorded_by=admin,
+            )
+            Payment.objects.filter(pk=stuck.pk).update(created_at=timezone.now() - timedelta(minutes=10))
+        self.stdout.write("history          ironworks  48 demo members, a year of payments")
 
     def _seed_logins(self) -> None:
         provider = get_identity_provider()

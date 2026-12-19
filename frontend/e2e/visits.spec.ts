@@ -123,12 +123,28 @@ test.describe("the admin answers visit requests", () => {
       .click();
     await expect(booked).toBeHidden();
 
+    // They liked it: onboarding opens filled in from the request and marks it Joined.
     await openTab(page, "Visited");
-    await expect(
-      page
-        .getByRole("article", { name: visitor.name })
-        .getByRole("link", { name: "Onboard as member" }),
-    ).toBeVisible();
+    await page
+      .getByRole("article", { name: visitor.name })
+      .getByRole("link", { name: "Onboard as member" })
+      .click();
+    const form = page.getByRole("dialog", { name: `Onboard ${visitor.name} as a member` });
+    await expect(form.getByLabel("First name")).toHaveValue("Peter");
+    await expect(form.getByLabel("Last name")).toHaveValue(
+      visitor.name.split(" ").slice(1).join(" "),
+    );
+    await expect(form.getByLabel("Phone number")).toHaveValue(visitor.e164);
+    await form.getByRole("button", { name: "Continue" }).click();
+    const confirmOnboard = page.getByRole("dialog", { name: `Onboard ${visitor.name}?` });
+    await expect(confirmOnboard).toContainText("Their visit request moves to Joined");
+    await confirmOnboard.getByRole("button", { name: "Onboard and send" }).click();
+    await expect(page.getByRole("region", { name: `Details for ${visitor.name}` })).toBeVisible();
+
+    await page.goto(gym("ironworks", "/admin/visits?tab=closed"));
+    const joined = page.getByRole("article", { name: visitor.name });
+    await expect(joined.getByText("Joined", { exact: true })).toBeVisible();
+    await expect(joined).toContainText("Became a member");
   });
 
   test("declining texts the visitor and closes the request", async ({ page }) => {

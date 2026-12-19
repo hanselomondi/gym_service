@@ -24,6 +24,9 @@ import {
 
 import { answerVisit } from "./actions";
 
+/** Where "Onboard as member" shows: they came, or might still join without a visit. */
+const JOINABLE_AFTER = new Set(["visited", "no_show", "expired"]);
+
 /**
  * One request: who, what they asked for, where it stands, and the answers its state allows
  * (from `available_transitions`). Every answer asks first; the ones that text the visitor
@@ -200,9 +203,9 @@ export function VisitCard({
             Cancel visit
           </Button>
         )}
-        {visit.state === "visited" && (
+        {JOINABLE_AFTER.has(visit.state) && (
           <Link
-            href="/admin/people"
+            href={`/admin/people?from_visit=${visit.id}`}
             className="text-sm font-semibold text-lime hover:text-lime-hover"
           >
             Onboard as member

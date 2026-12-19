@@ -123,8 +123,14 @@ def test_seed_dev_creates_the_demo_gyms_once(db):
     assert User.objects.filter(username="member").count() == 1
     assert GymMembership.all_tenants.filter(user__username="member").count() == 2
     ironworks = Gym.objects.get(slug="ironworks")
-    assert VisitRequest.all_tenants.filter(gym=ironworks).count() == 4
+    # 4 demo requests, plus the newest demo member's visit, now Joined.
+    assert VisitRequest.all_tenants.filter(gym=ironworks).count() == 5
+    joined = VisitRequest.all_tenants.get(gym=ironworks, state="joined")
+    assert joined.membership.user.username.startswith("demo-")
     assert Subscription.all_tenants.get(holder__username="member").state == SubscriptionState.ACTIVE
+    # A year of history for the dashboard, created once.
+    assert User.objects.filter(username__startswith="demo-").count() == 48
+    assert Payment.all_tenants.filter(gym=ironworks, state="pending", method="mpesa_prompt").count() == 1
 
 
 def test_seed_dev_fills_blanks_on_gyms_seeded_earlier(db):

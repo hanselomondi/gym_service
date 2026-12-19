@@ -8,6 +8,7 @@ import { Card, EmptyState, Eyebrow, Heading } from "@/components/ui/primitives";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { api, type Problem, type VisitSummary } from "@/lib/api";
 import { getMe } from "@/lib/session";
+import { conversionNote } from "@/lib/visits";
 
 import { VisitCard } from "./visit-card";
 
@@ -25,7 +26,7 @@ const EMPTY: Record<Tab, string> = {
   new: "Nothing waiting. New requests from your public site show up here.",
   booked: "No visits booked. Confirm a new request to book one.",
   visited: "Nobody has visited yet. Mark booked visits once they come in.",
-  closed: "Declined, no-show and expired requests end up here.",
+  closed: "Joined, declined, no-show and expired requests end up here.",
 };
 
 /**
@@ -140,9 +141,9 @@ function Numbers({ summary }: { summary: VisitSummary }) {
       tone: "",
     },
     {
-      label: "Visited · 30 days",
-      value: summary.visited_last_30_days,
-      note: "Came in to look around",
+      label: "Joined after a visit · 30 days",
+      value: `${summary.joined_after_visit_last_30_days} / ${summary.came_last_30_days}`,
+      note: conversionNote(summary),
       tone: "text-lime",
     },
   ];

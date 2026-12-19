@@ -17,6 +17,7 @@ import hashlib
 import secrets
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 from django.conf import settings
 from django.db import transaction
@@ -121,33 +122,46 @@ class NewPerson:
 
 
 @transaction.atomic
-def onboard_person(gym: Gym, by: User, person: NewPerson) -> GymMembership:
+def onboard_person(gym: Gym, by: User, person: NewPerson, *, from_visit: Any = None) -> GymMembership:
     """Add someone to `gym`. Returns their membership: `invited` with a link on its way,
-    or `active` if they already had an account and were only notified."""
+    or `active` if they already had an account and were only notified.
+
+    A new member who asked to visit first marks that visit request joined: `from_visit`
+    (the request "Onboard as member" started from), or a recent one with their phone number.
+    """
+    from apps.visits import services as visits  # visits depends on tenancy, not the other way
+
     user = _find_existing_user(person)
     if user is not None:
         _fill_missing_contacts(user, person)
     with tenant_context.use_gym(gym):
+        visit = visits.joinable_visit(from_visit) if from_visit else None
         if user is not None and GymMembership.objects.filter(user=user).exists():
             raise AlreadyAMember()
+        membership = _add_to_gym(gym, by, person, user)
+        if person.role == Role.CLIENT:
+            visits.record_join(membership, phone_number=person.phone_number, visit=visit)
+        return membership
 
-        if user is not None and _has_password(user):
-            membership = GymMembership(user=user, role=person.role)
-            membership.save()
-            membership.activate(by=by, reason="Added by an admin; already had an account")
-            membership.save()
-            _notify_added(gym, membership, person.channel)
-            return membership
 
-        if user is None:
-            user = _create_user(person)
-        elif not user.idp_subject:
-            user.idp_subject = _create_login(user)
-            user.save(update_fields=["idp_subject"])
+def _add_to_gym(gym: Gym, by: User, person: NewPerson, user: User | None) -> GymMembership:
+    if user is not None and _has_password(user):
         membership = GymMembership(user=user, role=person.role)
         membership.save()
-        _issue_invitation(gym, membership, by, person.channel)
+        membership.activate(by=by, reason="Added by an admin; already had an account")
+        membership.save()
+        _notify_added(gym, membership, person.channel)
         return membership
+
+    if user is None:
+        user = _create_user(person)
+    elif not user.idp_subject:
+        user.idp_subject = _create_login(user)
+        user.save(update_fields=["idp_subject"])
+    membership = GymMembership(user=user, role=person.role)
+    membership.save()
+    _issue_invitation(gym, membership, by, person.channel)
+    return membership
 
 
 @transaction.atomic

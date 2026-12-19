@@ -76,7 +76,36 @@ async function OnboardButton({
   const gymName = me?.gyms.find((g) => g.gym_slug === slug)?.gym_name ?? slug;
   // Onboarding from the Instructors tab suggests the instructor role, and so on.
   const defaultRole = roleFrom(query.role) || "client";
-  return <OnboardDialog slug={slug} gymName={gymName} defaultRole={defaultRole} />;
+  // "Onboard as member" on a visit request lands here with ?from_visit=<id>.
+  const visitId = typeof query.from_visit === "string" ? query.from_visit : null;
+  const visit = visitId
+    ? (
+        await (
+          await api(slug)
+        ).GET("/api/v1/visit-requests/{id}/", {
+          params: { path: { id: visitId } },
+        })
+      ).data
+    : undefined;
+  const fromVisit =
+    visit && visit.state !== "joined" && visit.state !== "declined" ? visit : undefined;
+  return (
+    <OnboardDialog
+      // A new visit means a fresh form.
+      key={fromVisit?.id ?? "new"}
+      slug={slug}
+      gymName={gymName}
+      defaultRole={fromVisit ? "client" : defaultRole}
+      initiallyOpen={query.onboard === "1"}
+      fromVisit={
+        fromVisit && {
+          id: fromVisit.id,
+          name: fromVisit.name,
+          phone_number: fromVisit.phone_number,
+        }
+      }
+    />
+  );
 }
 
 async function People({

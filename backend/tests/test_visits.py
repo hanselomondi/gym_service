@@ -280,6 +280,12 @@ def test_summary_counts(gym, admin):
     VisitRequestFactory(gym=gym, state=VisitState.CONFIRMED, visit_at=timezone.now() + timedelta(days=1))
     VisitRequestFactory(gym=gym, state=VisitState.VISITED, visit_at=timezone.now() - timedelta(days=3))
     VisitRequestFactory(gym=gym, state=VisitState.NO_SHOW, visit_at=timezone.now() - timedelta(days=3))
+    VisitRequestFactory(
+        gym=gym,
+        state=VisitState.JOINED,
+        visit_at=timezone.now() - timedelta(days=5),
+        membership=GymMembershipFactory(gym=gym),
+    )
 
     res = admin.get("/api/v1/visit-requests/summary/")
 
@@ -287,10 +293,28 @@ def test_summary_counts(gym, admin):
         "new": 2,
         "confirmed": 1,
         "visited": 1,
-        "closed": 1,
+        "closed": 2,
         "waiting_over_a_day": 1,
         "visited_last_30_days": 1,
+        "came_last_30_days": 2,
+        "joined_after_visit_last_30_days": 1,
     }
+
+
+def test_join_is_not_an_admin_transition(gym, admin):
+    visit = VisitRequestFactory(gym=gym, state=VisitState.VISITED, visit_at=timezone.now())
+
+    res = admin.post(f"/api/v1/visit-requests/{visit.pk}/transitions/join/", {}, format="json")
+
+    assert res.status_code == 403
+    assert "join" not in admin.get(f"/api/v1/visit-requests/{visit.pk}/").json()["available_transitions"]
+
+
+def test_joined_needs_a_membership(gym):
+    from django.db import IntegrityError
+
+    with pytest.raises(IntegrityError):
+        VisitRequestFactory(gym=gym, state=VisitState.JOINED)
 
 
 # --- Expiry -----------------------------------------------------------------------------
@@ -347,3 +371,18 @@ def test_expiry_skips_a_request_answered_meanwhile(gym, monkeypatch):
     monkeypatch.setattr(services.transaction, "atomic", declined_meanwhile)
 
     assert services.expire_due(gym) == 0
+
+
+def test_a_request_closed_meanwhile_cannot_be_joined(gym):
+    """Onboarding found it joinable, but another admin declined it before the lock."""
+    from apps.visits.services import VisitNotJoinable, record_join
+
+    visit = VisitRequestFactory(gym=gym)
+    stale = VisitRequest.all_tenants.get(pk=visit.pk)  # still `new` in memory
+    VisitRequest.all_tenants.filter(pk=visit.pk).update(state=VisitState.DECLINED)
+    member = GymMembershipFactory(gym=gym)
+
+    with tenant_context.use_gym(gym), pytest.raises(VisitNotJoinable):
+        record_join(member, visit=stale)
+
+    assert VisitRequest.all_tenants.get(pk=visit.pk).state == VisitState.DECLINED

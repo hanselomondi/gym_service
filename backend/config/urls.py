@@ -10,6 +10,7 @@ from apps.payments.api import (
     MyPaymentQuoteView,
     MyPaymentsView,
 )
+from apps.reports.api import DashboardView
 from apps.subscriptions.api import MySubscriptionView, PublicPlansView
 from apps.tenancy.public_api import AcceptInvitationView, PublicGymView, PublicInvitationView
 from apps.visits.api import PublicVisitRequestView
@@ -34,6 +35,7 @@ api_v1: list[URLPattern | URLResolver] = [
     path("payments/mpesa/callback/<str:token>/", MpesaCallbackView.as_view(), name="mpesa-callback"),
     path("public/invitations/<str:token>/", PublicInvitationView.as_view(), name="public-invitation"),
     path("public/invitations/<str:token>/accept/", AcceptInvitationView.as_view(), name="accept-invitation"),
+    path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("", include(router.urls)),
     path("schema/", SpectacularAPIView.as_view(api_version="v1"), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
