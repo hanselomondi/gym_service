@@ -9,6 +9,7 @@ from rest_framework.routers import DefaultRouter
 from apps.payments.api import PaymentViewSet
 from apps.subscriptions.api import DependantViewSet, EligibilityViewSet, PlanViewSet, SubscriptionViewSet
 from apps.tenancy.api import GymMembershipViewSet
+from apps.visits.api import VisitRequestViewSet
 
 router = DefaultRouter(trailing_slash=True)
 router.include_root_view = False
@@ -19,3 +20,4 @@ router.register("subscriptions", SubscriptionViewSet, basename="subscription")
 router.register("dependants", DependantViewSet, basename="dependant")
 router.register("eligibilities", EligibilityViewSet, basename="eligibility")
 router.register("payments", PaymentViewSet, basename="payment")
+router.register("visit-requests", VisitRequestViewSet, basename="visit-request")

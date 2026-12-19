@@ -7,6 +7,7 @@ from apps.accounts.models import User
 from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
 from apps.subscriptions.models import Dependant, Eligibility, EligibilityRule, Plan, Subscription
 from apps.tenancy.models import Gym, GymMembership, Role
+from apps.visits.models import PartOfDay, VisitRequest
 
 
 class TenantFactory(DjangoModelFactory):
@@ -129,6 +130,17 @@ class MpesaAccountFactory(TenantFactory):
     passkey = "test-passkey"
 
 
+class VisitRequestFactory(TenantFactory):
+    class Meta:
+        model = VisitRequest
+
+    gym = factory.SubFactory(GymFactory)
+    name = factory.Faker("name")
+    phone_number = factory.Sequence(lambda n: f"+2547{n:08d}")
+    preferred_day = factory.LazyFunction(lambda: datetime.date.today() + datetime.timedelta(days=1))
+    part_of_day = PartOfDay.MORNING
+
+
 TENANT_FACTORIES = {
     GymMembership: GymMembershipFactory,
     Plan: PlanFactory,
@@ -136,4 +148,5 @@ TENANT_FACTORIES = {
     Dependant: DependantFactory,
     Eligibility: EligibilityFactory,
     Payment: PaymentFactory,
+    VisitRequest: VisitRequestFactory,
 }

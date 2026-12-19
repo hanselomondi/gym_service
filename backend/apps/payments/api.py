@@ -275,11 +275,13 @@ class PaymentViewSet(TenantViewSet):
     def get_queryset(self):
         return _with_related(super().get_queryset())
 
-    def perform_transition(self, obj: Payment, transition: str, *, by: Any, reason: str) -> Payment:
+    def perform_transition(
+        self, obj: Payment, transition: str, *, by: Any, reason: str, data: dict[str, Any]
+    ) -> Payment:
         if transition == "void":
             services.void_payment(obj, by=by, reason=reason)
             return self.get_queryset().get(pk=obj.pk)
-        return super().perform_transition(obj, transition, by=by, reason=reason)
+        return super().perform_transition(obj, transition, by=by, reason=reason, data=data)
 
     def _detail(self, payment: Payment, code: int = status.HTTP_200_OK) -> Response:
         payment = self.get_queryset().get(pk=payment.pk)

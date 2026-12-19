@@ -7,13 +7,16 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+
+from apps.core.api.throttling import VisitorRateThrottle
 
 from .models import Gym
 from .onboarding import accept_invitation, find_invitation, link_state
@@ -21,14 +24,32 @@ from .onboarding import accept_invitation, find_invitation, link_state
 
 class PublicGymSerializer(serializers.ModelSerializer):
     opening_hours = serializers.SerializerMethodField()
+    visit_days = serializers.SerializerMethodField(
+        help_text="Days a visitor can ask to visit (today and the next 13, gym time)."
+    )
 
     class Meta:
         model = Gym
-        fields = ["slug", "name", "tagline", "address", "phone", "opening_hours", "timezone", "student_age_limit"]
+        fields = [
+            "slug",
+            "name",
+            "tagline",
+            "address",
+            "phone",
+            "opening_hours",
+            "timezone",
+            "student_age_limit",
+            "visit_days",
+        ]
         read_only_fields = fields
 
     def get_opening_hours(self, gym: Gym) -> list[str]:
         return [line.strip() for line in gym.opening_hours.splitlines() if line.strip()]
+
+    def get_visit_days(self, gym: Gym) -> list[date]:
+        from apps.visits.services import bookable_days
+
+        return bookable_days(gym)
 
 
 @extend_schema(
@@ -48,7 +69,7 @@ class PublicGymView(generics.RetrieveAPIView):
 # --- Set-password links ----------------------------------------------------------------
 # Public because the person has no password yet; the link's token is the credential.
 # Tokens are 256 random bits, so guessing one is hopeless; the endpoints are also
-# throttled per client IP.
+# throttled per visitor IP (see apps/core/api/throttling.py).
 
 
 class PublicInvitationSerializer(serializers.Serializer):
@@ -72,7 +93,7 @@ class AcceptInvitationSerializer(serializers.Serializer):
 class _InvitationView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [VisitorRateThrottle]
     throttle_scope = "invitations"
 
 

@@ -11,6 +11,9 @@ export type NavItem = {
   icon: keyof typeof icons;
   /** Only highlight on this exact path (for the area's home). */
   exact?: boolean;
+  /** Things waiting there, shown as an amber count; `badgeLabel` says what they are. */
+  badge?: number;
+  badgeLabel?: string;
 };
 
 const icons = {
@@ -40,6 +43,12 @@ const icons = {
       <circle cx="9" cy="8" r="4" />
       <path d="M2 21a7 7 0 0 1 14 0" />
       <path d="M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3" />
+    </>
+  ),
+  visits: (
+    <>
+      <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+      <path d="M3 12h11M10 8l4 4-4 4" />
     </>
   ),
   calendar: (
@@ -83,7 +92,18 @@ export function NavLinks({ items, label }: { items: NavItem[]; label: string }) 
             >
               {icons[item.icon]}
             </svg>
-            {item.label}
+            <span className="flex-1">{item.label}</span>
+            {item.badge ? (
+              <span
+                className={cn(
+                  "min-w-6 rounded-full px-2 py-0.5 text-center font-mono text-xs font-semibold",
+                  active ? "bg-on-lime text-lime" : "bg-amber text-on-lime",
+                )}
+              >
+                {item.badge}
+                <span className="sr-only"> {item.badgeLabel ?? "waiting"}</span>
+              </span>
+            ) : null}
           </Link>
         );
       })}

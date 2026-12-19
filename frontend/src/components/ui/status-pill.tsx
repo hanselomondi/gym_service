@@ -28,6 +28,11 @@ const stateTones: Record<string, Tone> = {
   paid: "good",
   failed: "bad",
   voided: "neutral",
+  new: "warn",
+  confirmed: "info",
+  visited: "good",
+  declined: "neutral",
+  no_show: "neutral",
 };
 
 export function toneForState(state: string): Tone {

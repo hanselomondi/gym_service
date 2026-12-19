@@ -26,6 +26,9 @@ export type Payment = components["schemas"]["Payment"];
 export type MyPayment = components["schemas"]["MyPayment"];
 export type PaymentQuote = components["schemas"]["Quote"];
 export type DaySummary = components["schemas"]["DaySummary"];
+export type VisitRequest = components["schemas"]["VisitRequest"];
+export type VisitSummary = components["schemas"]["VisitSummary"];
+export type PublicVisitRequest = components["schemas"]["PublicVisitRequest"];
 
 /**
  * openapi-fetch hands `fetch` a Request object. On the server, Next's patched fetch rebuilds

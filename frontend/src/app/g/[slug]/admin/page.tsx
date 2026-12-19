@@ -11,8 +11,9 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = { title: "Dashboard" };
 
 /**
- * Admin home. Today it greets the admin and summarises the people in the gym; revenue,
- * visit requests and the other reports join it as their APIs land (phases F1 and F3).
+ * Admin home. It greets the admin, flags visit requests waiting for an answer and
+ * summarises the people in the gym; revenue and the other reports join it as their APIs
+ * land (slice 1e and phase F3).
  */
 export default function AdminHome({ params }: PageProps<"/g/[slug]/admin">) {
   return (
@@ -33,9 +34,12 @@ async function Dashboard({ params }: { params: PageProps<"/g/[slug]/admin">["par
   const { slug } = await params;
   const me = await getMe();
   const client = await api(slug);
-  const { data, error } = await client.GET("/api/v1/memberships/", {
-    params: { query: { page_size: 200 } },
-  });
+  const [{ data, error }, visits] = await Promise.all([
+    client.GET("/api/v1/memberships/", { params: { query: { page_size: 200 } } }),
+    client.GET("/api/v1/visit-requests/summary/"),
+  ]);
+  const waiting = visits.data?.new ?? 0;
+  const waitingLong = visits.data?.waiting_over_a_day ?? 0;
   const people = data?.results ?? [];
   const active = people.filter((p) => p.state === "active");
   const today = new Intl.DateTimeFormat("en-GB", {
@@ -55,6 +59,26 @@ async function Dashboard({ params }: { params: PageProps<"/g/[slug]/admin">["par
           <span className="text-lime">{me?.first_name || me?.username}</span>
         </Heading>
       </div>
+
+      {waiting > 0 && (
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-amber-edge bg-amber-deep px-6 py-4.5">
+          <p className="m-0 text-[15px]">
+            <span className="font-semibold text-amber">
+              {waiting} visit request{waiting === 1 ? "" : "s"}
+            </span>{" "}
+            waiting for an answer
+            {waitingLong > 0 &&
+              (waitingLong === waiting ? ", over a day old" : `, ${waitingLong} for over a day`)}
+            .
+          </p>
+          <Link
+            href="/admin/visits"
+            className="text-sm font-semibold text-lime hover:text-lime-hover"
+          >
+            Visit requests →
+          </Link>
+        </Card>
+      )}
 
       {error ? (
         <ProblemNotice problem={error as Problem} />

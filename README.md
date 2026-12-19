@@ -173,6 +173,27 @@ Prompts whose callback never arrives are settled by a command. Until it runs on 
 uv run python manage.py check_payments   # in backend/
 ```
 
+## Visit requests
+
+People who aren't members yet use **Book a free visit** on the gym's public site. They give a
+name, a phone number, a day in the next two weeks and a part of the day. Nothing is sent
+until an admin answers on **Visit requests**:
+
+- **Confirm** with an exact time: the visitor gets an SMS with the time and address.
+  Confirming again moves the visit and texts the new time.
+- **Decline** (or **Cancel visit** once booked): the visitor gets an SMS saying so.
+- After the time: **They visited** or **No-show**.
+
+Only admins see and answer requests. One phone number has at most one open request per
+gym; asking again before an answer updates it. The form is rate-limited per visitor
+(`VISIT_REQUEST_THROTTLE_RATE`) and each gym takes at most
+`VISIT_REQUESTS_PER_GYM_PER_DAY` new requests a day. Requests nobody answers close after
+their day; until that runs on a schedule (Phase 2), run it by hand:
+
+```bash
+uv run python manage.py expire_visit_requests   # in backend/
+```
+
 ## Changing the Keycloak realm
 
 Keycloak reads `infra/keycloak/realm-gym-dev.json` only when its database has no

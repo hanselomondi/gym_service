@@ -28,6 +28,7 @@ def test_public_profile_exposes_no_people(client, db):
         "opening_hours",
         "timezone",
         "student_age_limit",
+        "visit_days",
     }
 
 

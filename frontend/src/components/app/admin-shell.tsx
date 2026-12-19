@@ -15,16 +15,26 @@ export function AdminShell({
   gymName,
   personName,
   roleLabel,
+  visitsWaiting = 0,
   children,
 }: {
   gymName: string;
   personName: string;
   roleLabel: string;
+  /** New visit requests, shown as a count on "Visit requests". */
+  visitsWaiting?: number;
   children: ReactNode;
 }) {
   const base = "/admin";
   const nav: NavItem[] = [
     { href: base, label: "Dashboard", icon: "dashboard", exact: true },
+    {
+      href: `${base}/visits`,
+      label: "Visit requests",
+      icon: "visits",
+      badge: visitsWaiting,
+      badgeLabel: "waiting for an answer",
+    },
     { href: `${base}/people`, label: "People", icon: "people" },
     { href: `${base}/plans`, label: "Plans", icon: "plans" },
     { href: `${base}/payments`, label: "Payments", icon: "payments" },

@@ -2239,6 +2239,59 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/public/gyms/{slug}/visit-requests/:
+    post:
+      operationId: public_gyms_visit_requests_create
+      description: 'From the gym''s public site. The gym''s admins confirm a time
+        by SMS. Asking again with the same number before they answer updates the request.
+        Rate-limited per visitor. Errors: 400 `visit-day-unavailable`, 409 `visit-already-booked`,
+        429 `too-many-visit-requests` (the gym''s daily limit) and 429 throttled.'
+      summary: Ask to visit a gym
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicVisitRequestRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicVisitRequest'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/public/invitations/{token}/:
     get:
       operationId: public_invitations_retrieve
@@ -2680,6 +2733,323 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/visit-requests/:
+    get:
+      operationId: visit_requests_list
+      description: Requests to visit from the gym's public site. Admins answer them.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - confirmed
+          - declined
+          - expired
+          - new
+          - no_show
+          - visited
+        description: |-
+          * `new` - New
+          * `confirmed` - Confirmed
+          * `visited` - Visited
+          * `declined` - Declined
+          * `no_show` - No-show
+          * `expired` - Expired
+      - in: query
+        name: tab
+        schema:
+          type: string
+          enum:
+          - booked
+          - closed
+          - new
+          - visited
+        description: |-
+          new, booked (confirmed), visited, or closed (declined, no-show, expired). Sorted for that tab.
+
+          * `new` - new
+          * `booked` - booked
+          * `visited` - visited
+          * `closed` - closed
+      tags:
+      - visit-requests
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVisitRequestList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: visit_requests_create
+      description: Requests to visit from the gym's public site. Admins answer them.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - visit-requests
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitRequest'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/visit-requests/{id}/:
+    get:
+      operationId: visit_requests_retrieve
+      description: Requests to visit from the gym's public site. Admins answer them.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this visit request.
+        required: true
+      tags:
+      - visit-requests
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitRequest'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/visit-requests/{id}/transitions/{transition}/:
+    post:
+      operationId: visit_requests_transitions_create
+      description: 'Runs the named transition; valid names are in `available_transitions`.
+        `confirm` needs `visit_at` and texts the visitor the time (confirming again
+        moves the visit and texts again). `decline` texts the visitor too. `no_show`
+        is only offered once the time has passed. Errors: 400 `visit-time-required`,
+        `visit-time-in-past`; 409 `invalid-transition`.'
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this visit request.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - visit-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitTransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitRequest'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/visit-requests/summary/:
+    get:
+      operationId: visit_requests_summary_retrieve
+      description: Requests to visit from the gym's public site. Admins answer them.
+      summary: Counts for the Visit requests page
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - visit-requests
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitSummary'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
           content:
             application/problem+json:
               schema:
@@ -3521,6 +3891,35 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Subscription'
+    PaginatedVisitRequestList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisitRequest'
+    PartOfDayEnum:
+      enum:
+      - morning
+      - afternoon
+      - evening
+      type: string
+      description: |-
+        * `morning` - Morning
+        * `afternoon` - Afternoon
+        * `evening` - Evening
     PatchedGymMembershipRequest:
       type: object
       description: |-
@@ -4018,6 +4417,14 @@ components:
         student_age_limit:
           type: integer
           readOnly: true
+        visit_days:
+          type: array
+          items:
+            type: string
+            format: date
+          readOnly: true
+          description: Days a visitor can ask to visit (today and the next 13, gym
+            time).
       required:
       - address
       - name
@@ -4027,6 +4434,7 @@ components:
       - student_age_limit
       - tagline
       - timezone
+      - visit_days
     PublicInvitation:
       type: object
       properties:
@@ -4115,6 +4523,58 @@ components:
       - max_seats
       - name
       - price_kes
+    PublicVisitRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 2
+        phone_number:
+          type: string
+          description: 'Kenyan numbers may be local: 0712 345 678.'
+          maxLength: 30
+        preferred_day:
+          type: string
+          format: date
+          description: One of the gym's `visit_days` (today and the next 13 days,
+            gym time).
+        part_of_day:
+          $ref: '#/components/schemas/PartOfDayEnum'
+      required:
+      - name
+      - part_of_day
+      - phone_number
+      - preferred_day
+    PublicVisitRequestRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        phone_number:
+          type: string
+          minLength: 1
+          description: 'Kenyan numbers may be local: 0712 345 678.'
+          maxLength: 30
+        preferred_day:
+          type: string
+          format: date
+          description: One of the gym's `visit_days` (today and the next 13 days,
+            gym time).
+        part_of_day:
+          $ref: '#/components/schemas/PartOfDayEnum'
+        website:
+          type: string
+          writeOnly: true
+          description: Leave empty. A field people never see; forms that fill it are
+            treated as spam.
+      required:
+      - name
+      - part_of_day
+      - phone_number
+      - preferred_day
     Quote:
       type: object
       properties:
@@ -4487,6 +4947,116 @@ components:
         reason:
           type: string
           maxLength: 2000
+    VisitRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+          description: E.164, e.g. +254712345678
+        preferred_day:
+          type: string
+          format: date
+          readOnly: true
+          description: The day the visitor asked for, in the gym's time zone.
+        part_of_day:
+          allOf:
+          - $ref: '#/components/schemas/PartOfDayEnum'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/VisitStateEnum'
+          readOnly: true
+        visit_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: The time the gym confirmed.
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - id
+      - name
+      - part_of_day
+      - phone_number
+      - preferred_day
+      - state
+      - updated_at
+      - visit_at
+    VisitStateEnum:
+      enum:
+      - new
+      - confirmed
+      - visited
+      - declined
+      - no_show
+      - expired
+      type: string
+      description: |-
+        * `new` - New
+        * `confirmed` - Confirmed
+        * `visited` - Visited
+        * `declined` - Declined
+        * `no_show` - No-show
+        * `expired` - Expired
+    VisitSummary:
+      type: object
+      properties:
+        new:
+          type: integer
+          description: Waiting for an answer.
+        confirmed:
+          type: integer
+          description: Booked, not visited yet.
+        visited:
+          type: integer
+        closed:
+          type: integer
+          description: Declined, no-show or expired.
+        waiting_over_a_day:
+          type: integer
+          description: New requests older than 24 hours.
+        visited_last_30_days:
+          type: integer
+      required:
+      - closed
+      - confirmed
+      - new
+      - visited
+      - visited_last_30_days
+      - waiting_over_a_day
+    VisitTransitionRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+        visit_at:
+          type: string
+          format: date-time
+          description: 'For `confirm` only, and required there: the time the visit
+            is booked for, in the future.'
   securitySchemes:
     oidcBearer:
       type: http
