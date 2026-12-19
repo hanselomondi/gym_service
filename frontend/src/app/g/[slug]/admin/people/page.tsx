@@ -110,7 +110,7 @@ async function People({
     if (r) sp.set("role", r);
     if (next.person) sp.set("person", next.person);
     const qs = sp.toString();
-    return `/g/${slug}/admin/people${qs ? `?${qs}` : ""}`;
+    return `/admin/people${qs ? `?${qs}` : ""}`;
   };
 
   return (

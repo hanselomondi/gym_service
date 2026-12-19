@@ -51,7 +51,7 @@ function Hero({ gym }: { gym: PublicGym }) {
     >
       <div className="absolute inset-0 z-0 bg-[linear-gradient(180deg,rgba(11,12,10,.55)_0%,rgba(11,12,10,0)_30%,rgba(11,12,10,.85)_100%)]" />
       <header className="relative z-20 mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-5 px-8 py-7 max-sm:px-4">
-        <Wordmark name={gym.name} href={`/g/${gym.slug}`} className="text-[22px]" />
+        <Wordmark name={gym.name} href="/" className="text-[22px]" />
         <nav aria-label="Main" className="flex flex-wrap gap-8 text-sm font-medium">
           <a href="#plans" className="hover:text-lime">
             Plans
@@ -70,7 +70,7 @@ function Hero({ gym }: { gym: PublicGym }) {
           >
             Book a visit
           </a>
-          <ButtonAnchor href={`/g/${gym.slug}/enter`} variant="light">
+          <ButtonAnchor href="/enter" variant="light">
             <svg
               width="16"
               height="16"
@@ -336,7 +336,7 @@ function Visit({ gym }: { gym: PublicGym }) {
         <div className="flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[13px] text-faint">
           <span>© {gym.name}</span>
           {/* A plain link: see ButtonAnchor for why links into sign-in don't use <Link>. */}
-          <a href={`/g/${gym.slug}/enter`} className="text-lime hover:text-lime-hover">
+          <a href="/enter" className="text-lime hover:text-lime-hover">
             Member and staff login
           </a>
         </div>

@@ -123,6 +123,7 @@ def test_existing_account_is_added_straight_away_and_notified(onboard, gym_a, gy
     assert res.json()["invitation"] is None
     [sms] = messages_to("+254712345678")
     assert "added as a member" in sms.body
+    assert f"http://{gym_a.slug}.app.test/enter" in sms.body
     assert "/activate/" not in sms.body
 
 

@@ -72,6 +72,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # The platform host. Each gym's site is a subdomain of it (ironworks.dev.gymplatform.co.ke),
+      # so this service also needs the wildcard domain *.dev.gymplatform.co.ke (see README).
+      - key: AUTH_URL
+        value: https://dev.gymplatform.co.ke
       - key: AUTH_SECRET
         generateValue: true
       - key: AUTH_KEYCLOAK_ID

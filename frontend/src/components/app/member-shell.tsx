@@ -11,17 +11,15 @@ import { TabLinks } from "./tab-links";
  * Classes and Inbox tabs arrive with frontend phase F2.
  */
 export function MemberShell({
-  slug,
   gymName,
   personName,
   children,
 }: {
-  slug: string;
   gymName: string;
   personName: string;
   children: ReactNode;
 }) {
-  const base = `/g/${slug}/me`;
+  const base = "/me";
   return (
     <div className="min-h-screen">
       <header className="border-b border-line">
@@ -31,7 +29,7 @@ export function MemberShell({
           <div className="flex items-center gap-3">
             <Initials name={personName} />
             <span className="text-sm text-ink-soft max-sm:hidden">{personName}</span>
-            <AccountMenu logoutNext={`/g/${slug}`} />
+            <AccountMenu logoutNext="/" />
           </div>
         </div>
       </header>

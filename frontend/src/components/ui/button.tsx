@@ -44,7 +44,7 @@ type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: ButtonVariant; 
 
 /**
  * A button-styled plain `<a>` that loads the page normally instead of through the client
- * router. Use it for links into the sign-in flow (`/login`, `/g/<slug>/enter`): those
+ * router. Use it for links into the sign-in flow (`/login`, a gym's `/enter`): those
  * redirect to Keycloak, and the router's background fetches (prefetch and client-side
  * navigation) can't follow a redirect to another site, which shows up as a CORS error.
  */

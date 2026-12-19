@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card, Eyebrow, Heading } from "@/components/ui/primitives";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { publicApi } from "@/lib/api";
+import { gymUrl } from "@/lib/hosts";
 import type { Problem } from "@/lib/problem";
 
 import { ActivateForm } from "./activate-form";
@@ -47,7 +48,7 @@ async function Activate({ params }: Pick<PageProps<"/activate/[token]">, "params
   }
   if (error || !data) return <ProblemNotice problem={error as Problem} />;
 
-  const signIn = `/g/${data.gym_slug}/enter`;
+  const signIn = gymUrl(data.gym_slug, "/enter");
   if (data.state === "expired") {
     return (
       <Message eyebrow={data.gym_name} title="This link has expired">

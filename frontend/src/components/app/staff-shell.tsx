@@ -11,14 +11,12 @@ import { LogoutButton } from "./logout-button";
  * Front desk, where they find members and take payments.
  */
 export function StaffShell({
-  slug,
   gymName,
   personName,
   roleLabel,
   frontDesk = false,
   children,
 }: {
-  slug: string;
   gymName: string;
   personName: string;
   roleLabel: string;
@@ -30,15 +28,15 @@ export function StaffShell({
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-5 px-8 py-3 max-sm:px-4">
           <div className="flex flex-col gap-1">
-            <Wordmark name={gymName} href={`/g/${slug}/staff`} />
+            <Wordmark name={gymName} href="/staff" />
             <Eyebrow>{roleLabel}</Eyebrow>
           </div>
           {frontDesk && (
             <nav aria-label="Staff" className="flex gap-6 text-sm font-semibold">
-              <Link href={`/g/${slug}/staff`} className="hover:text-lime">
+              <Link href="/staff" className="hover:text-lime">
                 My week
               </Link>
-              <Link href={`/g/${slug}/staff/desk`} className="hover:text-lime">
+              <Link href="/staff/desk" className="hover:text-lime">
                 Front desk
               </Link>
             </nav>
@@ -46,7 +44,7 @@ export function StaffShell({
           <div className="flex items-center gap-3">
             <Initials name={personName} />
             <span className="text-sm text-ink-soft max-sm:hidden">{personName}</span>
-            <LogoutButton next={`/g/${slug}`} variant="text" />
+            <LogoutButton next="/" variant="text" />
           </div>
         </div>
       </header>

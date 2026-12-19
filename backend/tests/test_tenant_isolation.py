@@ -5,13 +5,14 @@ and detail/update/delete/transition return 404 (not 403, so IDs don't leak).
 """
 
 import pytest
+from django.core.exceptions import ValidationError
 
 from apps.core import tenant_context
 from apps.core.api.viewsets import TenantViewSet
 from apps.tenancy.models import GymMembership
 from config.api_router import router
 
-from .factories import TENANT_FACTORIES
+from .factories import TENANT_FACTORIES, GymFactory
 
 TENANT_ROUTES = [(prefix, viewset) for prefix, viewset, _ in router.registry if issubclass(viewset, TenantViewSet)]
 
@@ -78,3 +79,15 @@ def test_gym_resolved_from_subdomain(settings, gym_a, admin_a, client_for):
     settings.ALLOWED_HOSTS = [".gymplatform.test"]
     res = client_for(admin_a).get("/api/v1/memberships/", HTTP_HOST="ironworks.gymplatform.test")
     assert res.status_code == 200
+
+
+@pytest.mark.parametrize("slug", ["api", "auth", "www", "app"])
+def test_gym_slug_cannot_be_a_platform_subdomain(db, slug):
+    with pytest.raises(ValidationError) as exc:
+        GymFactory.build(slug=slug).full_clean()
+    assert "slug" in exc.value.message_dict
+
+
+def test_gym_site_is_a_subdomain_of_the_web_app(settings, gym_a):
+    settings.APP_BASE_URL = "http://app.localhost:3000"
+    assert gym_a.site_url("/enter") == f"http://{gym_a.slug}.app.localhost:3000/enter"

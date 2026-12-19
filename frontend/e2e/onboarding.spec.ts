@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { SESSIONS } from "./helpers";
+import { gym, SESSIONS } from "./helpers";
 
 /**
  * Onboarding end to end: an admin adds a new member, the member opens the link from their
@@ -48,7 +48,7 @@ test.describe("onboarding", () => {
 
   test("cancelling the confirmation onboards nobody", async ({ page }) => {
     const phone = newPhone();
-    await page.goto("/g/ironworks/admin/people");
+    await page.goto(gym("ironworks", "/admin/people"));
     await page.getByRole("button", { name: "Onboard person" }).click();
     const form = await fillOnboardForm(page, "Never", "Added", phone.local);
 
@@ -65,7 +65,7 @@ test.describe("onboarding", () => {
   });
 
   test("the form says what's missing before asking anything", async ({ page }) => {
-    await page.goto("/g/ironworks/admin/people");
+    await page.goto(gym("ironworks", "/admin/people"));
     await page.getByRole("button", { name: "Onboard person" }).click();
     const form = page.getByRole("dialog", { name: "Onboard a person" });
     await form.getByRole("button", { name: "Continue" }).click();
@@ -78,7 +78,7 @@ test.describe("onboarding", () => {
     const name = `Wanjiru E2e${phone.local.slice(-4)}`;
 
     // The admin onboards them.
-    await page.goto("/g/ironworks/admin/people");
+    await page.goto(gym("ironworks", "/admin/people"));
     await page.getByRole("button", { name: "Onboard person" }).click();
     await fillOnboardForm(page, "Wanjiru", name.split(" ")[1], phone.local);
     await page
@@ -113,7 +113,7 @@ test.describe("onboarding", () => {
     await phonePage.locator("#username").fill(phone.username);
     await phonePage.locator("#password").fill("e2e-good-password");
     await phonePage.locator("#kc-login").click();
-    await expect(phonePage).toHaveURL(/\/g\/ironworks\/me$/);
+    await expect(phonePage).toHaveURL(gym("ironworks", "/me"));
 
     // The link works once only.
     await phonePage.goto(latestLinkTo(phone.local));

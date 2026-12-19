@@ -29,7 +29,6 @@ async function StaffFrame({
   const { me, gym, role } = await requireGymRole(slug, ["instructor", "staff"]);
   return (
     <StaffShell
-      slug={slug}
       gymName={gym?.gym_name ?? slug}
       personName={displayName(me)}
       roleLabel={role === "instructor" ? "Instructor" : "Staff"}

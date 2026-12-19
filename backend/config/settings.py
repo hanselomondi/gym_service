@@ -140,7 +140,7 @@ IDENTITY_PROVIDER = env.str("IDENTITY_PROVIDER", default="apps.accounts.identity
 
 # --- Onboarding and messages -----------------------------------------------
 # Where people open the web app; activation links point here.
-APP_BASE_URL = env.str("APP_BASE_URL", default="http://localhost:3000").rstrip("/")
+APP_BASE_URL = env.str("APP_BASE_URL", default="http://app.localhost:3000").rstrip("/")
 INVITATION_TTL_HOURS = env.int("INVITATION_TTL_HOURS", default=48)
 
 # SMS: "log" writes messages to the log only (local); "africastalking" sends them

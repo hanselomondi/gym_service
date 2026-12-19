@@ -65,7 +65,7 @@ async function Dashboard({ params }: { params: PageProps<"/g/[slug]/admin">["par
               People
             </h2>
             <Link
-              href={`/g/${slug}/admin/people`}
+              href="/admin/people"
               className="text-sm font-semibold text-lime hover:text-lime-hover"
             >
               See everyone →
@@ -75,7 +75,7 @@ async function Dashboard({ params }: { params: PageProps<"/g/[slug]/admin">["par
             {roles.map(([role, label]) => {
               const count = active.filter((p) => p.role === role).length;
               return (
-                <Link key={role} href={`/g/${slug}/admin/people?role=${role}`} className="group">
+                <Link key={role} href={`/admin/people?role=${role}`} className="group">
                   <Card className="flex flex-col gap-2.5 p-5.5 group-hover:border-line-strong">
                     <span className="eyebrow">{label}</span>
                     <span className="display text-[46px] tabular-nums">{count}</span>

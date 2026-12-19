@@ -28,7 +28,7 @@ async function MemberFrame({
   const { slug } = await params;
   const { me, gym } = await requireGymRole(slug, ["client"]);
   return (
-    <MemberShell slug={slug} gymName={gym?.gym_name ?? slug} personName={displayName(me)}>
+    <MemberShell gymName={gym?.gym_name ?? slug} personName={displayName(me)}>
       {children}
     </MemberShell>
   );

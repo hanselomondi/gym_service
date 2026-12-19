@@ -12,19 +12,17 @@ import { NavLinks, type NavItem } from "./nav-links";
  * Navigation lists only screens that exist; later phases add theirs here.
  */
 export function AdminShell({
-  slug,
   gymName,
   personName,
   roleLabel,
   children,
 }: {
-  slug: string;
   gymName: string;
   personName: string;
   roleLabel: string;
   children: ReactNode;
 }) {
-  const base = `/g/${slug}/admin`;
+  const base = "/admin";
   const nav: NavItem[] = [
     { href: base, label: "Dashboard", icon: "dashboard", exact: true },
     { href: `${base}/people`, label: "People", icon: "people" },
@@ -45,7 +43,7 @@ export function AdminShell({
             <span className="truncate text-sm">{personName}</span>
             <span className="text-xs text-faint">{roleLabel}</span>
           </div>
-          <LogoutButton next={`/g/${slug}`} />
+          <LogoutButton next="/" />
         </div>
       </aside>
       <main className="flex min-w-0 flex-[999_1_640px] flex-col gap-6 px-9 pt-8.5 pb-15 max-sm:px-4">

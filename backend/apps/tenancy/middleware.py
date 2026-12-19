@@ -18,7 +18,7 @@ from django.http import HttpRequest, HttpResponse, JsonResponse
 from apps.core import tenant_context
 from apps.core.api.errors import PROBLEM_CONTENT_TYPE, TenantNotFound
 
-from .models import Gym
+from .models import RESERVED_SLUGS, Gym
 
 
 def _slug_from_host(host: str) -> str | None:
@@ -26,7 +26,7 @@ def _slug_from_host(host: str) -> str | None:
     host = host.lower()
     if host.endswith("." + base):
         sub = host[: -len(base) - 1]
-        if sub and "." not in sub and sub not in {"www", "api", "auth", "docs"}:
+        if sub and "." not in sub and sub not in RESERVED_SLUGS:
             return sub
     return None
 

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { SESSIONS } from "./helpers";
+import { gym, SESSIONS } from "./helpers";
 
 /**
  * Payments end to end, on the `seed_dev` data with the fake M-Pesa gateway: prompts are
@@ -23,7 +23,7 @@ test.describe("the member pays with M-Pesa", () => {
   test("a declined prompt says why and offers to try again; cancelling sends nothing", async ({
     page,
   }) => {
-    await page.goto("/g/ironworks/me");
+    await page.goto(gym("ironworks", "/me"));
     await page
       .getByRole("region", { name: "Membership" })
       .getByRole("button", { name: "Pay with M-Pesa" })
@@ -47,7 +47,7 @@ test.describe("the member pays with M-Pesa", () => {
   });
 
   test("paying for three months adds them and shows in payments", async ({ page }) => {
-    await page.goto("/g/ironworks/me");
+    await page.goto(gym("ironworks", "/me"));
     await page
       .getByRole("region", { name: "Membership" })
       .getByRole("button", { name: "Pay with M-Pesa" })
@@ -79,7 +79,7 @@ test.describe("the front desk takes cash", () => {
   test("finding a member and cancelling the cash confirmation records nothing", async ({
     page,
   }) => {
-    await page.goto("/g/ironworks/staff/desk");
+    await page.goto(gym("ironworks", "/staff/desk"));
     await page.getByLabel("Name or phone number").fill("Kamau");
     await page.getByRole("button", { name: "Find" }).click();
     const card = page.getByRole("region", { name: "Wanjiku Kamau" });
@@ -103,7 +103,7 @@ test.describe("the admin", () => {
   test.use({ storageState: SESSIONS["ironworks-admin"] });
 
   test("records cash, then voids it after confirming", async ({ page }) => {
-    await page.goto("/g/ironworks/admin/people");
+    await page.goto(gym("ironworks", "/admin/people"));
     await page.getByRole("link", { name: /Wanjiku Kamau/ }).click();
     const panel = page.getByRole("region", { name: "Details for Wanjiku Kamau" });
     const payments = panel.getByRole("region", { name: "Payments" });
@@ -145,7 +145,7 @@ test.describe("the admin", () => {
   });
 
   test("the payments page shows today's money and every payment", async ({ page }) => {
-    await page.goto("/g/ironworks/admin/payments");
+    await page.goto(gym("ironworks", "/admin/payments"));
     await expect(page.getByRole("region", { name: "Today" })).toContainText("Taken today");
     await expect(page.getByRole("table")).toContainText("Wanjiku Kamau");
     await page.getByRole("link", { name: "Voided" }).click();

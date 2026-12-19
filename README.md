@@ -32,8 +32,12 @@ uv run python manage.py runserver         # http://localhost:8000/api/v1/docs/
 cd frontend
 cp .env.example .env.local                # then set AUTH_SECRET: npx auth secret
 npm install
-npm run dev                               # http://localhost:3000
+npm run dev                               # http://app.localhost:3000
 ```
+
+Each gym's site is a subdomain: http://ironworks.app.localhost:3000. If your Keycloak realm
+was imported before this was added, add `http://app.localhost:3000/*` to the `gym-web`
+client's redirect and post-logout URIs (or recreate the realm, see below).
 
 Sign in as any demo user with password `dev-password-1`:
 
@@ -59,13 +63,48 @@ docker compose -f compose.deployed.yml run --rm api python manage.py seed_dev
 
 | URL | Service |
 | --- | --- |
-| http://app.localhost | Web app (sign in with the demo users above) |
+| http://app.localhost | Platform: sign in with the demo users above, pick a gym |
+| http://ironworks.app.localhost | A gym's own site (any gym slug works the same way) |
 | http://api.localhost/api/v1/docs/ | API docs |
 | http://auth.localhost | Keycloak (admin / admin) |
 
 Browsers resolve `*.localhost` to your own machine without any `/etc/hosts` changes.
 After changing code, rebuild with `docker compose -f compose.deployed.yml up -d --build`.
 Stop with `docker compose -f compose.deployed.yml down` (add `-v` to wipe its data).
+
+## Gym addresses
+
+Every gym has its own site at `<slug>.<platform host>`: `ironworks.app.localhost` locally,
+`ironworks.dev.gymplatform.co.ke` on Render. The platform host itself (`AUTH_URL` on the web
+app) holds sign-in, the gym picker and set-password links.
+
+- `frontend/src/proxy.ts` serves a gym's host from `app/g/[slug]`, so `/admin` on
+  `ironworks.app.localhost` is `app/g/[slug]/admin`. Old `/g/<slug>/…` links redirect to the
+  gym's host.
+- Everyone signs in on the platform host, the only one registered with Keycloak, and comes
+  back to the gym page they asked for. The session cookie is set for the platform's domain,
+  so it also counts on every gym's subdomain. Logging out on a gym's site returns there.
+- Slugs that the platform uses as subdomains (`www`, `api`, `auth`, `docs`, `app`, …) can't
+  be gym slugs.
+- The API still learns the gym from the `X-Gym` header the web server sends.
+
+Custom domains (`www.ironworksgym.co.ke`) come later: they can't share the platform's
+session cookie, so they will need their own sign-in round trip.
+
+**On Render**, the web service needs the wildcard domain `*.dev.gymplatform.co.ke` as well as
+`dev.gymplatform.co.ke` (Settings → Custom Domains). Render asks for three CNAME records at
+your DNS provider:
+
+| Name | Points to |
+| --- | --- |
+| `*.dev` | the web service's `…onrender.com` host |
+| `_acme-challenge.dev` | `<service>.verify.renderdns.com` |
+| `_cf-custom-hostname.dev` | `<service>.hostname.renderdns.com` |
+
+Render shows the exact targets and issues the certificate itself. The `api.dev` and
+`auth.dev` records stay as they are: a specific record wins over the wildcard. Check that
+Keycloak's `gym-web` client lists `https://dev.gymplatform.co.ke/*` as a redirect and
+post-logout URI; gym subdomains don't need their own entries.
 
 ## Onboarding people and reading their messages
 

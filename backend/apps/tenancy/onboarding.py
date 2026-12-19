@@ -257,7 +257,7 @@ def _issue_invitation(gym: Gym, membership: GymMembership, by: User | None, chan
 def _notify_added(gym: Gym, membership: GymMembership, channel: str) -> None:
     user = membership.user
     recipient = _recipient(user, channel)
-    sign_in = f"{settings.APP_BASE_URL}/g/{gym.slug}/enter"
+    sign_in = gym.site_url("/enter")
     role = ROLE_WORDS.get(membership.role, membership.role)
     if channel == Channel.SMS:
         body = f"{gym.name}: Hi {user.first_name}, you've been added as a {role}. Sign in with your account: {sign_in}"

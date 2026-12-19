@@ -14,17 +14,31 @@ npm run dev
 
 ## Routes
 
-| Path                | Who                | What                                                    |
-| ------------------- | ------------------ | ------------------------------------------------------- |
-| `/`                 | everyone           | Sign in; signed-in people go to their gym (or pick one) |
-| `/g/<slug>`         | everyone           | The gym's public site                                   |
-| `/g/<slug>/enter`   | signed in          | "Member login": sends each person to their area by role |
-| `/g/<slug>/me`      | members            | Member app                                              |
-| `/g/<slug>/admin`   | gym admins         | Admin app (dashboard, people)                           |
-| `/g/<slug>/staff`   | instructors, staff | Staff app                                               |
-| `/login`, `/logout` |                    | Keycloak sign-in; sign-out of both the app and Keycloak |
+On the platform host (`AUTH_URL`, e.g. `app.localhost`):
 
-`src/proxy.ts` sends signed-out visitors of the protected areas to `/login`. Each area's
+| Path                | Who      | What                                                          |
+| ------------------- | -------- | ------------------------------------------------------------- |
+| `/`                 | everyone | Sign in; signed-in people go to their gym (or pick one)       |
+| `/login`            |          | Keycloak sign-in, then back to `callbackUrl` (any gym's site) |
+| `/activate/<token>` | everyone | Set a password from an onboarding link                        |
+| `/g/<slug>/…`       |          | Old links: redirect to the gym's own host                     |
+
+On a gym's host (`<slug>.<platform host>`), served from `app/g/[slug]`:
+
+| Path      | Who                | What                                                    |
+| --------- | ------------------ | ------------------------------------------------------- |
+| `/`       | everyone           | The gym's public site                                   |
+| `/enter`  | signed in          | "Member login": sends each person to their area by role |
+| `/me`     | members            | Member app                                              |
+| `/admin`  | gym admins         | Admin app (dashboard, people, plans, payments)          |
+| `/staff`  | instructors, staff | Staff app                                               |
+| `/logout` | (both hosts)       | Sign out of both the app and Keycloak                   |
+
+Links inside a gym's pages are paths on its own host (`/admin/people`); links that cross
+hosts use `gymUrl()` and `platformUrl()` from `src/lib/hosts.ts`.
+
+`src/proxy.ts` routes by host and sends signed-out visitors of the protected areas to sign
+in on the platform. Each area's
 `layout.tsx` calls `requireGymRole()` (`src/lib/session.ts`): not part of the gym shows
 404, wrong role shows 403 (`src/app/forbidden.tsx`). The API enforces the same rules;
 the frontend only decides what to render.

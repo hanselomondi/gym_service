@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ButtonAnchor } from "@/components/ui/button";
 import { Card, Eyebrow, Heading } from "@/components/ui/primitives";
 import { StatusPill } from "@/components/ui/status-pill";
+import { gymUrl } from "@/lib/hosts";
 import { areaFor, getMe } from "@/lib/session";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -53,7 +53,7 @@ async function HomeContent() {
   }
 
   const gyms = me.gyms.filter((g) => g.state === "active");
-  if (gyms.length === 1) redirect(areaFor(gyms[0].gym_slug, gyms[0].role));
+  if (gyms.length === 1) redirect(gymUrl(gyms[0].gym_slug, areaFor(gyms[0].role)));
 
   return (
     <>
@@ -70,13 +70,14 @@ async function HomeContent() {
           <ul className="m-0 list-none p-0">
             {gyms.map((gym) => (
               <li key={gym.id} className="border-b border-line last:border-b-0">
-                <Link
-                  href={areaFor(gym.gym_slug, gym.role)}
+                {/* Each gym is on its own host, so these are plain links. */}
+                <a
+                  href={gymUrl(gym.gym_slug, areaFor(gym.role))}
                   className="flex min-h-16 items-center justify-between gap-4 px-6 hover:bg-surface-raised"
                 >
                   <span className="text-base font-semibold">{gym.gym_name}</span>
                   <StatusPill tone="neutral" label={ROLE_LABEL[gym.role] ?? gym.role} />
-                </Link>
+                </a>
               </li>
             ))}
           </ul>
