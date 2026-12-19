@@ -29,6 +29,7 @@ dev = [
     "factory-boy>=3.3.3",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
@@ -60,6 +61,25 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 addopts = "-ra --strict-markers --no-migrations"
 testpaths = ["tests"]
 filterwarnings = ["ignore:No directory at:UserWarning"]  # staticfiles are only collected in Docker
+
+[tool.coverage.run]
+# `make coverage` and CI measure the app code; plain `pytest` stays fast and unmeasured.
+source = ["apps", "config"]
+branch = true
+omit = ["*/migrations/*", "config/asgi.py", "config/wsgi.py"]
+
+[tool.coverage.report]
+# A floor, not a goal: CI fails if coverage drops below it. Raise it as coverage grows.
+fail_under = 100
+show_missing = true
+skip_covered = true
+skip_empty = true
+precision = 1
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+]
 
 [tool.mypy]
 python_version = "3.13"

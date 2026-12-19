@@ -45,8 +45,12 @@ jobs:
           DJANGO_SECRET_KEY: ci-only-not-secret-ci-only-not-secret-ci-only-not-secret
           # A valid Fernet key (base64 of 32 bytes) that guards nothing.
           FIELD_ENCRYPTION_KEYS: Y2ktb25seS1ub3Qtc2VjcmV0LWNpLW9ubHktbm90LXM=
-      - name: Tests (includes cross-tenant isolation suite)
-        run: uv run pytest
+      - name: Tests with coverage (includes cross-tenant isolation suite)
+        # Fails below 100% (fail_under in pyproject.toml). The table lists every file with
+        # uncovered lines and the line numbers; the same table goes in the job summary.
+        run: |
+          echo "### Backend test coverage" >> "$GITHUB_STEP_SUMMARY"
+          uv run pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
       - name: OpenAPI schema is valid and committed
         run: |
           uv run python manage.py spectacular --validate --fail-on-warn --file openapi.yaml
@@ -121,7 +125,73 @@ jobs:
           git diff --exit-code src/lib/api-types.ts || (echo "::error::Run npm run api:types" && exit 1)
       - name: Lint, formatting and types (same as `make lint` locally)
         run: make lint
+      - name: Unit tests with coverage
+        # Fails below 100% of src/lib and src/components (thresholds in vitest.config.mts).
+        # The table lists only files with gaps, with their uncovered line numbers.
+        run: |
+          set -o pipefail
+          npm run --silent test:coverage 2>&1 | tee coverage.txt
+      - name: Coverage in the job summary
+        if: always() && hashFiles('frontend/coverage.txt') != ''
+        run: |
+          {
+            echo "### Frontend unit-test coverage"
+            echo '```'
+            grep -E '\||ERROR: Coverage' coverage.txt || echo "No coverage table (the tests failed before it was written)."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
+
+  e2e:
+    # The Playwright suite against the production-like stack (compose.deployed.yml):
+    # Keycloak, the API, the web app and Caddy, with the seed_dev demo data.
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Point the stack's host names at this machine
+        # Browsers resolve *.localhost themselves; Playwright's API requests and curl use the
+        # system resolver, so list every host the tests use.
+        run: |
+          echo "127.0.0.1 app.localhost api.localhost auth.localhost ironworks.app.localhost kilimani.app.localhost" \
+            | sudo tee -a /etc/hosts
+      - name: Start the stack
+        run: docker compose -f compose.deployed.yml up -d --build --wait --wait-timeout 600
+      - name: Migrate and seed the demo data
+        run: |
+          docker compose -f compose.deployed.yml run --rm api python manage.py migrate --noinput
+          docker compose -f compose.deployed.yml run --rm api python manage.py seed_dev
+      - name: Wait for the web app and Keycloak
+        run: |
+          for url in http://app.localhost http://auth.localhost/realms/gym-dev; do
+            timeout 120 bash -c "until curl -fsS -o /dev/null $url; do sleep 2; done"
+          done
+      - name: End-to-end tests
+        run: npx playwright test
+        working-directory: frontend
+      - name: Upload the Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 14
+      - name: Stack logs
+        if: failure()
+        run: docker compose -f compose.deployed.yml logs --no-color --tail 300
 
   docs:
     runs-on: ubuntu-latest

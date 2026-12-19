@@ -7,7 +7,7 @@
 # Run `make help` for the list.
 
 PROJECTS := backend frontend
-TARGETS  := install format lint typecheck test check
+TARGETS  := install format lint typecheck test coverage check
 
 .DEFAULT_GOAL := help
 .PHONY: help $(TARGETS)
@@ -23,7 +23,8 @@ format: ## Format code and apply safe lint fixes
 lint: ## Check lint rules, formatting and types; changes nothing
 typecheck: ## Type-check only
 test: ## Run tests
-check: ## Lint, type-check and test: what CI runs
+coverage: ## Run tests and fail below 100% coverage, listing uncovered lines
+check: ## Lint, type-check and test with coverage: what CI runs
 
 # Each shared target runs in every project and stops at the first failure.
 $(TARGETS):

@@ -315,3 +315,80 @@ def test_a_failed_sms_is_recorded_and_the_person_is_still_added(onboard, monkeyp
     [sms] = messages_to("+254712345678")
     assert sms.state == "failed"
     assert "provider down" in sms.error
+
+
+# --- Edge cases ------------------------------------------------------------------------
+
+
+def test_an_account_made_without_a_login_gets_one(onboard):
+    user = UserFactory(phone_number="+254712345678", idp_subject=None)
+
+    assert onboard().json()["state"] == "invited"
+
+    user.refresh_from_db()
+    assert user.idp_subject in FakeIdentityProvider.users
+
+
+def test_existing_account_matched_by_phone_gets_the_typed_email(onboard, gym_b):
+    user = GymMembershipFactory(gym=gym_b, user=UserFactory(phone_number="+254712345678", email="")).user
+
+    assert onboard(email="Wanjiru@Example.com").status_code == 201
+
+    user.refresh_from_db()
+    assert user.email == "wanjiru@example.com"
+
+
+def test_a_username_taken_by_someone_else_is_a_conflict(onboard):
+    UserFactory(username="wanjiru@example.com", email="other@example.com", phone_number="")
+
+    res = onboard(phone_number="", email="wanjiru@example.com", channel="email")
+
+    assert res.status_code == 409
+    assert res.json()["type"].endswith("/contact-conflict")
+    assert "already taken" in res.json()["detail"]
+
+
+def test_existing_account_is_told_by_email_when_asked(onboard, gym_b, mailoutbox):
+    GymMembershipFactory(gym=gym_b, user=UserFactory(phone_number="+254712345678", email="w@example.com"))
+
+    assert onboard(channel="email", email="w@example.com").json()["state"] == "active"
+
+    [email] = mailoutbox
+    assert email.subject == "You've been added to Ironworks"
+    assert "Sign in with your existing account" in email.body
+
+
+def test_no_message_without_somewhere_to_send_it(gym_a, gym_b, admin_a):
+    from apps.tenancy.onboarding import NewPerson, NoContact, onboard_person
+
+    GymMembershipFactory(gym=gym_b, user=UserFactory(phone_number="+254712345678", email=""))
+    person = NewPerson(
+        first_name="Wanjiru", last_name="Njoroge", role=Role.CLIENT, channel="email", phone_number="+254712345678"
+    )
+
+    with pytest.raises(NoContact, match="no email"):
+        onboard_person(gym_a, admin_a, person)
+
+
+def test_accepting_an_unknown_link_is_404(client, db):
+    res = client.post("/api/v1/public/invitations/not-a-real-token/accept/", {"password": "a-good-password"})
+
+    assert res.status_code == 404
+    assert res.json()["type"].endswith("/invitation-not-found")
+
+
+def test_keycloak_down_when_setting_a_password_keeps_the_link(onboard, client, monkeypatch):
+    from apps.accounts.identity import IdentityProviderError
+
+    onboard()
+    token = link_token(messages_to("+254712345678")[0])
+
+    def down(self, subject, password):
+        raise IdentityProviderError("refused")
+
+    monkeypatch.setattr(FakeIdentityProvider, "set_password", down)
+    res = client.post(f"/api/v1/public/invitations/{token}/accept/", {"password": "a-good-password"})
+
+    assert res.status_code == 503
+    assert res.json()["type"].endswith("/identity-provider-unavailable")
+    assert client.get(f"/api/v1/public/invitations/{token}/").json()["state"] == "valid"

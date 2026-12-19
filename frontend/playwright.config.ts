@@ -17,7 +17,9 @@ export default defineConfig({
   // A freshly started stack (cold Next server, Keycloak compiling its theme) can take
   // longer than the 5 s default for the first pages.
   expect: { timeout: 10_000 },
-  reporter: process.env.CI ? "github" : "list",
+  // In CI: annotations on the pull request, a readable log, and an HTML report that the
+  // workflow uploads when something fails.
+  reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://app.localhost",
     trace: "retain-on-failure",

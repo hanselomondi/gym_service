@@ -51,6 +51,7 @@ describe("fieldErrorsFrom", () => {
       phone_number: "Not a phone number.",
     });
     expect(fieldErrorsFrom(undefined)).toEqual({});
+    expect(fieldErrorsFrom({ email: [] })).toEqual({});
   });
 });
 

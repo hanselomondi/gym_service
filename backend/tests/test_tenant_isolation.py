@@ -91,3 +91,28 @@ def test_gym_slug_cannot_be_a_platform_subdomain(db, slug):
 def test_gym_site_is_a_subdomain_of_the_web_app(settings, gym_a):
     settings.APP_BASE_URL = "http://app.localhost:3000"
     assert gym_a.site_url("/enter") == f"http://{gym_a.slug}.app.localhost:3000/enter"
+
+
+def test_gym_resolved_from_its_own_domain(settings, gym_a, admin_a, client_for):
+    gym_a.custom_domain = "ironworks.co.ke"
+    gym_a.save()
+    settings.ALLOWED_HOSTS = ["ironworks.co.ke"]
+
+    res = client_for(admin_a).get("/api/v1/memberships/", HTTP_HOST="ironworks.co.ke")
+
+    assert res.status_code == 200
+
+
+@pytest.mark.parametrize("host", ["api.gymplatform.test", "a.b.gymplatform.test", "gymplatform.test"])
+def test_platform_hosts_name_no_gym(settings, admin_a, client_for, host):
+    settings.PLATFORM_BASE_DOMAIN = "gymplatform.test"
+    settings.ALLOWED_HOSTS = [".gymplatform.test", "gymplatform.test"]
+
+    res = client_for(admin_a).get("/api/v1/memberships/", HTTP_HOST=host)
+
+    assert res.status_code == 400
+    assert res.json()["type"].endswith("/gym-required")
+
+
+def test_ordinary_slugs_are_allowed(db):
+    GymFactory.build(slug="ironworks-westlands").full_clean()

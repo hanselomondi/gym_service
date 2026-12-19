@@ -210,10 +210,28 @@ Run from the repo root to act on both projects, or from `backend/` or `frontend/
 ```bash
 make format      # apply formatting and safe auto-fixes
 make lint        # check lint rules, formatting and types; changes nothing (CI runs this)
-make test        # backend tests (needs Postgres: docker compose up -d db)
-make check       # lint + test
+make test        # backend tests (needs Postgres: docker compose up -d db) and frontend unit tests
+make coverage    # the same tests, failing below 100% coverage (CI runs this)
+make check       # lint + coverage
 make help        # list every command
 ```
+
+### Tests and coverage in CI
+
+CI fails unless coverage is 100%, statements and branches. When it isn't, the job log and
+the job summary list each file with gaps and its uncovered line numbers.
+
+- **Backend:** pytest over `apps/` and `config/` (settings in `[tool.coverage.*]` in
+  `backend/pyproject.toml`; migrations are left out).
+- **Frontend:** Vitest over `src/lib/` and `src/components/` (settings in
+  `frontend/vitest.config.mts`). Pages and server actions are covered by the end-to-end
+  tests instead, which Vitest's numbers don't include.
+- **End to end:** the `e2e` job starts `compose.deployed.yml`, seeds it and runs the
+  Playwright suite. When a test fails, the HTML report and traces are attached to the run
+  as `playwright-report`; open them with `npx playwright show-report <folder>`.
+
+`# pragma: no cover` (Python) and `/* v8 ignore */` (TypeScript) are only for code that
+can't run under tests, such as settings for another environment, and each says why.
 
 From the root, `make backend-<target>` or `make frontend-<target>` runs one project's
 command, e.g. `make frontend-format`.

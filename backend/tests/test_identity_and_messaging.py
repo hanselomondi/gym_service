@@ -5,9 +5,16 @@ import json
 import httpx
 import pytest
 
-from apps.accounts.identity import IdentityProviderError, KeycloakAdminClient, NewLogin, PasswordRejected
+from apps.accounts.identity import (
+    FakeIdentityProvider,
+    IdentityProviderError,
+    KeycloakAdminClient,
+    NewLogin,
+    PasswordRejected,
+    get_identity_provider,
+)
 from apps.accounts.phone import InvalidPhoneNumber, normalise_phone, phone_username
-from apps.messaging.backends import AfricasTalkingSmsBackend, SmsError
+from apps.messaging.backends import AfricasTalkingSmsBackend, LogSmsBackend, SmsError, get_sms_backend
 
 # --- Phone numbers ---------------------------------------------------------------------
 
@@ -122,6 +129,86 @@ def test_unreachable_keycloak_is_an_identity_error(settings):
         KeycloakAdminClient(transport=httpx.MockTransport(down)).create_user(NewLogin("u", "A", "B"))
 
 
+def test_create_user_conflict_without_a_match_is_an_error(keycloak):
+    client, _, responses = keycloak
+    responses[("POST", "/admin/realms/gym-dev/users")] = httpx.Response(409, json={"errorMessage": "exists"})
+    responses[("GET", "/admin/realms/gym-dev/users")] = httpx.Response(500, text="boom")
+
+    with pytest.raises(IdentityProviderError, match="exists"):
+        client().create_user(NewLogin("u", "A", "B"))
+
+
+def test_other_password_failures_are_identity_errors(keycloak):
+    client, _, responses = keycloak
+    responses[("PUT", "/admin/realms/gym-dev/users/abc/reset-password")] = httpx.Response(500, text="not json")
+
+    with pytest.raises(IdentityProviderError, match="HTTP 500") as caught:
+        client().set_password("abc", "long-enough-1")
+    assert not isinstance(caught.value, PasswordRejected)
+
+
+def test_a_rejected_service_token_is_refreshed_once(keycloak):
+    client, calls, _ = keycloak
+    answers = iter([httpx.Response(401), httpx.Response(204)])
+    path = "/admin/realms/gym-dev/users/abc/reset-password"
+
+    original = client()
+
+    def handler(request):
+        calls.append(request)
+        if request.url.path.endswith("/token"):
+            return httpx.Response(200, json={"access_token": "svc-token"})
+        assert request.url.path == path
+        return next(answers)
+
+    original._http = httpx.Client(base_url=original.base_url, transport=httpx.MockTransport(handler))
+    original.set_password("abc", "long-enough-1")
+
+    assert sum(c.url.path.endswith("/token") for c in calls) == 2
+
+
+def test_a_refused_service_account_is_an_identity_error(settings):
+    settings.KEYCLOAK_URL = "http://kc.test"
+    KeycloakAdminClient._tokens.clear()
+
+    def handler(request):
+        return httpx.Response(401, json={"error": "unauthorized_client"})
+
+    with pytest.raises(IdentityProviderError, match="unauthorized_client"):
+        KeycloakAdminClient(transport=httpx.MockTransport(handler)).set_password("abc", "long-enough-1")
+    KeycloakAdminClient._tokens.clear()
+
+
+def test_keycloak_messages_fall_back_to_the_whole_body():
+    assert KeycloakAdminClient._message(httpx.Response(400, json={"field": "x"})) == "{'field': 'x'}"
+
+
+def test_fake_identity_provider_reuses_usernames_and_checks_passwords():
+    FakeIdentityProvider.reset()
+    fake = FakeIdentityProvider()
+    fake.create_user(NewLogin("someone-else", "S", "E"))
+    first = fake.create_user(NewLogin("wanjiku-kamau", "W", "K"))
+    assert fake.create_user(NewLogin("wanjiku-kamau", "W", "K")) == first
+    with pytest.raises(PasswordRejected, match="username"):
+        fake.set_password(first, "wanjiku-kamau")
+    fake.set_password(first, "long-enough-1")
+    assert FakeIdentityProvider.users[first]["password"] == "long-enough-1"
+    FakeIdentityProvider.reset()
+
+
+def test_create_user_other_failures_are_errors(keycloak):
+    client, _, responses = keycloak
+    responses[("POST", "/admin/realms/gym-dev/users")] = httpx.Response(403, json={"error": "forbidden"})
+
+    with pytest.raises(IdentityProviderError, match="forbidden"):
+        client().create_user(NewLogin("u", "A", "B"))
+
+
+def test_identity_provider_comes_from_settings(settings):
+    settings.IDENTITY_PROVIDER = "apps.accounts.identity.FakeIdentityProvider"
+    assert isinstance(get_identity_provider(), FakeIdentityProvider)
+
+
 # --- Africa's Talking ------------------------------------------------------------------
 
 
@@ -154,3 +241,52 @@ def test_africastalking_live_host_and_rejection(settings):
 
     with pytest.raises(SmsError, match="InsufficientBalance"):
         _at(settings, handler, username="gymplatform").send("+254712345678", "Hello")
+
+
+def test_africastalking_sends_the_sender_id(settings):
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(201, json={"SMSMessageData": {"Recipients": [{"status": "Success"}]}})
+
+    backend = _at(settings, handler)
+    settings.AFRICASTALKING_SENDER_ID = "IRONWORKS"
+    assert backend.send("+254712345678", "Hello") == ""
+    assert b"from=IRONWORKS" in seen[0].content
+
+
+@pytest.mark.parametrize(
+    ("handler", "message"),
+    [
+        (lambda request: (_ for _ in ()).throw(httpx.ConnectError("refused")), "unreachable"),
+        (lambda request: httpx.Response(401, text="bad key"), "HTTP 401"),
+        (lambda request: httpx.Response(201, json={"SMSMessageData": {"Recipients": []}}), "no recipients"),
+    ],
+    ids=["unreachable", "http-error", "no-recipients"],
+)
+def test_africastalking_failures(settings, handler, message):
+    with pytest.raises(SmsError, match=message):
+        _at(settings, handler).send("+254712345678", "Hello")
+
+
+def test_sms_backend_comes_from_settings(settings):
+    settings.SMS_BACKEND = "log"
+    assert isinstance(get_sms_backend(), LogSmsBackend)
+    settings.SMS_BACKEND = "pigeon"
+    with pytest.raises(SmsError, match="Unknown SMS_BACKEND 'pigeon'"):
+        get_sms_backend()
+
+
+def test_a_message_is_delivered_only_once(gym_a):
+    from apps.messaging.models import Channel, OutboundMessage
+    from apps.messaging.services import deliver
+
+    message = OutboundMessage.all_tenants.create(gym=gym_a, channel=Channel.SMS, recipient="+254712345678", body="Hi")
+    deliver(message.pk)
+    sent = OutboundMessage.all_tenants.get(pk=message.pk)
+    assert sent.state == "sent"
+
+    deliver(message.pk)
+
+    assert OutboundMessage.all_tenants.get(pk=message.pk).provider_message_id == sent.provider_message_id

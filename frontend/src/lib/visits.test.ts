@@ -20,6 +20,7 @@ describe("visit dates", () => {
 
   it("says what the visitor asked for", () => {
     expect(askedFor("2026-12-22", "evening")).toBe("Tue 22 Dec · evening");
+    expect(askedFor("2026-12-22", "Lunchtime")).toBe("Tue 22 Dec · lunchtime");
   });
 
   it("turns a gym-time day and time into an instant and back", () => {
@@ -31,7 +32,9 @@ describe("visit dates", () => {
 
   it.each([
     ["2026-12-20T08:59:40Z", "just now"],
+    ["2026-12-20T08:59:00Z", "1 minute ago"],
     ["2026-12-20T08:55:00Z", "5 minutes ago"],
+    ["2026-12-20T08:00:00Z", "1 hour ago"],
     ["2026-12-20T07:00:00Z", "2 hours ago"],
     ["2026-12-19T05:40:00Z", "yesterday, 08:40"],
     ["2026-12-17T10:00:00Z", "Thu 17 Dec"],
@@ -63,5 +66,13 @@ describe("visitStatusLine", () => {
       "Did not come on Tue 22 Dec, 18:30",
     );
     expect(visitStatusLine({ ...base, state: "expired" }, now)).toBe("No answer before Tue 22 Dec");
+    expect(visitStatusLine({ ...booked, state: "visited" }, now)).toBe(
+      "Visited · booked for Tue 22 Dec, 18:30",
+    );
+  });
+
+  it("says when a request was declined, and nothing for unknown states", () => {
+    expect(visitStatusLine({ ...base, state: "declined" }, now)).toBe("Declined 2 hours ago");
+    expect(visitStatusLine({ ...base, state: "archived" }, now)).toBe("");
   });
 });

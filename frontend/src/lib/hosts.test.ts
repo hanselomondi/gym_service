@@ -85,6 +85,7 @@ describe("safeUrl", () => {
     "http://api.app.localhost/",
     "http://app.localhost.evil.example/",
     "javascript:alert(1)",
+    "http://[bad", // not a URL at all
     "",
     null,
     undefined,

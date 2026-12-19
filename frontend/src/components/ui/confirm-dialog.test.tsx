@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ConfirmProvider, useConfirm } from "./confirm-dialog";
 
@@ -69,5 +69,11 @@ describe("confirm dialog", () => {
     const user = setup(true);
     await user.click(screen.getByRole("button", { name: "Ask" }));
     expect(screen.getByRole("button", { name: "Deactivate" })).toHaveClass("bg-red");
+  });
+
+  it("must be used inside the provider", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Harness />)).toThrow("useConfirm must be used inside <ConfirmProvider>");
+    vi.mocked(console.error).mockRestore();
   });
 });
