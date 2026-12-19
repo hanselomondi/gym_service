@@ -67,7 +67,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   cookies: { sessionToken: { options: { domain: sessionCookieDomain() } } },
   // Signed-out visitors of a protected page go straight to Keycloak (app/login/route.ts),
   // not to Auth.js's built-in provider-picker page.
-  pages: { signIn: "/login" },
+  // A sign-in that fails (often Back after signing in) goes to app/login/error, which sends
+  // signed-in people on to their area instead of showing an error.
+  pages: { signIn: "/login", error: "/login/error" },
   callbacks: {
     async jwt({ token, account }) {
       const stored = token as typeof token & StoredToken;

@@ -8,6 +8,7 @@ import { Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
 import { publicApi, type PublicGym, type PublicPlan } from "@/lib/api";
 import { type DurationUnit, formatKes, perDuration } from "@/lib/subscriptions";
 
+import { AreaLink } from "./area-link";
 import { VisitForm } from "./visit-form";
 
 export const metadata: Metadata = { title: "Welcome" };
@@ -45,6 +46,36 @@ async function GymSite({ params }: { params: PageProps<"/g/[slug]">["params"] })
   );
 }
 
+function headerButton(href: string, label: string) {
+  return (
+    <ButtonAnchor href={href} variant="light">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </svg>
+      {label}
+    </ButtonAnchor>
+  );
+}
+
+function footerLink(href: string, label: string, signedIn: boolean) {
+  // A plain link: see ButtonAnchor for why links into sign-in don't use <Link>.
+  return (
+    <a href={href} className="text-lime hover:text-lime-hover">
+      {signedIn ? `Go to ${label}` : "Member and staff login"}
+    </a>
+  );
+}
+
 function Hero({ gym }: { gym: PublicGym }) {
   return (
     <PhotoPlaceholder
@@ -72,22 +103,10 @@ function Hero({ gym }: { gym: PublicGym }) {
           >
             Book a visit
           </a>
-          <ButtonAnchor href="/enter" variant="light">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21a8 8 0 0 1 16 0" />
-            </svg>
-            Member login
-          </ButtonAnchor>
+          {/* Signed in? Straight to your own area instead of "Member login". */}
+          <Suspense fallback={headerButton("/enter", "Member login")}>
+            <AreaLink slug={gym.slug} render={headerButton} />
+          </Suspense>
         </div>
       </header>
       <div className="relative z-20 mx-auto flex w-full max-w-[1320px] flex-col items-center gap-5 px-8 pb-14 text-center max-sm:px-4">
@@ -335,10 +354,9 @@ function Visit({ gym }: { gym: PublicGym }) {
         </div>
         <div className="flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[13px] text-faint">
           <span>© {gym.name}</span>
-          {/* A plain link: see ButtonAnchor for why links into sign-in don't use <Link>. */}
-          <a href="/enter" className="text-lime hover:text-lime-hover">
-            Member and staff login
-          </a>
+          <Suspense fallback={footerLink("/enter", "", false)}>
+            <AreaLink slug={gym.slug} render={footerLink} />
+          </Suspense>
         </div>
       </div>
     </footer>
