@@ -74,6 +74,8 @@ test.describe("onboarding", () => {
   });
 
   test("a new member sets a password from the SMS link and signs in", async ({ page, browser }) => {
+    // Two browsers, two Keycloak sign-ins and the outbox: ~15 s alone, longer with every worker busy.
+    test.slow();
     const phone = newPhone();
     const name = `Wanjiru E2e${phone.local.slice(-4)}`;
 

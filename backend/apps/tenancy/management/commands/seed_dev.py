@@ -4,9 +4,13 @@ Usernames match the users in infra/keycloak/realm-gym-dev.json, so logging in
 through Keycloak links to these rows on first login.
 """
 
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.accounts.identity import IdentityProviderError, NewLogin, get_identity_provider
 from apps.accounts.models import User
@@ -16,6 +20,8 @@ from apps.payments.models import MpesaAccount, PaymentMethod
 from apps.subscriptions import services as subscriptions
 from apps.subscriptions.models import Plan, PlanCategory, PlanEligibility, Subscription
 from apps.tenancy.models import Gym, GymMembership, Role
+from apps.visits import services as visits
+from apps.visits.models import VisitRequest, VisitState
 
 PLANS = [
     # name, category, months or (count, unit), price, seats, description
@@ -87,7 +93,42 @@ class Command(BaseCommand):
             self.stdout.write(f"{username:16} {slug:10} {role}")
         self._seed_logins()
         self._seed_plans(gyms["ironworks"])
+        self._seed_visits(gyms["ironworks"])
         self.stdout.write(self.style.SUCCESS("Seeded demo gyms: ironworks, kilimani"))
+
+    def _seed_visits(self, gym: Gym) -> None:
+        """A few visit requests in different states. Nobody is texted."""
+        with tenant_context.use_gym(gym):
+            if VisitRequest.objects.exists():
+                return
+            today = visits.gym_today(gym)
+            evening = datetime.combine(today + timedelta(days=1), time(18, 0), tzinfo=ZoneInfo(gym.timezone))
+            VisitRequest.objects.create(
+                gym=gym, name="Kevin Odhiambo", phone_number="+254711222333", preferred_day=today, part_of_day="evening"
+            )
+            waiting = VisitRequest.objects.create(
+                gym=gym, name="Mercy Njeri", phone_number="+254722333444", preferred_day=today, part_of_day="morning"
+            )
+            VisitRequest.objects.filter(pk=waiting.pk).update(created_at=timezone.now() - timedelta(hours=30))
+            VisitRequest.objects.create(
+                gym=gym,
+                name="Daniel Kiprop",
+                phone_number="+254733444555",
+                preferred_day=today + timedelta(days=1),
+                part_of_day="evening",
+                state=VisitState.CONFIRMED,
+                visit_at=evening,
+            )
+            VisitRequest.objects.create(
+                gym=gym,
+                name="Aisha Mohamed",
+                phone_number="+254744555666",
+                preferred_day=today - timedelta(days=1),
+                part_of_day="afternoon",
+                state=VisitState.VISITED,
+                visit_at=evening - timedelta(days=2),
+            )
+        self.stdout.write("visits           ironworks  2 new, 1 booked, 1 visited")
 
     def _seed_logins(self) -> None:
         provider = get_identity_provider()

@@ -4,9 +4,11 @@ import { Suspense } from "react";
 
 import { Wordmark } from "@/components/app/brand";
 import { ButtonAnchor, ButtonLink, buttonClasses } from "@/components/ui/button";
-import { Card, Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
+import { Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
 import { publicApi, type PublicGym, type PublicPlan } from "@/lib/api";
 import { type DurationUnit, formatKes, perDuration } from "@/lib/subscriptions";
+
+import { VisitForm } from "./visit-form";
 
 export const metadata: Metadata = { title: "Welcome" };
 
@@ -210,7 +212,7 @@ function Plans({ gym, plans }: { gym: PublicGym; plans: PublicPlan[] }) {
         <p className="m-0 text-center text-[15px] text-muted">
           Plans are set up in person at the front desk.{" "}
           <a href="#visit" className="text-lime hover:text-lime-hover">
-            Book a visit
+            Book a free visit
           </a>{" "}
           and we&apos;ll get you started.
         </p>
@@ -281,16 +283,7 @@ function Visit({ gym }: { gym: PublicGym }) {
               <br />
               on the floor.
             </Heading>
-          </div>
-          <Card className="flex flex-[1_1_380px] flex-col gap-5 p-7">
-            <Heading size="card" as="h3">
-              Come and see us
-            </Heading>
-            <p className="m-0 text-[15px] leading-relaxed text-muted">
-              Memberships are set up in person at the front desk. Drop in during opening hours, or
-              call ahead and we&apos;ll show you around.
-            </p>
-            <dl className="m-0 grid grid-cols-[90px_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px]">
+            <dl className="m-0 grid max-w-[480px] grid-cols-[90px_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px]">
               {gym.address && (
                 <>
                   <dt className="text-muted">Address</dt>
@@ -316,7 +309,7 @@ function Visit({ gym }: { gym: PublicGym }) {
             </dl>
             <div className="flex flex-wrap gap-3">
               {gym.phone && (
-                <a href={`tel:${gym.phone}`} className={buttonClasses("primary")}>
+                <a href={`tel:${gym.phone}`} className={buttonClasses("ghost")}>
                   Call {gym.name.split(" ")[0]}
                 </a>
               )}
@@ -331,7 +324,14 @@ function Visit({ gym }: { gym: PublicGym }) {
                 </a>
               )}
             </div>
-          </Card>
+          </div>
+          <VisitForm
+            slug={gym.slug}
+            gymName={gym.name}
+            address={gym.address}
+            directions={directions}
+            days={gym.visit_days}
+          />
         </div>
         <div className="flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[13px] text-faint">
           <span>© {gym.name}</span>

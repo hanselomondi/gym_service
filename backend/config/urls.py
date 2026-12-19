@@ -12,6 +12,7 @@ from apps.payments.api import (
 )
 from apps.subscriptions.api import MySubscriptionView, PublicPlansView
 from apps.tenancy.public_api import AcceptInvitationView, PublicGymView, PublicInvitationView
+from apps.visits.api import PublicVisitRequestView
 
 from .api_router import router
 
@@ -19,6 +20,11 @@ api_v1: list[URLPattern | URLResolver] = [
     path("", include("apps.accounts.urls")),
     path("public/gyms/<slug:slug>/", PublicGymView.as_view(), name="public-gym"),
     path("public/gyms/<slug:slug>/plans/", PublicPlansView.as_view(), name="public-gym-plans"),
+    path(
+        "public/gyms/<slug:slug>/visit-requests/",
+        PublicVisitRequestView.as_view(),
+        name="public-gym-visit-requests",
+    ),
     path("my/subscription/", MySubscriptionView.as_view(), name="my-subscription"),
     path("my/payments/", MyPaymentsView.as_view(), name="my-payments"),
     path("my/payments/quote/", MyPaymentQuoteView.as_view(), name="my-payment-quote"),

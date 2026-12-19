@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "apps.messaging",
     "apps.subscriptions",
     "apps.payments",
+    "apps.visits",
 ]
 
 MIDDLEWARE = [
@@ -164,6 +165,11 @@ FIELD_ENCRYPTION_KEYS = env.list(
     ),
 )
 
+# --- Visit requests --------------------------------------------------------------
+# Most new requests one gym takes from its public site in a day (gym time). Requests cost
+# nothing until an admin answers, but this caps the pile a script could leave.
+VISIT_REQUESTS_PER_GYM_PER_DAY = env.int("VISIT_REQUESTS_PER_GYM_PER_DAY", default=100)
+
 # --- Payments ------------------------------------------------------------------
 # "fake" pretends to be M-Pesa (local and e2e: prompts succeed after a few seconds; numbers
 # ending in 000 decline). "daraja" calls Safaricom, sandbox or production per gym.
@@ -195,8 +201,11 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.api.errors.problem_details_handler",
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
-    # Only the public invitation endpoints are throttled (per client IP).
-    "DEFAULT_THROTTLE_RATES": {"invitations": env.str("INVITATION_THROTTLE_RATE", default="30/hour")},
+    # Only the public endpoints are throttled, per visitor IP (apps/core/api/throttling.py).
+    "DEFAULT_THROTTLE_RATES": {
+        "invitations": env.str("INVITATION_THROTTLE_RATE", default="30/hour"),
+        "visit-requests": env.str("VISIT_REQUEST_THROTTLE_RATE", default="10/hour"),
+    },
 }
 
 SPECTACULAR_SETTINGS = {
@@ -234,6 +243,8 @@ SPECTACULAR_SETTINGS = {
         "DependantStateEnum": "apps.subscriptions.models.DependantState",
         "PaymentMethodEnum": "apps.payments.models.PaymentMethod",
         "PaymentStateEnum": "apps.payments.models.PaymentState",
+        "VisitStateEnum": "apps.visits.models.VisitState",
+        "PartOfDayEnum": "apps.visits.models.PartOfDay",
     },
 }
 

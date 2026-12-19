@@ -43,6 +43,10 @@ class TransitionMixin:
     """Generic state-transition endpoint for models with an FSM field."""
 
     fsm_field_name: ClassVar[str | None] = None
+    # Body of the transition request. Subclass TransitionRequestSerializer when a transition
+    # needs more than a reason (for example the time a visit is confirmed for); the extra
+    # fields reach `perform_transition` as `data`.
+    transition_request_serializer: ClassVar[type[TransitionRequestSerializer]] = TransitionRequestSerializer
 
     @extend_schema(
         summary="Run a state transition",
@@ -62,7 +66,7 @@ class TransitionMixin:
         if self.fsm_field_name is None or transition not in transition_names(model, field_name):
             raise Http404
 
-        body = TransitionRequestSerializer(data=request.data)
+        body = self.transition_request_serializer(data=request.data)
         body.is_valid(raise_exception=True)
 
         obj = view.get_object()
@@ -78,13 +82,13 @@ class TransitionMixin:
                 )
             if not allowed[transition].has_perm(obj, request.user):
                 raise exceptions.PermissionDenied("Your role does not allow this transition.")
-            obj = self.perform_transition(
-                obj, transition, by=request.user, reason=body.validated_data.get("reason", "")
-            )
+            data = dict(body.validated_data)
+            reason = data.pop("reason", "")
+            obj = self.perform_transition(obj, transition, by=request.user, reason=reason, data=data)
 
         return Response(view.get_serializer(obj).data)
 
-    def perform_transition(self, obj: Any, transition: str, *, by: Any, reason: str) -> Any:
+    def perform_transition(self, obj: Any, transition: str, *, by: Any, reason: str, data: dict[str, Any]) -> Any:
         """Run the checked transition on the locked object and save it.
 
         Override when a transition has to go through a service, because it changes other

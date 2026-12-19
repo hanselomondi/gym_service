@@ -634,6 +634,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/gyms/{slug}/visit-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to visit a gym
+         * @description From the gym's public site. The gym's admins confirm a time by SMS. Asking again with the same number before they answer updates the request. Rate-limited per visitor. Errors: 400 `visit-day-unavailable`, 409 `visit-already-booked`, 429 `too-many-visit-requests` (the gym's daily limit) and 429 throttled.
+         */
+        post: operations["public_gyms_visit_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/invitations/{token}/": {
         parameters: {
             query?: never;
@@ -756,6 +776,81 @@ export interface paths {
          * @description Runs the named transition. Valid names for an object are listed in its `available_transitions`. Returns 409 `invalid-transition` if the object's current state does not allow it, and 403 if your role does not.
          */
         post: operations["subscriptions_transitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visit-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requests to visit from the gym's public site. Admins answer them. */
+        get: operations["visit_requests_list"];
+        put?: never;
+        /** @description Requests to visit from the gym's public site. Admins answer them. */
+        post: operations["visit_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visit-requests/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requests to visit from the gym's public site. Admins answer them. */
+        get: operations["visit_requests_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visit-requests/{id}/transitions/{transition}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a state transition
+         * @description Runs the named transition; valid names are in `available_transitions`. `confirm` needs `visit_at` and texts the visitor the time (confirming again moves the visit and texts again). `decline` texts the visitor too. `no_show` is only offered once the time has passed. Errors: 400 `visit-time-required`, `visit-time-in-past`; 409 `invalid-transition`.
+         */
+        post: operations["visit_requests_transitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visit-requests/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Counts for the Visit requests page
+         * @description Requests to visit from the gym's public site. Admins answer them.
+         */
+        get: operations["visit_requests_summary_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1163,6 +1258,26 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Subscription"][];
         };
+        PaginatedVisitRequestList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["VisitRequest"][];
+        };
+        /**
+         * @description * `morning` - Morning
+         *     * `afternoon` - Afternoon
+         *     * `evening` - Evening
+         * @enum {string}
+         */
+        PartOfDayEnum: "morning" | "afternoon" | "evening";
         /**
          * @description Rejects references to objects that belong to a different gym.
          *
@@ -1386,6 +1501,8 @@ export interface components {
             readonly opening_hours: string[];
             readonly timezone: string;
             readonly student_age_limit: number;
+            /** @description Days a visitor can ask to visit (today and the next 13, gym time). */
+            readonly visit_days: string[];
         };
         PublicInvitation: {
             /**
@@ -1424,6 +1541,30 @@ export interface components {
             /** @description People covered, the holder included. */
             readonly max_seats: number;
             readonly eligibility: components["schemas"]["PlanEligibilityEnum"] | components["schemas"]["BlankEnum"];
+        };
+        PublicVisitRequest: {
+            name: string;
+            /** @description Kenyan numbers may be local: 0712 345 678. */
+            phone_number: string;
+            /**
+             * Format: date
+             * @description One of the gym's `visit_days` (today and the next 13 days, gym time).
+             */
+            preferred_day: string;
+            part_of_day: components["schemas"]["PartOfDayEnum"];
+        };
+        PublicVisitRequestRequest: {
+            name: string;
+            /** @description Kenyan numbers may be local: 0712 345 678. */
+            phone_number: string;
+            /**
+             * Format: date
+             * @description One of the gym's `visit_days` (today and the next 13 days, gym time).
+             */
+            preferred_day: string;
+            part_of_day: components["schemas"]["PartOfDayEnum"];
+            /** @description Leave empty. A field people never see; forms that fill it are treated as spam. */
+            website?: string;
         };
         Quote: {
             /** @description Null when this choice can't be paid for. */
@@ -1596,6 +1737,60 @@ export interface components {
         SubscriptionStateEnum: "pending_payment" | "active" | "expired" | "suspended" | "cancelled";
         TransitionRequestRequest: {
             reason?: string;
+        };
+        VisitRequest: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** @description E.164, e.g. +254712345678 */
+            readonly phone_number: string;
+            /**
+             * Format: date
+             * @description The day the visitor asked for, in the gym's time zone.
+             */
+            readonly preferred_day: string;
+            readonly part_of_day: components["schemas"]["PartOfDayEnum"];
+            readonly state: components["schemas"]["VisitStateEnum"];
+            /**
+             * Format: date-time
+             * @description The time the gym confirmed.
+             */
+            readonly visit_at: string | null;
+            readonly available_transitions: string[];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `new` - New
+         *     * `confirmed` - Confirmed
+         *     * `visited` - Visited
+         *     * `declined` - Declined
+         *     * `no_show` - No-show
+         *     * `expired` - Expired
+         * @enum {string}
+         */
+        VisitStateEnum: "new" | "confirmed" | "visited" | "declined" | "no_show" | "expired";
+        VisitSummary: {
+            /** @description Waiting for an answer. */
+            new: number;
+            /** @description Booked, not visited yet. */
+            confirmed: number;
+            visited: number;
+            /** @description Declined, no-show or expired. */
+            closed: number;
+            /** @description New requests older than 24 hours. */
+            waiting_over_a_day: number;
+            visited_last_30_days: number;
+        };
+        VisitTransitionRequestRequest: {
+            reason?: string;
+            /**
+             * Format: date-time
+             * @description For `confirm` only, and required there: the time the visit is booked for, in the future.
+             */
+            visit_at?: string;
         };
     };
     responses: never;
@@ -4003,6 +4198,67 @@ export interface operations {
             };
         };
     };
+    public_gyms_visit_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicVisitRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicVisitRequest"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     public_invitations_retrieve: {
         parameters: {
             query?: never;
@@ -4454,6 +4710,341 @@ export interface operations {
             };
             /** @description The object's current state does not allow this transition (`invalid-transition`). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    visit_requests_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /**
+                 * @description * `new` - New
+                 *     * `confirmed` - Confirmed
+                 *     * `visited` - Visited
+                 *     * `declined` - Declined
+                 *     * `no_show` - No-show
+                 *     * `expired` - Expired
+                 */
+                state?: "confirmed" | "declined" | "expired" | "new" | "no_show" | "visited";
+                /**
+                 * @description new, booked (confirmed), visited, or closed (declined, no-show, expired). Sorted for that tab.
+                 *
+                 *     * `new` - new
+                 *     * `booked` - booked
+                 *     * `visited` - visited
+                 *     * `closed` - closed
+                 */
+                tab?: "booked" | "closed" | "new" | "visited";
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedVisitRequestList"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    visit_requests_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitRequest"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    visit_requests_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this visit request. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitRequest"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    visit_requests_transitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this visit request. */
+                id: string;
+                transition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VisitTransitionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitRequest"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The object's current state does not allow this transition (`invalid-transition`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    visit_requests_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitSummary"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
