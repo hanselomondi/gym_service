@@ -194,6 +194,28 @@ their day; until that runs on a schedule (Phase 2), run it by hand:
 uv run python manage.py expire_visit_requests   # in backend/
 ```
 
+A request becomes **Joined** when the visitor is onboarded as a member: from the request's
+**Onboard as member** (which opens the onboarding form filled in), or when anyone is
+onboarded as a member with the same phone number within 60 days of the visit (or of the
+request, if they never came). The Visits page shows how many of the last 30 days' visitors
+joined.
+
+## Dashboard
+
+The admin home (`GET /api/v1/dashboard/`) shows, in the gym's time zone:
+
+- **Sign-ups**: members counted on the day of their first paid payment. People onboarded
+  who haven't paid don't count, and voided payments don't count.
+- **Active memberships**: memberships with a paid period covering the day, by plan
+  category. A family membership counts once; the plan row also says how many people it
+  covers.
+- **Revenue**: paid payments by the month they were paid, split M-Pesa and cash.
+- **Needs attention**: visit requests waiting, M-Pesa prompts unanswered after 3 minutes,
+  and memberships ending within 7 days.
+
+`seed_dev` adds 48 demo members with a year of payments to ironworks, so the charts have
+something to show. They have no logins.
+
 ## Changing the Keycloak realm
 
 Keycloak reads `infra/keycloak/realm-gym-dev.json` only when its database has no

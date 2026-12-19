@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/v1/dashboard/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard
+         * @description The gym's headline numbers for admins, in the gym's time zone.
+         *
+         *     - **Sign-up**: a member's first paid payment. People onboarded who haven't paid yet don't count.
+         *     - **Active**: memberships with a paid period covering the day, counted once each (a family membership too); `people` counts everyone they cover.
+         *     - **Revenue**: paid payments by the day they were paid. Voided ones don't count.
+         */
+        get: operations["dashboard_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dependants/": {
         parameters: {
             query?: never;
@@ -172,7 +196,9 @@ export interface paths {
          *     - **New person**: creates their login and sends a set-password link by the chosen channel, valid for 48 hours. The membership is `invited` until they use it.
          *     - **Existing account** (matched by phone or email, e.g. a member of another gym): adds them straight away as `active` and tells them by the chosen channel.
          *
-         *     Errors: 409 `already-a-member`, 409 `contact-conflict` (the phone and the email belong to different accounts), 503 `identity-provider-unavailable` (nothing was changed).
+         *     A new member's visit request (`visit_request`, or a recent one with the same phone number) becomes `joined`.
+         *
+         *     Errors: 409 `already-a-member`, 409 `contact-conflict` (the phone and the email belong to different accounts), 409 `visit-not-joinable`, 503 `identity-provider-unavailable` (nothing was changed).
          */
         post: operations["memberships_create"];
         delete?: never;
@@ -885,8 +911,25 @@ export interface components {
              */
             card_expiry?: string | null;
         };
+        Attention: {
+            /** @description Visit requests waiting for an answer. */
+            visits_waiting: number;
+            visits_waiting_over_a_day: number;
+            /** @description M-Pesa prompts still unanswered after 3 minutes. Checking them finds out what happened. */
+            prompts_stuck: number;
+            /** @description Memberships ending within 7 days. */
+            expiring_soon: number;
+        };
         /** @enum {unknown} */
         BlankEnum: "";
+        Bucket: {
+            /**
+             * Format: date
+             * @description First day of the week (Monday), month or year.
+             */
+            start: string;
+            count: number;
+        };
         ChangePlanRequest: {
             /** Format: uuid */
             plan: string;
@@ -898,6 +941,34 @@ export interface components {
          * @enum {string}
          */
         ChannelEnum: "sms" | "email";
+        Dashboard: {
+            /**
+             * Format: date
+             * @description Today in the gym's time zone.
+             */
+            today: string;
+            /** @description Members who have ever paid (first paid payment). */
+            signups_total: number;
+            signups_this_month: number;
+            /** @description The last 12 weeks, oldest first. */
+            signups_by_week: components["schemas"]["Bucket"][];
+            /** @description The last 12 months, oldest first. */
+            signups_by_month: components["schemas"]["Bucket"][];
+            /** @description Every year since the first sign-up. */
+            signups_by_year: components["schemas"]["Bucket"][];
+            /** @description Memberships with a paid period covering today. */
+            active_total: number;
+            /** @description The same, on this day last month. */
+            active_a_month_ago: number;
+            /** @description Plan categories with any active memberships. */
+            active_by_plan: components["schemas"]["PlanSegment"][];
+            /** @description The last 12 months, oldest first. */
+            revenue_by_month: components["schemas"]["RevenueMonth"][];
+            expiring_soon: number;
+            visits_came_last_30_days: number;
+            visits_joined_last_30_days: number;
+            attention: components["schemas"]["Attention"];
+        };
         DaySummary: {
             /** Format: date */
             day: string;
@@ -1172,6 +1243,11 @@ export interface components {
             phone_number?: string;
             email?: string;
             role: components["schemas"]["RoleEnum"];
+            /**
+             * Format: uuid
+             * @description The visit request this person came from ("Onboard as member"). It becomes `joined`. Without it, a recent request with the same phone number is linked.
+             */
+            visit_request?: string | null;
             /**
              * @description How to send the set-password link (or the 'you've been added' message)
              *
@@ -1453,6 +1529,15 @@ export interface components {
             /** @description Shown on the gym's public site. */
             is_public?: boolean;
         };
+        PlanSegment: {
+            category: components["schemas"]["PlanCategoryEnum"];
+            /** @description The category's display name. */
+            name: string;
+            /** @description A family membership counts once. */
+            memberships: number;
+            /** @description Everyone those memberships cover today. */
+            people: number;
+        };
         /**
          * @description * `active` - Active
          *     * `retired` - Retired
@@ -1658,6 +1743,16 @@ export interface components {
             replacement?: string | null;
             reason?: string;
         };
+        RevenueMonth: {
+            /**
+             * Format: date
+             * @description First day of the month.
+             */
+            month: string;
+            /** @description Paid by M-Pesa (prompt or code), whole shillings. */
+            mpesa_kes: number;
+            cash_kes: number;
+        };
         /**
          * @description * `admin` - Admin
          *     * `instructor` - Instructor
@@ -1756,6 +1851,11 @@ export interface components {
              * @description The time the gym confirmed.
              */
             readonly visit_at: string | null;
+            /**
+             * Format: uuid
+             * @description The membership they joined with (state `joined`).
+             */
+            readonly membership: string | null;
             readonly available_transitions: string[];
             /** Format: date-time */
             readonly created_at: string;
@@ -1769,20 +1869,26 @@ export interface components {
          *     * `declined` - Declined
          *     * `no_show` - No-show
          *     * `expired` - Expired
+         *     * `joined` - Joined
          * @enum {string}
          */
-        VisitStateEnum: "new" | "confirmed" | "visited" | "declined" | "no_show" | "expired";
+        VisitStateEnum: "new" | "confirmed" | "visited" | "declined" | "no_show" | "expired" | "joined";
         VisitSummary: {
             /** @description Waiting for an answer. */
             new: number;
             /** @description Booked, not visited yet. */
             confirmed: number;
             visited: number;
-            /** @description Declined, no-show or expired. */
+            /** @description Joined, declined, no-show or expired. */
             closed: number;
             /** @description New requests older than 24 hours. */
             waiting_over_a_day: number;
+            /** @description Visited and not (yet) joined. */
             visited_last_30_days: number;
+            /** @description Came in for a booked visit in the last 30 days (visited, or joined since). */
+            came_last_30_days: number;
+            /** @description Of those, how many joined as members: the visit conversion. */
+            joined_after_visit_last_30_days: number;
         };
         VisitTransitionRequestRequest: {
             reason?: string;
@@ -1801,6 +1907,61 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dashboard_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     dependants_list: {
         parameters: {
             query?: {
@@ -4735,10 +4896,11 @@ export interface operations {
                  *     * `declined` - Declined
                  *     * `no_show` - No-show
                  *     * `expired` - Expired
+                 *     * `joined` - Joined
                  */
-                state?: "confirmed" | "declined" | "expired" | "new" | "no_show" | "visited";
+                state?: "confirmed" | "declined" | "expired" | "joined" | "new" | "no_show" | "visited";
                 /**
-                 * @description new, booked (confirmed), visited, or closed (declined, no-show, expired). Sorted for that tab.
+                 * @description new, booked (confirmed), visited, or closed (joined, declined, no-show, expired). Sorted for that tab.
                  *
                  *     * `new` - new
                  *     * `booked` - booked

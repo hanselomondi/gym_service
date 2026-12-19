@@ -75,4 +75,13 @@ describe("visitStatusLine", () => {
     expect(visitStatusLine({ ...base, state: "declined" }, now)).toBe("Declined 2 hours ago");
     expect(visitStatusLine({ ...base, state: "archived" }, now)).toBe("");
   });
+
+  it("says when they became a member, and when they visited if they did", () => {
+    const joined = { ...base, visit_at: "2026-12-22T15:30:00Z", state: "joined" };
+    expect(visitStatusLine(joined, now)).toBe(
+      "Became a member 2 hours ago · visited Tue 22 Dec, 18:30",
+    );
+    // Onboarded straight from the request, without a booked visit.
+    expect(visitStatusLine({ ...base, state: "joined" }, now)).toBe("Became a member 2 hours ago");
+  });
 });

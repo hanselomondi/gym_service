@@ -19,6 +19,7 @@ import {
   type Role,
   ROLE_LABEL,
   ROLE_WORD,
+  splitName,
 } from "@/lib/onboarding";
 import type { Problem } from "@/lib/problem";
 
@@ -32,31 +33,54 @@ const EMPTY: Omit<OnboardValues, "role"> = {
   channel: "sms",
 };
 
+/** A visit request "Onboard as member" started from: it pre-fills the form and becomes Joined. */
+export type FromVisit = { id: string; name: string; phone_number: string };
+
+function startValues(role: Role, fromVisit?: FromVisit): OnboardValues {
+  if (!fromVisit) return { ...EMPTY, role };
+  return { ...EMPTY, ...splitName(fromVisit.name), phone_number: fromVisit.phone_number, role };
+}
+
 /**
  * "Onboard person": a form in a dialog, then a confirmation that says who gets what
- * message, then the new person's detail panel.
+ * message, then the new person's detail panel. `initiallyOpen` opens it on arrival (from
+ * the dashboard's button, or a visit request's "Onboard as member" with `fromVisit`).
  */
 export function OnboardDialog({
   slug,
   gymName,
   defaultRole,
+  initiallyOpen = false,
+  fromVisit,
 }: {
   slug: string;
   gymName: string;
   defaultRole: Role;
+  initiallyOpen?: boolean;
+  fromVisit?: FromVisit;
 }) {
   const router = useRouter();
   const confirm = useConfirm();
-  const [open, setOpen] = useState(false);
-  const [values, setValues] = useState<OnboardValues>({ ...EMPTY, role: defaultRole });
+  const [open, setOpen] = useState(initiallyOpen || !!fromVisit);
+  const [values, setValues] = useState<OnboardValues>(() => startValues(defaultRole, fromVisit));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, startTransition] = useTransition();
 
+  // A visit request links only to a new member.
+  const linksVisit = !!fromVisit && values.role === "client";
+
   function reset() {
-    setValues({ ...EMPTY, role: defaultRole });
+    setValues(startValues(defaultRole, fromVisit));
     setErrors({});
     setProblem(null);
+  }
+
+  function close() {
+    setOpen(false);
+    reset();
+    // Drop ?onboard / ?from_visit so a refresh doesn't open the dialog again.
+    if (initiallyOpen || fromVisit) router.replace("/admin/people", { scroll: false });
   }
 
   function set<K extends keyof OnboardValues>(key: K, value: OnboardValues[K]) {
@@ -89,6 +113,11 @@ export function OnboardDialog({
             If {first} already has an account, for example at another gym, they&apos;re added
             straight away and told by {CHANNEL_LABEL[values.channel]} instead.
           </p>
+          {linksVisit && (
+            <p className="m-0 text-sm text-muted">
+              Their visit request moves to Joined, so it counts towards visitors who became members.
+            </p>
+          )}
         </div>
       ),
       confirmLabel: "Onboard and send",
@@ -103,6 +132,7 @@ export function OnboardDialog({
         email: values.email.trim(),
         role: values.role,
         channel: values.channel,
+        ...(linksVisit ? { visit_request: fromVisit.id } : {}),
       });
       if (!result.ok) {
         const fields = fieldErrorsFrom(result.problem.errors);
@@ -111,7 +141,6 @@ export function OnboardDialog({
         return;
       }
       setOpen(false);
-      reset();
       router.push(`/admin/people?person=${result.id}`, { scroll: false });
     });
   }
@@ -119,13 +148,14 @@ export function OnboardDialog({
   return (
     <FormDialog
       open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) reset();
-      }}
+      onOpenChange={(next) => (next ? setOpen(true) : close())}
       trigger={<Button>Onboard person</Button>}
-      title="Onboard a person"
-      description="They get a link to set their password. Their phone number is their username, or their email if you only give an email."
+      title={fromVisit ? `Onboard ${fromVisit.name} as a member` : "Onboard a person"}
+      description={
+        fromVisit
+          ? "Filled in from their visit request; check the details. They get a link to set their password."
+          : "They get a link to set their password. Their phone number is their username, or their email if you only give an email."
+      }
       submitLabel="Continue"
       pendingLabel="Onboarding…"
       pending={pending}

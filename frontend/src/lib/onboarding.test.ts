@@ -7,6 +7,7 @@ import {
   formatWhen,
   type OnboardValues,
   passwordProblem,
+  splitName,
 } from "./onboarding";
 
 const valid: OnboardValues = {
@@ -77,5 +78,15 @@ describe("wording", () => {
   it("says where a link went", () => {
     expect(deliveryLine("sms", "+254712345678")).toBe("SMS to +254712345678");
     expect(deliveryLine("email", "w@example.com")).toBe("Email to w@example.com");
+  });
+});
+
+describe("splitName", () => {
+  it("keeps the first word as the first name", () => {
+    expect(splitName("  Achieng   Atieno Otieno ")).toEqual({
+      first_name: "Achieng",
+      last_name: "Atieno Otieno",
+    });
+    expect(splitName("Kevin")).toEqual({ first_name: "Kevin", last_name: "" });
   });
 });

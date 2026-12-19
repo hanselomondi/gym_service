@@ -40,6 +40,12 @@
   --color-blue-deep: #14213a;
   --color-blue-edge: #2c4670;
 
+  /* Chart series, validated (dataviz validator) against the surface: in the dark-mode
+     lightness band, 3:1+ contrast, and distinct for colour-blind readers. Pair them with
+     a legend, the 2px gap and a table view. */
+  --color-chart-1: #86af1a;
+  --color-chart-2: #6f9bd8;
+
   --font-display: var(--font-archivo), "Arial Black", Arial, sans-serif;
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;

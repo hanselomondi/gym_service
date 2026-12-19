@@ -20,12 +20,15 @@ from rest_framework import status
 from apps.core.api.errors import ProblemError
 from apps.messaging.models import Channel
 from apps.messaging.services import send_message
-from apps.tenancy.models import Gym
+from apps.tenancy.models import Gym, GymMembership
 
-from .models import CLOSED_STATES, OPEN_STATES, VisitRequest, VisitState
+from .models import CLOSED_STATES, JOINABLE_STATES, OPEN_STATES, VisitRequest, VisitState
 
 # Visitors pick a day from today up to this many days ahead.
 BOOKING_WINDOW_DAYS = 14
+# Someone onboarded with a visitor's phone number this long after their visit (or request)
+# counts as having joined after that visit.
+JOIN_WINDOW_DAYS = 60
 
 
 # --- Errors -----------------------------------------------------------------------------
@@ -57,6 +60,13 @@ class VisitTimeRequired(ProblemError):
     code = "visit-time-required"
     title = "Choose a time"
     default_detail = "Send `visit_at`, the time the visit is booked for."
+
+
+class VisitNotJoinable(ProblemError):
+    status_code = status.HTTP_409_CONFLICT
+    code = "visit-not-joinable"
+    title = "This visit request can't be linked"
+    default_detail = "It was declined, or someone already joined from it. Onboard them from People instead."
 
 
 class VisitTimeInPast(ProblemError):
@@ -166,6 +176,46 @@ def decline_visit(visit: VisitRequest, *, by: Any, reason: str = "") -> VisitReq
     return visit
 
 
+# --- Joining ----------------------------------------------------------------------------
+
+
+def joinable_visit(visit_id: Any) -> VisitRequest:
+    """The current gym's request `visit_id`, if someone can still join from it."""
+    visit = VisitRequest.objects.filter(pk=visit_id, state__in=JOINABLE_STATES).first()
+    if visit is None:
+        raise VisitNotJoinable()
+    return visit
+
+
+def record_join(
+    membership: GymMembership, *, phone_number: str = "", visit: VisitRequest | None = None
+) -> VisitRequest | None:
+    """Mark the visit request a new member came from as joined, inside onboarding's transaction.
+
+    `visit` is the request "Onboard as member" started from. Without one, the latest
+    joinable request with the same phone number from the last JOIN_WINDOW_DAYS counts.
+    """
+    if visit is None:
+        if not phone_number:
+            return None
+        since = timezone.now() - timedelta(days=JOIN_WINDOW_DAYS)
+        visit = (
+            VisitRequest.objects.filter(phone_number=phone_number, state__in=JOINABLE_STATES)
+            .filter(Q(visit_at__gte=since) | Q(visit_at__isnull=True, created_at__gte=since))
+            .order_by("-created_at")
+            .first()
+        )
+        if visit is None:
+            return None
+    visit = VisitRequest.objects.select_for_update().get(pk=visit.pk)
+    if visit.state not in JOINABLE_STATES:
+        raise VisitNotJoinable()
+    visit.membership = membership
+    visit.join(reason="Onboarded as a member")
+    visit.save()
+    return visit
+
+
 def expire_due(gym: Gym) -> int:
     """Close new requests whose day has passed without an answer. No SMS."""
     count = 0
@@ -191,17 +241,27 @@ class VisitSummary:
     closed: int
     waiting_over_a_day: int
     visited_last_30_days: int
+    came_last_30_days: int
+    joined_after_visit_last_30_days: int
 
 
 def summary() -> VisitSummary:
     """Counts for the current gym's Visit requests page and dashboard."""
     now = timezone.now()
+    month_ago = now - timedelta(days=30)
     counts = VisitRequest.objects.aggregate(
         new=Count("pk", filter=Q(state=VisitState.NEW)),
         confirmed=Count("pk", filter=Q(state=VisitState.CONFIRMED)),
         visited=Count("pk", filter=Q(state=VisitState.VISITED)),
         closed=Count("pk", filter=Q(state__in=CLOSED_STATES)),
         waiting_over_a_day=Count("pk", filter=Q(state=VisitState.NEW, created_at__lt=now - timedelta(days=1))),
-        visited_last_30_days=Count("pk", filter=Q(state=VisitState.VISITED, visit_at__gte=now - timedelta(days=30))),
+        visited_last_30_days=Count("pk", filter=Q(state=VisitState.VISITED, visit_at__gte=month_ago)),
+        came_last_30_days=Count(
+            "pk",
+            filter=Q(state__in=[VisitState.VISITED, VisitState.JOINED], visit_at__gte=month_ago, visit_at__lte=now),
+        ),
+        joined_after_visit_last_30_days=Count(
+            "pk", filter=Q(state=VisitState.JOINED, visit_at__gte=month_ago, visit_at__lte=now)
+        ),
     )
     return VisitSummary(**counts)

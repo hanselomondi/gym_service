@@ -92,3 +92,9 @@ export function formatWhen(iso: string): string {
 export function deliveryLine(channel: Channel, recipient: string): string {
   return `${channel === "sms" ? "SMS" : "Email"} to ${recipient}`;
 }
+
+/** "Achieng Atieno Otieno" → first "Achieng", last "Atieno Otieno". */
+export function splitName(name: string): { first_name: string; last_name: string } {
+  const [first = "", ...rest] = name.trim().split(/\s+/);
+  return { first_name: first, last_name: rest.join(" ") };
+}

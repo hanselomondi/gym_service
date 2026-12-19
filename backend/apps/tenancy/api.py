@@ -70,6 +70,14 @@ class OnboardPersonSerializer(serializers.Serializer):
     )
     email = serializers.EmailField(required=False, allow_blank=True)
     role = serializers.ChoiceField(choices=Role.choices)
+    visit_request = serializers.UUIDField(
+        required=False,
+        allow_null=True,
+        help_text=(
+            'The visit request this person came from ("Onboard as member"). It becomes '
+            "`joined`. Without it, a recent request with the same phone number is linked."
+        ),
+    )
     channel = serializers.ChoiceField(
         choices=Channel.choices, help_text="How to send the set-password link (or the 'you've been added' message)"
     )
@@ -133,8 +141,11 @@ class GymMembershipViewSet(TenantViewSet):
             "channel, valid for 48 hours. The membership is `invited` until they use it.\n"
             "- **Existing account** (matched by phone or email, e.g. a member of another gym): "
             "adds them straight away as `active` and tells them by the chosen channel.\n\n"
+            "A new member's visit request (`visit_request`, or a recent one with the same phone "
+            "number) becomes `joined`.\n\n"
             "Errors: 409 `already-a-member`, 409 `contact-conflict` (the phone and the email belong "
-            "to different accounts), 503 `identity-provider-unavailable` (nothing was changed)."
+            "to different accounts), 409 `visit-not-joinable`, 503 `identity-provider-unavailable` "
+            "(nothing was changed)."
         ),
         request=OnboardPersonSerializer,
         responses={201: GymMembershipSerializer},
@@ -143,10 +154,13 @@ class GymMembershipViewSet(TenantViewSet):
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = OnboardPersonSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        fields = dict(data.validated_data)
+        from_visit = fields.pop("visit_request", None)
         membership = onboard_person(
             request.gym,  # type: ignore[attr-defined]
             request.user,  # type: ignore[arg-type]
-            NewPerson(**data.validated_data),
+            NewPerson(**fields),
+            from_visit=from_visit,
         )
         return Response(self._fresh(membership), status=status.HTTP_201_CREATED)
 

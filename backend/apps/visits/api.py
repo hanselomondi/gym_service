@@ -49,6 +49,7 @@ class VisitRequestSerializer(serializers.ModelSerializer):
             "part_of_day",
             "state",
             "visit_at",
+            "membership",
             "available_transitions",
             "created_at",
             "updated_at",
@@ -67,9 +68,15 @@ class VisitSummarySerializer(serializers.Serializer):
     new = serializers.IntegerField(help_text="Waiting for an answer.")
     confirmed = serializers.IntegerField(help_text="Booked, not visited yet.")
     visited = serializers.IntegerField()
-    closed = serializers.IntegerField(help_text="Declined, no-show or expired.")
+    closed = serializers.IntegerField(help_text="Joined, declined, no-show or expired.")
     waiting_over_a_day = serializers.IntegerField(help_text="New requests older than 24 hours.")
-    visited_last_30_days = serializers.IntegerField()
+    visited_last_30_days = serializers.IntegerField(help_text="Visited and not (yet) joined.")
+    came_last_30_days = serializers.IntegerField(
+        help_text="Came in for a booked visit in the last 30 days (visited, or joined since)."
+    )
+    joined_after_visit_last_30_days = serializers.IntegerField(
+        help_text="Of those, how many joined as members: the visit conversion."
+    )
 
 
 # Each tab's states, and its order: the field the cursor pages by.
@@ -93,7 +100,9 @@ class VisitRequestFilter(django_filters.FilterSet):
     tab = django_filters.ChoiceFilter(
         choices=[(t, t) for t in TABS],
         method="filter_tab",
-        help_text="new, booked (confirmed), visited, or closed (declined, no-show, expired). Sorted for that tab.",
+        help_text=(
+            "new, booked (confirmed), visited, or closed (joined, declined, no-show, expired). Sorted for that tab."
+        ),
     )
 
     class Meta:

@@ -13,6 +13,51 @@ info:
 
     **State changes**: stateful resources list `available_transitions` and change state only through `POST …/{id}/transitions/{name}/`.
 paths:
+  /api/v1/dashboard/:
+    get:
+      operationId: dashboard_retrieve
+      description: |-
+        The gym's headline numbers for admins, in the gym's time zone.
+
+        - **Sign-up**: a member's first paid payment. People onboarded who haven't paid yet don't count.
+        - **Active**: memberships with a paid period covering the day, counted once each (a family membership too); `people` counts everyone they cover.
+        - **Revenue**: paid payments by the day they were paid. Voided ones don't count.
+      summary: Dashboard
+      tags:
+      - reports
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/dependants/:
     get:
       operationId: dependants_list
@@ -686,7 +731,9 @@ paths:
         - **New person**: creates their login and sends a set-password link by the chosen channel, valid for 48 hours. The membership is `invited` until they use it.
         - **Existing account** (matched by phone or email, e.g. a member of another gym): adds them straight away as `active` and tells them by the chosen channel.
 
-        Errors: 409 `already-a-member`, 409 `contact-conflict` (the phone and the email belong to different accounts), 503 `identity-provider-unavailable` (nothing was changed).
+        A new member's visit request (`visit_request`, or a recent one with the same phone number) becomes `joined`.
+
+        Errors: 409 `already-a-member`, 409 `contact-conflict` (the phone and the email belong to different accounts), 409 `visit-not-joinable`, 503 `identity-provider-unavailable` (nothing was changed).
       summary: Onboard a person
       parameters:
       - in: header
@@ -2774,6 +2821,7 @@ paths:
           - confirmed
           - declined
           - expired
+          - joined
           - new
           - no_show
           - visited
@@ -2784,6 +2832,7 @@ paths:
           * `declined` - Declined
           * `no_show` - No-show
           * `expired` - Expired
+          * `joined` - Joined
       - in: query
         name: tab
         schema:
@@ -2794,7 +2843,7 @@ paths:
           - new
           - visited
         description: |-
-          new, booked (confirmed), visited, or closed (declined, no-show, expired). Sorted for that tab.
+          new, booked (confirmed), visited, or closed (joined, declined, no-show, expired). Sorted for that tab.
 
           * `new` - new
           * `booked` - booked
@@ -3099,9 +3148,41 @@ components:
       - id_type
       - member
       - rule
+    Attention:
+      type: object
+      properties:
+        visits_waiting:
+          type: integer
+          description: Visit requests waiting for an answer.
+        visits_waiting_over_a_day:
+          type: integer
+        prompts_stuck:
+          type: integer
+          description: M-Pesa prompts still unanswered after 3 minutes. Checking them
+            finds out what happened.
+        expiring_soon:
+          type: integer
+          description: Memberships ending within 7 days.
+      required:
+      - expiring_soon
+      - prompts_stuck
+      - visits_waiting
+      - visits_waiting_over_a_day
     BlankEnum:
       enum:
       - ''
+    Bucket:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+          description: First day of the week (Monday), month or year.
+        count:
+          type: integer
+      required:
+      - count
+      - start
     ChangePlanRequest:
       type: object
       properties:
@@ -3121,6 +3202,72 @@ components:
       description: |-
         * `sms` - SMS
         * `email` - Email
+    Dashboard:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+          description: Today in the gym's time zone.
+        signups_total:
+          type: integer
+          description: Members who have ever paid (first paid payment).
+        signups_this_month:
+          type: integer
+        signups_by_week:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bucket'
+          description: The last 12 weeks, oldest first.
+        signups_by_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bucket'
+          description: The last 12 months, oldest first.
+        signups_by_year:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bucket'
+          description: Every year since the first sign-up.
+        active_total:
+          type: integer
+          description: Memberships with a paid period covering today.
+        active_a_month_ago:
+          type: integer
+          description: The same, on this day last month.
+        active_by_plan:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanSegment'
+          description: Plan categories with any active memberships.
+        revenue_by_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/RevenueMonth'
+          description: The last 12 months, oldest first.
+        expiring_soon:
+          type: integer
+        visits_came_last_30_days:
+          type: integer
+        visits_joined_last_30_days:
+          type: integer
+        attention:
+          $ref: '#/components/schemas/Attention'
+      required:
+      - active_a_month_ago
+      - active_by_plan
+      - active_total
+      - attention
+      - expiring_soon
+      - revenue_by_month
+      - signups_by_month
+      - signups_by_week
+      - signups_by_year
+      - signups_this_month
+      - signups_total
+      - today
+      - visits_came_last_30_days
+      - visits_joined_last_30_days
     DaySummary:
       type: object
       properties:
@@ -3764,6 +3911,13 @@ components:
             maxLength: 0
         role:
           $ref: '#/components/schemas/RoleEnum'
+        visit_request:
+          type: string
+          format: uuid
+          nullable: true
+          description: The visit request this person came from ("Onboard as member").
+            It becomes `joined`. Without it, a recent request with the same phone
+            number is linked.
         channel:
           allOf:
           - $ref: '#/components/schemas/ChannelEnum'
@@ -4303,6 +4457,25 @@ components:
       - duration_count
       - name
       - price_kes
+    PlanSegment:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/PlanCategoryEnum'
+        name:
+          type: string
+          description: The category's display name.
+        memberships:
+          type: integer
+          description: A family membership counts once.
+        people:
+          type: integer
+          description: Everyone those memberships cover today.
+      required:
+      - category
+      - memberships
+      - name
+      - people
     PlanStateEnum:
       enum:
       - active
@@ -4735,6 +4908,22 @@ components:
         reason:
           type: string
           maxLength: 2000
+    RevenueMonth:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+          description: First day of the month.
+        mpesa_kes:
+          type: integer
+          description: Paid by M-Pesa (prompt or code), whole shillings.
+        cash_kes:
+          type: integer
+      required:
+      - cash_kes
+      - month
+      - mpesa_kes
     RoleEnum:
       enum:
       - admin
@@ -4980,6 +5169,12 @@ components:
           readOnly: true
           nullable: true
           description: The time the gym confirmed.
+        membership:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          description: The membership they joined with (state `joined`).
         available_transitions:
           type: array
           items:
@@ -4997,6 +5192,7 @@ components:
       - available_transitions
       - created_at
       - id
+      - membership
       - name
       - part_of_day
       - phone_number
@@ -5012,6 +5208,7 @@ components:
       - declined
       - no_show
       - expired
+      - joined
       type: string
       description: |-
         * `new` - New
@@ -5020,6 +5217,7 @@ components:
         * `declined` - Declined
         * `no_show` - No-show
         * `expired` - Expired
+        * `joined` - Joined
     VisitSummary:
       type: object
       properties:
@@ -5033,15 +5231,25 @@ components:
           type: integer
         closed:
           type: integer
-          description: Declined, no-show or expired.
+          description: Joined, declined, no-show or expired.
         waiting_over_a_day:
           type: integer
           description: New requests older than 24 hours.
         visited_last_30_days:
           type: integer
+          description: Visited and not (yet) joined.
+        came_last_30_days:
+          type: integer
+          description: Came in for a booked visit in the last 30 days (visited, or
+            joined since).
+        joined_after_visit_last_30_days:
+          type: integer
+          description: 'Of those, how many joined as members: the visit conversion.'
       required:
+      - came_last_30_days
       - closed
       - confirmed
+      - joined_after_visit_last_30_days
       - new
       - visited
       - visited_last_30_days
