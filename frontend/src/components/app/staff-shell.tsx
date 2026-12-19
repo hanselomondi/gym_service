@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Eyebrow, Initials } from "@/components/ui/primitives";
@@ -5,18 +6,23 @@ import { Eyebrow, Initials } from "@/components/ui/primitives";
 import { Wordmark } from "./brand";
 import { LogoutButton } from "./logout-button";
 
-/** Instructor and staff frame: gym, who is signed in, and Log out. */
+/**
+ * Instructor and staff frame: gym, who is signed in, and Log out. Staff also get the
+ * Front desk, where they find members and take payments.
+ */
 export function StaffShell({
   slug,
   gymName,
   personName,
   roleLabel,
+  frontDesk = false,
   children,
 }: {
   slug: string;
   gymName: string;
   personName: string;
   roleLabel: string;
+  frontDesk?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -27,6 +33,16 @@ export function StaffShell({
             <Wordmark name={gymName} href={`/g/${slug}/staff`} />
             <Eyebrow>{roleLabel}</Eyebrow>
           </div>
+          {frontDesk && (
+            <nav aria-label="Staff" className="flex gap-6 text-sm font-semibold">
+              <Link href={`/g/${slug}/staff`} className="hover:text-lime">
+                My week
+              </Link>
+              <Link href={`/g/${slug}/staff/desk`} className="hover:text-lime">
+                Front desk
+              </Link>
+            </nav>
+          )}
           <div className="flex items-center gap-3">
             <Initials name={personName} />
             <span className="text-sm text-ink-soft max-sm:hidden">{personName}</span>

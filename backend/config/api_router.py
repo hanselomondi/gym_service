@@ -6,6 +6,7 @@ cross-tenant isolation test suite (tests/test_tenant_isolation.py).
 
 from rest_framework.routers import DefaultRouter
 
+from apps.payments.api import PaymentViewSet
 from apps.subscriptions.api import DependantViewSet, EligibilityViewSet, PlanViewSet, SubscriptionViewSet
 from apps.tenancy.api import GymMembershipViewSet
 
@@ -17,3 +18,4 @@ router.register("plans", PlanViewSet, basename="plan")
 router.register("subscriptions", SubscriptionViewSet, basename="subscription")
 router.register("dependants", DependantViewSet, basename="dependant")
 router.register("eligibilities", EligibilityViewSet, basename="eligibility")
+router.register("payments", PaymentViewSet, basename="payment")

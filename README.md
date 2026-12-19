@@ -85,8 +85,7 @@ Admins set up what the gym sells under **Plans**, and put people on a plan from 
 details in **People**. A membership starts when its first payment is recorded, and each
 payment adds one period, starting the day after the paid-until date (or today if it has
 lapsed). A month runs to the day before the same date next month (15 Jan to 14 Feb).
-Price changes and retired plans only take effect at a member's next renewal. Recording
-payments arrives with slice 1c; until then `seed_dev` gives the demo member a paid month.
+Price changes and retired plans only take effect at a member's next renewal.
 
 Memberships past their paid-until date are marked expired by a command. Until it runs on
 a schedule (Phase 2), run it by hand; it is safe to run more than once:
@@ -96,6 +95,44 @@ uv run python manage.py expire_subscriptions   # in backend/
 ```
 
 Door access doesn't depend on the command: it checks the paid dates directly.
+
+## Payments
+
+Payments are taken three ways, always for a plan and a number of periods (the amount is
+the plan's price times the periods; nobody types it):
+
+- **Cash**, by an admin (People) or front-desk staff (**Front desk**), who confirm they
+  received exactly the amount shown.
+- **An M-Pesa code** typed in at the desk, for money sent to the gym's Paybill or Till
+  outside the app.
+- **An M-Pesa prompt** (STK Push) to the member's phone, sent by the member from their home
+  page or by the desk.
+
+Each payment adds its periods and sends a receipt by SMS (or email). An admin can void a
+membership's latest payment, with a reason: its periods are removed and the paid-until date
+moves back. Voiding doesn't refund M-Pesa money; do that in M-Pesa.
+
+**M-Pesa locally.** `MPESA_GATEWAY=fake` (the default, and in `compose.deployed.yml`)
+needs no Safaricom account: a prompt is approved about 4 seconds after it's sent, and a
+number ending in 000 declines. `seed_dev` gives ironworks an M-Pesa account and adds a
+front-desk user, `ironworks-desk` (same password as the other demo users).
+
+**M-Pesa with Safaricom's sandbox.** Create an app on the Daraja portal, put its keys in
+`backend/.env` as `DARAJA_SANDBOX_CONSUMER_KEY` / `DARAJA_SANDBOX_CONSUMER_SECRET`, set
+`MPESA_GATEWAY=daraja`, and run `seed_dev` on a fresh database (or edit the gym's M-Pesa
+account in Django admin). Prompts go to real phones through the sandbox; no money moves.
+Without a public `MPESA_CALLBACK_BASE_URL`, results arrive by asking Daraja instead.
+
+**A gym's own Paybill or Till.** In Django admin, **Payments → M-Pesa accounts**: the
+shortcode, the Till number for Buy Goods, the environment and the Go Live keys. The keys are
+stored encrypted with `FIELD_ENCRYPTION_KEYS` and never shown again.
+
+Prompts whose callback never arrives are settled by a command. Until it runs on a schedule
+(Phase 2), it runs whenever someone has the payment open; to run it by hand:
+
+```bash
+uv run python manage.py check_payments   # in backend/
+```
 
 ## Changing the Keycloak realm
 

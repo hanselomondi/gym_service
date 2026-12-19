@@ -33,6 +33,7 @@ async function StaffFrame({
       gymName={gym?.gym_name ?? slug}
       personName={displayName(me)}
       roleLabel={role === "instructor" ? "Instructor" : "Staff"}
+      frontDesk={role === "staff"}
     >
       {children}
     </StaffShell>

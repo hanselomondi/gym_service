@@ -29,6 +29,7 @@ export function AdminShell({
     { href: base, label: "Dashboard", icon: "dashboard", exact: true },
     { href: `${base}/people`, label: "People", icon: "people" },
     { href: `${base}/plans`, label: "Plans", icon: "plans" },
+    { href: `${base}/payments`, label: "Payments", icon: "payments" },
   ];
   return (
     <div className="flex min-h-screen flex-wrap">

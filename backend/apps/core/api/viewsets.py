@@ -78,10 +78,21 @@ class TransitionMixin:
                 )
             if not allowed[transition].has_perm(obj, request.user):
                 raise exceptions.PermissionDenied("Your role does not allow this transition.")
-            getattr(obj, transition)(by=request.user, reason=body.validated_data.get("reason", ""))
-            obj.save()
+            obj = self.perform_transition(
+                obj, transition, by=request.user, reason=body.validated_data.get("reason", "")
+            )
 
         return Response(view.get_serializer(obj).data)
+
+    def perform_transition(self, obj: Any, transition: str, *, by: Any, reason: str) -> Any:
+        """Run the checked transition on the locked object and save it.
+
+        Override when a transition has to go through a service, because it changes other
+        rows too (for example voiding a payment removes the periods it paid for).
+        """
+        getattr(obj, transition)(by=by, reason=reason)
+        obj.save()
+        return obj
 
 
 class TenantViewSet(TransitionMixin, viewsets.ModelViewSet):

@@ -4,6 +4,7 @@ import factory
 from factory.django import DjangoModelFactory
 
 from apps.accounts.models import User
+from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
 from apps.subscriptions.models import Dependant, Eligibility, EligibilityRule, Plan, Subscription
 from apps.tenancy.models import Gym, GymMembership, Role
 
@@ -100,10 +101,39 @@ class EligibilityFactory(TenantFactory):
 # One factory per tenant-scoped model exposed by the API. The isolation suite
 # fails if a TenantViewSet's model is missing here, so new endpoints cannot
 # skip the cross-tenant tests.
+class PaymentFactory(TenantFactory):
+    """A paid cash payment row, without periods. Use `payments.services` for real flows."""
+
+    class Meta:
+        model = Payment
+
+    gym = factory.SubFactory(GymFactory)
+    subscription = factory.SubFactory(SubscriptionFactory, gym=factory.SelfAttribute("..gym"))
+    plan = factory.SelfAttribute("subscription.plan")
+    period_count = 1
+    price_kes = factory.SelfAttribute("plan.price_kes")
+    amount_kes = factory.LazyAttribute(lambda o: o.price_kes * o.period_count)
+    method = PaymentMethod.CASH
+    state = PaymentState.PAID
+    paid_at = factory.Faker("date_time_this_month", tzinfo=datetime.UTC)
+
+
+class MpesaAccountFactory(TenantFactory):
+    class Meta:
+        model = MpesaAccount
+
+    gym = factory.SubFactory(GymFactory)
+    shortcode = "174379"
+    consumer_key = "test-key"
+    consumer_secret = "test-secret"
+    passkey = "test-passkey"
+
+
 TENANT_FACTORIES = {
     GymMembership: GymMembershipFactory,
     Plan: PlanFactory,
     Subscription: SubscriptionFactory,
     Dependant: DependantFactory,
     Eligibility: EligibilityFactory,
+    Payment: PaymentFactory,
 }

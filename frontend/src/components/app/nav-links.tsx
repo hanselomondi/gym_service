@@ -28,6 +28,13 @@ const icons = {
       <path d="M3 10h18M7 15h4" />
     </>
   ),
+  payments: (
+    <>
+      <rect x="2" y="6" width="20" height="13" rx="2" />
+      <circle cx="12" cy="12.5" r="2.5" />
+      <path d="M6 10v5M18 10v5" />
+    </>
+  ),
   people: (
     <>
       <circle cx="9" cy="8" r="4" />

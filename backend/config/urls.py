@@ -3,6 +3,13 @@ from django.urls import URLPattern, URLResolver, include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 from apps.core.views import healthz
+from apps.payments.api import (
+    MpesaCallbackView,
+    MyPaymentCheckView,
+    MyPaymentPromptView,
+    MyPaymentQuoteView,
+    MyPaymentsView,
+)
 from apps.subscriptions.api import MySubscriptionView, PublicPlansView
 from apps.tenancy.public_api import AcceptInvitationView, PublicGymView, PublicInvitationView
 
@@ -13,6 +20,12 @@ api_v1: list[URLPattern | URLResolver] = [
     path("public/gyms/<slug:slug>/", PublicGymView.as_view(), name="public-gym"),
     path("public/gyms/<slug:slug>/plans/", PublicPlansView.as_view(), name="public-gym-plans"),
     path("my/subscription/", MySubscriptionView.as_view(), name="my-subscription"),
+    path("my/payments/", MyPaymentsView.as_view(), name="my-payments"),
+    path("my/payments/quote/", MyPaymentQuoteView.as_view(), name="my-payment-quote"),
+    path("my/payments/mpesa-prompt/", MyPaymentPromptView.as_view(), name="my-payment-prompt"),
+    path("my/payments/<uuid:pk>/check/", MyPaymentCheckView.as_view(), name="my-payment-check"),
+    # Before the router, so "mpesa" isn't read as a payment id.
+    path("payments/mpesa/callback/<str:token>/", MpesaCallbackView.as_view(), name="mpesa-callback"),
     path("public/invitations/<str:token>/", PublicInvitationView.as_view(), name="public-invitation"),
     path("public/invitations/<str:token>/accept/", AcceptInvitationView.as_view(), name="accept-invitation"),
     path("", include(router.urls)),

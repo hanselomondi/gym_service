@@ -22,6 +22,10 @@ export type SubscriptionDetail = components["schemas"]["SubscriptionDetail"];
 export type MySubscription = components["schemas"]["MySubscription"];
 export type Eligibility = components["schemas"]["Eligibility"];
 export type Dependant = components["schemas"]["Dependant"];
+export type Payment = components["schemas"]["Payment"];
+export type MyPayment = components["schemas"]["MyPayment"];
+export type PaymentQuote = components["schemas"]["Quote"];
+export type DaySummary = components["schemas"]["DaySummary"];
 
 /**
  * openapi-fetch hands `fetch` a Request object. On the server, Next's patched fetch rebuilds
