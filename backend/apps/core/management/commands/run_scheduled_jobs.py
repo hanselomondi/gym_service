@@ -21,6 +21,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
 from apps.payments.services import check_stale_payments
+from apps.scheduling import services as scheduling
 from apps.subscriptions import services as subscriptions
 from apps.tenancy.models import Gym
 from apps.visits import services as visits
@@ -43,6 +44,7 @@ JOBS: list[tuple[str, Callable[[], int]]] = [
     ("expire_subscriptions", _per_gym(subscriptions.expire_due)),
     ("expire_visit_requests", _per_gym(visits.expire_due)),
     ("check_payments", check_stale_payments),
+    ("extend_schedules", scheduling.extend_all),
 ]
 
 

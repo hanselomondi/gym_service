@@ -5,6 +5,7 @@ from factory.django import DjangoModelFactory
 
 from apps.accounts.models import User
 from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
+from apps.scheduling.models import ClassType, ItemKind, ScheduleItem
 from apps.subscriptions.models import Dependant, Eligibility, EligibilityRule, Plan, Subscription
 from apps.tenancy.models import Gym, GymMembership, Role
 from apps.visits.models import PartOfDay, VisitRequest
@@ -141,6 +142,32 @@ class VisitRequestFactory(TenantFactory):
     part_of_day = PartOfDay.MORNING
 
 
+class ClassTypeFactory(TenantFactory):
+    class Meta:
+        model = ClassType
+
+    name = factory.Sequence(lambda n: f"Class {n}")
+    minutes = 60
+
+
+class ScheduleItemFactory(TenantFactory):
+    """A one-off class tomorrow at 06:00 UTC, taught by an instructor."""
+
+    class Meta:
+        model = ScheduleItem
+
+    kind = ItemKind.CLASS
+    class_type = factory.SubFactory(ClassTypeFactory, gym=factory.SelfAttribute("..gym"))
+    person = factory.SubFactory(GymMembershipFactory, gym=factory.SelfAttribute("..gym"), role=Role.INSTRUCTOR)
+    starts_at = factory.LazyFunction(
+        lambda: datetime.datetime.combine(
+            datetime.date.today() + datetime.timedelta(days=1), datetime.time(6), tzinfo=datetime.UTC
+        )
+    )
+    ends_at = factory.LazyAttribute(lambda o: o.starts_at + datetime.timedelta(minutes=60))
+    occurs_on = factory.LazyAttribute(lambda o: o.starts_at.date())
+
+
 TENANT_FACTORIES = {
     GymMembership: GymMembershipFactory,
     Plan: PlanFactory,
@@ -149,4 +176,6 @@ TENANT_FACTORIES = {
     Eligibility: EligibilityFactory,
     Payment: PaymentFactory,
     VisitRequest: VisitRequestFactory,
+    ClassType: ClassTypeFactory,
+    ScheduleItem: ScheduleItemFactory,
 }

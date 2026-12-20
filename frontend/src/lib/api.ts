@@ -29,6 +29,12 @@ export type DaySummary = components["schemas"]["DaySummary"];
 export type VisitRequest = components["schemas"]["VisitRequest"];
 export type VisitSummary = components["schemas"]["VisitSummary"];
 export type PublicVisitRequest = components["schemas"]["PublicVisitRequest"];
+export type ClassType = components["schemas"]["ClassType"];
+export type ClassTypeRequest = components["schemas"]["ClassTypeRequest"];
+export type ScheduleItem = components["schemas"]["ScheduleItem"];
+export type AddScheduleItemRequest = components["schemas"]["AddScheduleItemRequest"];
+export type ChangeScheduleItemRequest = components["schemas"]["PatchedChangeScheduleItemRequest"];
+export type PublicTimetable = components["schemas"]["PublicTimetable"];
 
 /**
  * openapi-fetch hands `fetch` a Request object. On the server, Next's patched fetch rebuilds

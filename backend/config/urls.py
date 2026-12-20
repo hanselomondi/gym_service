@@ -11,6 +11,7 @@ from apps.payments.api import (
     MyPaymentsView,
 )
 from apps.reports.api import DashboardView
+from apps.scheduling.api import PublicTimetableView
 from apps.subscriptions.api import MySubscriptionView, PublicPlansView
 from apps.tenancy.public_api import AcceptInvitationView, PublicGymView, PublicInvitationView
 from apps.visits.api import PublicVisitRequestView
@@ -26,6 +27,7 @@ api_v1: list[URLPattern | URLResolver] = [
         PublicVisitRequestView.as_view(),
         name="public-gym-visit-requests",
     ),
+    path("public/gyms/<slug:slug>/timetable/", PublicTimetableView.as_view(), name="public-gym-timetable"),
     path("my/subscription/", MySubscriptionView.as_view(), name="my-subscription"),
     path("my/payments/", MyPaymentsView.as_view(), name="my-payments"),
     path("my/payments/quote/", MyPaymentQuoteView.as_view(), name="my-payment-quote"),

@@ -13,6 +13,298 @@ info:
 
     **State changes**: stateful resources list `available_transitions` and change state only through `POST …/{id}/transitions/{name}/`.
 paths:
+  /api/v1/class-types/:
+    get:
+      operationId: class_types_list
+      description: All of the gym's class types, by name.
+      summary: List class types
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      tags:
+      - class-types
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClassType'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: class_types_create
+      description: Admins only.
+      summary: Add a class type
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - class-types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassTypeRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassType'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/class-types/{id}/:
+    get:
+      operationId: class_types_retrieve
+      description: The kinds of class the gym runs (Strength, HIIT). The public site
+        lists active ones.
+      summary: Get a class type
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this class type.
+        required: true
+      tags:
+      - class-types
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassType'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: class_types_partial_update
+      description: Admins only. Renaming changes every class of this type, past and
+        future.
+      summary: Change a class type
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this class type.
+        required: true
+      tags:
+      - class-types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedClassTypeRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassType'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/class-types/{id}/transitions/{transition}/:
+    post:
+      operationId: class_types_transitions_create
+      description: '`retire`: no new classes of this type; ones already scheduled
+        stay. `reinstate` undoes it. Errors: 409 `invalid-transition`.'
+      summary: Retire or reinstate a class type
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this class type.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - class-types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassType'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/dashboard/:
     get:
       operationId: dashboard_retrieve
@@ -2286,6 +2578,56 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/public/gyms/{slug}/timetable/:
+    get:
+      operationId: public_gyms_timetable_retrieve
+      description: 'A week of classes from `start` (default: today, gym time) and
+        the gym''s class types. Shifts are never shown. No authentication.'
+      summary: A gym's timetable, for its public site
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+        description: First day, YYYY-MM-DD.
+      tags:
+      - public
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTimetable'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/public/gyms/{slug}/visit-requests/:
     post:
       operationId: public_gyms_visit_requests_create
@@ -2428,6 +2770,387 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '404':
           description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/schedule/:
+    get:
+      operationId: schedule_list
+      description: Everything scheduled between two days (gym time), cancelled ones
+        included, by start time. Admins see the whole gym; instructors and staff see
+        only their own.
+      summary: List classes and shifts
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Last day, inclusive. At most 42 days after `start`.
+        required: true
+      - in: query
+        name: kind
+        schema:
+          enum:
+          - class
+          - shift
+          type: string
+          minLength: 1
+        description: |-
+          * `class` - Class
+          * `shift` - Shift
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: person
+        schema:
+          type: string
+          format: uuid
+        description: Only this membership's classes and shifts.
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: First day, gym time.
+        required: true
+      tags:
+      - schedule
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduleItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: schedule_create
+      description: 'Admins only. Once, or every week (`weekly`). Nobody can have two
+        classes, or two shifts, at the same time; a class during the same person''s
+        shift is fine. Errors: 400 `outside-schedule-window`, `cannot-be-booked`,
+        `class-type-retired`; 409 `schedule-clash`.'
+      summary: Add a class or shift
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddScheduleItemRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/schedule/{id}/:
+    get:
+      operationId: schedule_retrieve
+      description: The gym's classes and staff shifts.
+      summary: Get a class or shift
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this schedule item.
+        required: true
+      tags:
+      - schedule
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: schedule_partial_update
+      description: 'Admins only. `scope: this` changes just this one; `following`
+        changes it and every week after (the weekly series is split here). Past ones
+        don''t change. Errors as for adding, plus 409 `schedule-item-started` and
+        `not-repeating`.'
+      summary: Change a class or shift
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this schedule item.
+        required: true
+      tags:
+      - schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeScheduleItemRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/schedule/{id}/stop-repeating/:
+    post:
+      operationId: schedule_stop_repeating_create
+      description: 'Admins only. Removes it from this day on; earlier ones stay. Errors:
+        409 `not-repeating`, `schedule-item-started`.'
+      summary: Stop a weekly class or shift
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this schedule item.
+        required: true
+      tags:
+      - schedule
+      security:
+      - oidcBearer: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/schedule/{id}/transitions/{transition}/:
+    post:
+      operationId: schedule_transitions_create
+      description: '`cancel` this day only (it stays on the schedule, marked cancelled);
+        `reinstate` undoes it. Only before it starts. Errors: 409 `invalid-transition`,
+        `schedule-clash`.'
+      summary: Cancel or reinstate one class or shift
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this schedule item.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
           content:
             application/problem+json:
               schema:
@@ -3114,6 +3837,14 @@ components:
           maxLength: 256
       required:
       - password
+    ActiveRetiredEnum:
+      enum:
+      - active
+      - retired
+      type: string
+      description: |-
+        * `active` - Active
+        * `retired` - Retired
     AddEligibilityRequest:
       type: object
       properties:
@@ -3148,6 +3879,42 @@ components:
       - id_type
       - member
       - rule
+    AddScheduleItemRequest:
+      type: object
+      properties:
+        class_type:
+          type: string
+          format: uuid
+          nullable: true
+          description: Classes only.
+        title:
+          type: string
+          description: Shifts only, e.g. "Floor shift".
+          maxLength: 60
+        person:
+          type: string
+          format: uuid
+          description: 'Membership id: an instructor or admin for a class; staff,
+            an instructor or an admin for a shift.'
+        starts_at:
+          type: string
+          format: date-time
+          description: From now up to 12 weeks ahead.
+        minutes:
+          type: integer
+          maximum: 1440
+          minimum: 5
+          description: 'Default for a class: its class type''s length.'
+        kind:
+          $ref: '#/components/schemas/ScheduleItemKindEnum'
+        weekly:
+          type: boolean
+          default: false
+          description: Repeat every week at this day and time.
+      required:
+      - kind
+      - person
+      - starts_at
     Attention:
       type: object
       properties:
@@ -3202,6 +3969,72 @@ components:
       description: |-
         * `sms` - SMS
         * `email` - Email
+    ClassType:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        description:
+          type: string
+          description: Shown on the gym's public site.
+          maxLength: 300
+        minutes:
+          type: integer
+          maximum: 600
+          minimum: 5
+          description: Usual length; each class can differ.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/ActiveRetiredEnum'
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - id
+      - name
+      - state
+    ClassTypeRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          description: Shown on the gym's public site.
+          maxLength: 300
+        minutes:
+          type: integer
+          maximum: 600
+          minimum: 5
+          description: Usual length; each class can differ.
+      required:
+      - name
     Dashboard:
       type: object
       properties:
@@ -4074,6 +4907,59 @@ components:
         * `morning` - Morning
         * `afternoon` - Afternoon
         * `evening` - Evening
+    PatchedChangeScheduleItemRequest:
+      type: object
+      properties:
+        class_type:
+          type: string
+          format: uuid
+          nullable: true
+          description: Classes only.
+        title:
+          type: string
+          description: Shifts only, e.g. "Floor shift".
+          maxLength: 60
+        person:
+          type: string
+          format: uuid
+          description: 'Membership id: an instructor or admin for a class; staff,
+            an instructor or an admin for a shift.'
+        starts_at:
+          type: string
+          format: date-time
+        minutes:
+          type: integer
+          maximum: 1440
+          minimum: 5
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/ScopeEnum'
+          description: |-
+            `following` only for weekly items.
+
+            * `this` - Just this one
+            * `following` - This one and every week after
+    PatchedClassTypeRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          description: Shown on the gym's public site.
+          maxLength: 300
+        minutes:
+          type: integer
+          maximum: 600
+          minimum: 5
+          description: Usual length; each class can differ.
     PatchedGymMembershipRequest:
       type: object
       description: |-
@@ -4291,6 +5177,21 @@ components:
       - price_kes
       - seats
       - starts_on
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Their membership in this gym.
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
     Plan:
       type: object
       description: |-
@@ -4340,7 +5241,7 @@ components:
           description: Shown on the gym's public site.
         state:
           allOf:
-          - $ref: '#/components/schemas/PlanStateEnum'
+          - $ref: '#/components/schemas/ActiveRetiredEnum'
           readOnly: true
         replaced_by:
           allOf:
@@ -4476,14 +5377,6 @@ components:
       - memberships
       - name
       - people
-    PlanStateEnum:
-      enum:
-      - active
-      - retired
-      type: string
-      description: |-
-        * `active` - Active
-        * `retired` - Retired
     PlanSummary:
       type: object
       properties:
@@ -4559,6 +5452,65 @@ components:
       - status
       - title
       - type
+    PublicClass:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        class_type:
+          type: string
+          format: uuid
+          readOnly: true
+        instructor:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        minutes:
+          type: integer
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleItemStateEnum'
+          readOnly: true
+      required:
+      - class_type
+      - id
+      - instructor
+      - minutes
+      - name
+      - starts_at
+      - state
+    PublicClassType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+          description: Shown on the gym's public site.
+        minutes:
+          type: integer
+          readOnly: true
+          description: Usual length; each class can differ.
+      required:
+      - description
+      - id
+      - minutes
+      - name
     PublicGym:
       type: object
       properties:
@@ -4696,6 +5648,30 @@ components:
       - max_seats
       - name
       - price_kes
+    PublicTimetable:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        class_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicClassType'
+          description: Active class types, by name.
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicClass'
+          description: Classes in the week, cancelled ones included.
+      required:
+      - class_types
+      - classes
+      - end
+      - start
     PublicVisitRequest:
       type: object
       properties:
@@ -4936,6 +5912,96 @@ components:
         * `instructor` - Instructor
         * `staff` - Staff
         * `client` - Client
+    ScheduleItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleItemKindEnum'
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          description: The class type's name, or the shift's title.
+        class_type:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          description: Classes only.
+        title:
+          type: string
+          readOnly: true
+          description: Shifts only, e.g. "Floor shift".
+        person:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        minutes:
+          type: integer
+          readOnly: true
+        weekly:
+          type: boolean
+          readOnly: true
+          description: Part of a weekly series.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleItemStateEnum'
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - available_transitions
+      - class_type
+      - ends_at
+      - id
+      - kind
+      - minutes
+      - name
+      - person
+      - starts_at
+      - state
+      - title
+      - weekly
+    ScheduleItemKindEnum:
+      enum:
+      - class
+      - shift
+      type: string
+      description: |-
+        * `class` - Class
+        * `shift` - Shift
+    ScheduleItemStateEnum:
+      enum:
+      - scheduled
+      - cancelled
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `cancelled` - Cancelled
+    ScopeEnum:
+      enum:
+      - this
+      - following
+      type: string
+      description: |-
+        * `this` - Just this one
+        * `following` - This one and every week after
     SubscribeRequest:
       type: object
       properties:

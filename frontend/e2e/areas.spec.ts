@@ -92,6 +92,13 @@ test.describe("signing in lands each role in its own area", () => {
     await page.goto(gym("ironworks"));
     await page.getByRole("link", { name: "My week" }).first().click();
     await expect(page).toHaveURL(gym("ironworks", "/staff"));
+
+    // Their own seeded classes and shifts (seed_dev), with the hours they're booked for. Next
+    // week always has them; this week may be over (on a Sunday evening, say).
+    await page.getByRole("link", { name: "Next week →" }).click();
+    await expect(page.getByText("Hours scheduled")).toBeVisible();
+    await expect(page.getByText("Next class")).toBeVisible();
+    await expect(page.getByText("You").first()).toBeVisible();
   });
 });
 
