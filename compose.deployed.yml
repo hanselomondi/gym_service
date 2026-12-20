@@ -47,7 +47,7 @@ services:
 
   api:
     build: ./backend
-    environment:
+    environment: &api-env
       APP_ENV: dev
       DJANGO_HTTPS: "false" # plain HTTP locally; Render serves HTTPS
       DJANGO_DEBUG: "false"
@@ -69,6 +69,16 @@ services:
       MPESA_GATEWAY: fake
     depends_on:
       db: { condition: service_healthy }
+
+  # The scheduled jobs (expiries, M-Pesa checks), every 5 minutes, as Render's Cron Job does.
+  # The api service migrates the database; a run before that just fails and the next retries.
+  scheduler:
+    build: ./backend
+    command: ["python", "manage.py", "run_scheduled_jobs", "--every", "300"]
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+      api: { condition: service_started }
 
   web:
     build: ./frontend
