@@ -30,7 +30,7 @@ docker compose -f compose.deployed.yml run --rm api python manage.py seed_dev
 | --- | --- |
 | http://app.localhost | Sign in and pick a gym |
 | http://ironworks.app.localhost | A gym's public site (any gym slug works the same way) |
-| http://api.localhost/api/v1/docs/ | API docs |
+| http://api.localhost/api/v1/docs/ | API docs. **Authorize**, then `docsSignIn`, signs in as a demo user |
 | http://auth.localhost | Keycloak admin console (admin / admin) |
 
 Browsers send `*.localhost` to your own machine, so no `/etc/hosts` changes are needed.

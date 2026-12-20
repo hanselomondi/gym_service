@@ -1,5 +1,8 @@
 """OpenAPI customisation: document the X-Gym header and the error format on every tenant endpoint."""
 
+from typing import Any
+
+from django.conf import settings
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import OpenApiParameter
@@ -80,3 +83,39 @@ class OIDCAuthenticationScheme(OpenApiAuthenticationExtension):
             "bearerFormat": "JWT",
             "description": "Access token from the platform's OIDC provider (Keycloak).",
         }
+
+
+DOCS_SIGN_IN = "docsSignIn"
+
+
+def add_docs_sign_in(result: dict[str, Any], generator: Any, request: Any, public: bool) -> dict[str, Any]:
+    """Let the docs page sign in through Keycloak when API_DOCS_OIDC_CLIENT_ID is set.
+
+    Adds an authorization-code scheme as an alternative to the bearer token, only on the
+    schema the docs page loads. The committed openapi.yaml is generated without a request, so
+    it never depends on the environment. The endpoints are spelled out rather than discovered:
+    with discovery, Swagger UI offers every grant Keycloak supports.
+    """
+    if request is None or not settings.API_DOCS_OIDC_CLIENT_ID:
+        return result
+    endpoints = f"{settings.OIDC_ISSUER}/protocol/openid-connect"
+    result["components"].setdefault("securitySchemes", {})[DOCS_SIGN_IN] = {
+        "type": "oauth2",
+        "flows": {
+            "authorizationCode": {
+                "authorizationUrl": f"{endpoints}/auth",
+                "tokenUrl": f"{endpoints}/token",
+                "scopes": {"openid": "Sign in"},
+            }
+        },
+        "description": (
+            "Sign in with a demo user on this page (local and dev only). Requests then send "
+            "the access token as a bearer token."
+        ),
+    }
+    for operations in result["paths"].values():
+        for operation in operations.values():
+            security = operation.get("security", [])
+            if {"oidcBearer": []} in security:
+                security.append({DOCS_SIGN_IN: []})
+    return result

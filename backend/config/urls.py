@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.urls import URLPattern, URLResolver, include, path
-from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView
 
+from apps.core.api.docs import DocsView, docs_sign_in_return
 from apps.core.views import healthz
 from apps.payments.api import (
     MpesaCallbackView,
@@ -40,7 +41,9 @@ api_v1: list[URLPattern | URLResolver] = [
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("", include(router.urls)),
     path("schema/", SpectacularAPIView.as_view(api_version="v1"), name="schema"),
-    path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("docs/", DocsView.as_view(url_name="schema"), name="swagger-ui"),
+    # Where Keycloak sends the docs page's sign-in back to (Swagger UI's default address).
+    path("docs/oauth2-redirect.html", docs_sign_in_return, name="swagger-oauth-redirect"),
     path("redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
 ]
 

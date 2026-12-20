@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Add what's new in infra/keycloak/realm-gym-dev.json to a running Keycloak.
+
+Keycloak reads the realm file only when the realm doesn't exist yet. This adds the file's
+clients, roles and users that the running realm doesn't have, and leaves everything that
+exists alone, so local data survives. It changes nothing that's already there: to change an
+existing client, use the admin console.
+
+    scripts/keycloak-import                          # Docker stack: http://auth.localhost
+    scripts/keycloak-import http://localhost:8080    # docker-compose.yml
+
+Signs in as the bootstrap admin (KEYCLOAK_ADMIN / KEYCLOAK_ADMIN_PASSWORD, default
+admin / admin). Local Keycloaks only.
+"""
+
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+REALM_FILE = Path(__file__).resolve().parent.parent / "infra/keycloak/realm-gym-dev.json"
+
+
+def call(url: str, data: bytes, headers: dict[str, str]) -> dict:
+    request = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    with urllib.request.urlopen(request) as response:
+        return json.load(response)
+
+
+def main() -> None:
+    base = (sys.argv[1] if len(sys.argv) > 1 else "http://auth.localhost").rstrip("/")
+    realm = json.loads(REALM_FILE.read_text())
+    login = urllib.parse.urlencode(
+        {
+            "grant_type": "password",
+            "client_id": "admin-cli",
+            "username": os.environ.get("KEYCLOAK_ADMIN", "admin"),
+            "password": os.environ.get("KEYCLOAK_ADMIN_PASSWORD", "admin"),
+        }
+    ).encode()
+    token = call(f"{base}/realms/master/protocol/openid-connect/token", login, {})["access_token"]
+
+    body = {
+        "ifResourceExists": "SKIP",
+        "clients": realm.get("clients", []),
+        "roles": realm.get("roles", {}),
+        "users": realm.get("users", []),
+    }
+    result = call(
+        f"{base}/admin/realms/{realm['realm']}/partialImport",
+        json.dumps(body).encode(),
+        {"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    )
+    added = [f"{r['resourceType'].lower()} {r['resourceName']}" for r in result["results"] if r["action"] == "ADDED"]
+    print("Added: " + ", ".join(added) if added else "Nothing new: the realm already has everything in the file.")
+
+
+if __name__ == "__main__":
+    main()
