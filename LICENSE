@@ -1,0 +1,25 @@
+Copyright (c) 2026 Hansel Omondi. All rights reserved.
+
+This repository and everything in it (source code, documentation, designs and other
+files) is the property of the copyright holder.
+
+The repository is visible so that it can be read and reviewed. Being able to see it does
+not give you a licence to use it. Without prior written permission from the copyright
+holder, you may not:
+
+  - copy, modify, merge or publish any part of it;
+  - distribute, sublicense or sell it, or copies of it;
+  - run it, or a service built from it, for yourself or for anyone else.
+
+GitHub's Terms of Service still let you view the repository and fork it on GitHub. That
+right does not cover any of the uses above.
+
+Contributions are accepted under the terms in CONTRIBUTING.md ("Licence of your
+contributions"). By submitting one, you agree to those terms.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR OTHER DEALINGS
+IN THE SOFTWARE.

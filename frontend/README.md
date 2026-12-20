@@ -29,9 +29,9 @@ On a gym's host (`<slug>.<platform host>`), served from `app/g/[slug]`:
 | --------- | ------------------ | ------------------------------------------------------- |
 | `/`       | everyone           | The gym's public site                                   |
 | `/enter`  | signed in          | "Member login": sends each person to their area by role |
-| `/me`     | members            | Member app                                              |
-| `/admin`  | gym admins         | Admin app (dashboard, people, plans, payments)          |
-| `/staff`  | instructors, staff | Staff app                                               |
+| `/me`     | members            | Member app (home, classes)                              |
+| `/admin`  | gym admins         | Admin app (dashboard, visits, people, schedule, plans…) |
+| `/staff`  | instructors, staff | My week; front desk for staff                           |
 | `/logout` | (both hosts)       | Sign out of both the app and Keycloak                   |
 
 Links inside a gym's pages are paths on its own host (`/admin/people`); links that cross
