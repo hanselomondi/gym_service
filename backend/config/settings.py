@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "drf_spectacular",
+    "drf_spectacular_sidecar",  # Swagger UI and ReDoc served from our static files, not a CDN
     "simple_history",
     # local
     "apps.core",
@@ -128,6 +129,9 @@ OIDC_ISSUER = env.str("OIDC_ISSUER", default="http://localhost:8080/realms/gym-d
 OIDC_AUDIENCE = env.str("OIDC_AUDIENCE", default="gym-api")
 OIDC_JWKS_URL = env.str("OIDC_JWKS_URL", default=f"{OIDC_ISSUER}/protocol/openid-connect/certs")
 OIDC_PLATFORM_ADMIN_ROLE = env.str("OIDC_PLATFORM_ADMIN_ROLE", default="platform_admin")
+# A public OIDC client (PKCE) for the API docs page's Authorize button. Local and dev realms
+# only; empty leaves just the field for pasting a token.
+API_DOCS_OIDC_CLIENT_ID = env.str("API_DOCS_OIDC_CLIENT_ID", default="")
 
 # The API's own Keycloak account, for creating logins and setting passwords
 # (apps.accounts.identity). KEYCLOAK_URL is the server as the API reaches it, which
@@ -225,6 +229,20 @@ SPECTACULAR_SETTINGS = {
         "only through `POST …/{id}/transitions/{name}/`."
     ),
     "VERSION": "1.0.0",
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
+    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True},
+    # Sign-in on the docs page; the matching scheme is added by apps.core.api.schema.
+    "SWAGGER_UI_OAUTH2_CONFIG": (
+        {"clientId": API_DOCS_OIDC_CLIENT_ID, "usePkceWithAuthorizationCodeGrant": True, "scopes": "openid"}
+        if API_DOCS_OIDC_CLIENT_ID
+        else {}
+    ),
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "apps.core.api.schema.add_docs_sign_in",
+    ],
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],  # docs are public
     "SCHEMA_PATH_PREFIX": r"/api/v1",

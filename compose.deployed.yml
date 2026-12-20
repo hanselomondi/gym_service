@@ -58,6 +58,7 @@ services:
       PLATFORM_BASE_DOMAIN: localhost
       OIDC_ISSUER: *issuer
       OIDC_AUDIENCE: gym-api
+      API_DOCS_OIDC_CLIENT_ID: gym-api-docs # the docs page's Authorize button
       # Onboarding: links in SMS/email point at the web app; messages are only logged
       # (read them with `docker compose -f compose.deployed.yml exec api python manage.py outbox`).
       APP_BASE_URL: http://app.localhost

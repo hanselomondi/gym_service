@@ -80,11 +80,18 @@ uv run python manage.py run_scheduled_jobs --every 300  # every 5 minutes until 
 ### Changing the Keycloak realm
 
 Keycloak reads `infra/keycloak/realm-gym-dev.json` only when its database has no `gym-dev`
-realm yet, so editing the file changes nothing on a Keycloak that's already running. Either
-make the same change in the admin console, or start again from empty volumes:
-`docker compose down -v && docker compose up -d`, then `migrate` and `seed_dev`. Add
-`-f compose.deployed.yml` for the Docker stack. Starting again wipes all local data, the
-app database included.
+realm yet, so editing the file changes nothing on a Keycloak that's already running.
+
+- **New clients, roles or users**: `scripts/keycloak-import` adds whatever the file has
+  that the running realm doesn't, and leaves the rest alone. It targets the Docker stack;
+  pass `http://localhost:8080` for `docker compose`.
+- **Changes to existing ones**: make the same change in the admin console, or start again
+  from empty volumes: `docker compose down -v && docker compose up -d`, then `migrate` and
+  `seed_dev`. Add `-f compose.deployed.yml` for the Docker stack. Starting again wipes all
+  local data, the app database included.
+
+The `gym-api-docs` client is what lets the API docs page sign in. It's for local and dev
+realms only; without `API_DOCS_OIDC_CLIENT_ID`, the page only takes a pasted token.
 
 ## How a change gets in
 

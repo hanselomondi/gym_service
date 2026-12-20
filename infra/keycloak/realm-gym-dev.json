@@ -67,6 +67,37 @@
       ]
     },
     {
+      "clientId": "gym-api-docs",
+      "name": "API docs page (dev only)",
+      "description": "Lets the Authorize button on /api/v1/docs/ sign in. Never add it to a production realm.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": ["http://localhost:8000/api/v1/docs/oauth2-redirect.html", "http://api.localhost/api/v1/docs/oauth2-redirect.html"],
+      "webOrigins": ["http://localhost:8000", "http://api.localhost"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience: gym-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "gym-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "gym-api",
       "name": "Gym API (audience only)",
       "enabled": true,
