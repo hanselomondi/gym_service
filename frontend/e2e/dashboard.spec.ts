@@ -2,11 +2,28 @@ import { expect, test } from "@playwright/test";
 
 import { gym, SESSIONS } from "./helpers";
 
+const API = process.env.E2E_API_URL ?? "http://api.localhost";
+
 /** The admin dashboard, on the seeded demo history (seed_dev). */
 test.describe("dashboard", () => {
   test.use({ storageState: SESSIONS["ironworks-admin"] });
 
   test("shows the headline numbers, charts and what needs attention", async ({ page }) => {
+    // A request waiting for an answer of its own: seeded ones close once their day passes.
+    const digits = String(Date.now()).slice(-8);
+    const asked = await page.request.post(`${API}/api/v1/public/gyms/ironworks/visit-requests/`, {
+      data: {
+        name: `Dashboard Visitor ${digits.slice(-4)}`,
+        phone_number: `07${digits}`,
+        preferred_day: new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(
+          new Date(),
+        ),
+        part_of_day: "evening",
+      },
+      headers: { "X-Visitor-IP": `e2e-dashboard-${digits}` },
+    });
+    expect(asked.status()).toBe(201);
+
     await page.goto(gym("ironworks", "/admin"));
 
     const numbers = page.getByRole("region", { name: "Headline numbers" });

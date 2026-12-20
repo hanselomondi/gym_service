@@ -3,7 +3,8 @@
 #
 # Database: Neon (free tier), not Render Postgres. Put the connection strings in
 # the env vars marked `sync: false`; Render asks for them on first deploy.
-# Budget: API and web on free instances ($0), Keycloak on Starter (~$7/month).
+# Budget: API and web on free instances ($0), Keycloak on Starter (~$7/month), the jobs
+# cron on Starter (billed by run time; each run takes seconds).
 
 services:
   - type: web
@@ -58,6 +59,46 @@ services:
         sync: false
       - key: SENTRY_TRACES_SAMPLE_RATE
         value: "1.0"
+
+  # Scheduled jobs: expire memberships and visit requests, check unanswered M-Pesa prompts.
+  # One command does them all; it's idempotent and never runs twice at once.
+  - type: cron
+    name: gym-jobs-dev
+    runtime: docker
+    plan: starter # cron jobs have no free plan; billed by run time (check current pricing)
+    region: frankfurt
+    branch: develop
+    schedule: "*/5 * * * *"
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python manage.py run_scheduled_jobs
+    buildFilter:
+      paths: ["backend/**"]
+    envVars: # the API's settings that the jobs use (payment receipts go by SMS)
+      - key: APP_ENV
+        value: dev
+      - key: DJANGO_SECRET_KEY
+        fromService: { type: web, name: gym-api-dev, envVarKey: DJANGO_SECRET_KEY }
+      - key: DATABASE_URL
+        fromService: { type: web, name: gym-api-dev, envVarKey: DATABASE_URL }
+      - key: FIELD_ENCRYPTION_KEYS
+        fromService: { type: web, name: gym-api-dev, envVarKey: FIELD_ENCRYPTION_KEYS }
+      - key: APP_BASE_URL
+        fromService: { type: web, name: gym-api-dev, envVarKey: APP_BASE_URL }
+      - key: PLATFORM_BASE_DOMAIN
+        fromService: { type: web, name: gym-api-dev, envVarKey: PLATFORM_BASE_DOMAIN }
+      - key: MPESA_GATEWAY
+        fromService: { type: web, name: gym-api-dev, envVarKey: MPESA_GATEWAY }
+      - key: MPESA_CALLBACK_BASE_URL
+        fromService: { type: web, name: gym-api-dev, envVarKey: MPESA_CALLBACK_BASE_URL }
+      - key: SMS_BACKEND
+        fromService: { type: web, name: gym-api-dev, envVarKey: SMS_BACKEND }
+      - key: AFRICASTALKING_USERNAME
+        fromService: { type: web, name: gym-api-dev, envVarKey: AFRICASTALKING_USERNAME }
+      - key: AFRICASTALKING_API_KEY
+        fromService: { type: web, name: gym-api-dev, envVarKey: AFRICASTALKING_API_KEY }
+      - key: SENTRY_DSN
+        fromService: { type: web, name: gym-api-dev, envVarKey: SENTRY_DSN }
 
   - type: web
     name: gym-web-dev

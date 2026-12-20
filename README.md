@@ -126,12 +126,8 @@ payment adds one period, starting the day after the paid-until date (or today if
 lapsed). A month runs to the day before the same date next month (15 Jan to 14 Feb).
 Price changes and retired plans only take effect at a member's next renewal.
 
-Memberships past their paid-until date are marked expired by a command. Until it runs on
-a schedule (Phase 2), run it by hand; it is safe to run more than once:
-
-```bash
-uv run python manage.py expire_subscriptions   # in backend/
-```
+Memberships past their paid-until date are marked expired by a scheduled job within
+minutes of the gym's midnight (see [Scheduled jobs](#scheduled-jobs)).
 
 Door access doesn't depend on the command: it checks the paid dates directly.
 
@@ -166,12 +162,8 @@ Without a public `MPESA_CALLBACK_BASE_URL`, results arrive by asking Daraja inst
 shortcode, the Till number for Buy Goods, the environment and the Go Live keys. The keys are
 stored encrypted with `FIELD_ENCRYPTION_KEYS` and never shown again.
 
-Prompts whose callback never arrives are settled by a command. Until it runs on a schedule
-(Phase 2), it runs whenever someone has the payment open; to run it by hand:
-
-```bash
-uv run python manage.py check_payments   # in backend/
-```
+Prompts whose callback never arrives are settled by a scheduled job, and whenever someone
+has the payment open (see [Scheduled jobs](#scheduled-jobs)).
 
 ## Visit requests
 
@@ -188,17 +180,38 @@ Only admins see and answer requests. One phone number has at most one open reque
 gym; asking again before an answer updates it. The form is rate-limited per visitor
 (`VISIT_REQUEST_THROTTLE_RATE`) and each gym takes at most
 `VISIT_REQUESTS_PER_GYM_PER_DAY` new requests a day. Requests nobody answers close after
-their day; until that runs on a schedule (Phase 2), run it by hand:
-
-```bash
-uv run python manage.py expire_visit_requests   # in backend/
-```
+their day, by a scheduled job (see [Scheduled jobs](#scheduled-jobs)).
 
 A request becomes **Joined** when the visitor is onboarded as a member: from the request's
 **Onboard as member** (which opens the onboarding form filled in), or when anyone is
 onboarded as a member with the same phone number within 60 days of the visit (or of the
 request, if they never came). The Visits page shows how many of the last 30 days' visitors
 joined.
+
+## Scheduled jobs
+
+One command runs every scheduled job. Each run does all of them; they're idempotent and
+cheap, so a gym's memberships expire within minutes of its own midnight wherever it is.
+
+| Job | Does |
+| --- | --- |
+| `expire_subscriptions` | Marks memberships whose paid time has ended as expired |
+| `expire_visit_requests` | Closes visit requests nobody answered before their day |
+| `check_payments` | Asks M-Pesa about prompts still unanswered after a minute |
+
+```bash
+uv run python manage.py run_scheduled_jobs              # once
+uv run python manage.py run_scheduled_jobs --every 300  # every 5 minutes until stopped
+```
+
+- **Docker:** both compose files run it as the `scheduler` service, every 5 minutes.
+- **Render:** the `gym-jobs-dev` Cron Job in `render.yaml` runs it every 5 minutes.
+- A Postgres advisory lock skips a run while another is still going.
+- A failing job is logged and reported to Sentry; the others still run, and the run exits
+  non-zero so it shows as failed.
+
+Each job also has its own command (`expire_subscriptions`, `check_payments`,
+`expire_visit_requests`) for running one by hand.
 
 ## Dashboard
 

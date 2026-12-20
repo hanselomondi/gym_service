@@ -43,7 +43,7 @@ services:
     profiles: ["app"]
     build: ./backend
     env_file: ./backend/.env.example
-    environment:
+    environment: &api-env
       DATABASE_URL: postgres://gym:gym@db:5432/gym
       OIDC_ISSUER: http://localhost:8080/realms/gym-dev
       OIDC_JWKS_URL: http://keycloak:8080/realms/gym-dev/protocol/openid-connect/certs
@@ -52,6 +52,17 @@ services:
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }
+
+  # Scheduled jobs every 5 minutes. When you run the API with `uv run` instead, run
+  # `uv run python manage.py run_scheduled_jobs --every 300` in another terminal if you need them.
+  scheduler:
+    profiles: ["app"]
+    build: ./backend
+    command: ["python", "manage.py", "run_scheduled_jobs", "--every", "300"]
+    env_file: ./backend/.env.example
+    environment: *api-env
+    depends_on:
+      api: { condition: service_started }
 
 volumes:
   pgdata:
