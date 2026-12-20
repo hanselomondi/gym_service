@@ -198,6 +198,7 @@ cheap, so a gym's memberships expire within minutes of its own midnight wherever
 | `expire_subscriptions` | Marks memberships whose paid time has ended as expired |
 | `expire_visit_requests` | Closes visit requests nobody answered before their day |
 | `check_payments` | Asks M-Pesa about prompts still unanswered after a minute |
+| `extend_schedules` | Fills weekly classes and shifts in 12 weeks ahead |
 
 ```bash
 uv run python manage.py run_scheduled_jobs              # once
@@ -228,6 +229,32 @@ The admin home (`GET /api/v1/dashboard/`) shows, in the gym's time zone:
 
 `seed_dev` adds 48 demo members with a year of payments to ironworks, so the charts have
 something to show. They have no logins.
+
+## Schedule and classes
+
+Admins plan the week at **Schedule** (`/admin/schedule`): coached classes and staff shifts.
+
+- **Class types** (Strength, HIIT) are kept by the admin. Each has a description and a
+  usual length. Active ones are listed on the public site as Programs. A retired type
+  can't be scheduled again, but its classes already on the schedule stay.
+- **Once or weekly.** A weekly class or shift is a series. Its items are filled in
+  `WEEKS_AHEAD` (12) weeks ahead, and the `extend_schedules` job keeps that window full.
+  A week that would clash is skipped and logged.
+- **Clashes.** Nobody can have two classes, or two shifts, at the same time. A class
+  during the same person's shift is fine. The API names the clash (409
+  `schedule-clash`), and a Postgres exclusion constraint (`btree_gist`) backs that check.
+- **Changes.** Changing a weekly item asks: just this one, or this and every week after?
+  The second ends the old series the day before and starts a new one. Cancel and
+  Reinstate apply to one day only. Stop repeating removes this one and every later one.
+  Past items never change.
+- **Who sees what.** Admins see the whole gym. Instructors and staff see only their own,
+  on My week (`/staff`). Members see classes on their Classes tab. The public timetable
+  (`GET /api/v1/public/gyms/{slug}/timetable/`) shows the next seven days of classes and
+  never shows shifts.
+- Times are stored in UTC and shown in the gym's time zone. A series keeps its local
+  time, so a 06:00 class stays at 06:00.
+
+`seed_dev` adds four class types and a week of classes and shifts at ironworks.
 
 ## Changing the Keycloak realm
 

@@ -40,6 +40,11 @@
   --color-blue-deep: #14213a;
   --color-blue-edge: #2c4670;
 
+  /* Schedule: shifts sit quieter than lime classes. */
+  --color-shift: #22261a;
+  --color-shift-ink: #e4e7da;
+  --color-shift-edge: #3e4530;
+
   /* Chart series, validated (dataviz validator) against the surface: in the dark-mode
      lightness band, 3:1+ contrast, and distinct for colour-blind readers. Pair them with
      a legend, the 2px gap and a table view. */

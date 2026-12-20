@@ -8,7 +8,7 @@ import { TabLinks } from "./tab-links";
 
 /**
  * Member frame: header with the gym, the member's tabs and their account menu.
- * Classes and Inbox tabs arrive with frontend phase F2.
+ * The Inbox tab arrives with notifications (phase 2c).
  */
 export function MemberShell({
   gymName,
@@ -25,7 +25,13 @@ export function MemberShell({
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-5 px-8 py-3 max-sm:px-4">
           <Wordmark name={gymName} href={base} />
-          <TabLinks label="Member" items={[{ href: base, label: "Home", exact: true }]} />
+          <TabLinks
+            label="Member"
+            items={[
+              { href: base, label: "Home", exact: true },
+              { href: `${base}/classes`, label: "Classes" },
+            ]}
+          />
           <div className="flex items-center gap-3">
             <Initials name={personName} />
             <span className="text-sm text-ink-soft max-sm:hidden">{personName}</span>

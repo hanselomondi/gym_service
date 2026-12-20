@@ -29,9 +29,15 @@ class TestCrossTenant:
         return TENANT_FACTORIES[viewset.model](gym=gym_b)
 
     def test_list_hides_other_gyms(self, prefix, viewset, gym_a, admin_a, foreign_obj, client_for):
-        res = client_for(admin_a, gym_a).get(f"/api/v1/{prefix}/")
+        query = {}
+        if prefix == "schedule":  # needs a date range: the foreign item's day
+            day = foreign_obj.occurs_on.isoformat()
+            query = {"start": day, "end": day}
+        res = client_for(admin_a, gym_a).get(f"/api/v1/{prefix}/", query)
         assert res.status_code == 200
-        assert str(foreign_obj.pk) not in {row["id"] for row in res.json()["results"]}
+        body = res.json()
+        rows = body["results"] if isinstance(body, dict) else body
+        assert str(foreign_obj.pk) not in {row["id"] for row in rows}
 
     @pytest.mark.parametrize("method", ["get", "patch", "put", "delete"])
     def test_detail_is_404(self, prefix, viewset, method, gym_a, admin_a, foreign_obj, client_for):

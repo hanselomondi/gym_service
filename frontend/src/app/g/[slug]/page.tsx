@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Wordmark } from "@/components/app/brand";
+import { Timetable } from "@/components/app/schedule/timetable";
 import { ButtonAnchor, ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
-import { publicApi, type PublicGym, type PublicPlan } from "@/lib/api";
-import { type DurationUnit, formatKes, perDuration } from "@/lib/subscriptions";
+import { publicApi, type PublicGym, type PublicPlan, type PublicTimetable } from "@/lib/api";
+import { lengthLabel, weekDays } from "@/lib/schedule";
+import { type DurationUnit, formatKes, gymToday, perDuration } from "@/lib/subscriptions";
 
 import { AreaLink } from "./area-link";
 import { VisitForm } from "./visit-form";
@@ -15,8 +17,8 @@ export const metadata: Metadata = { title: "Welcome" };
 
 /**
  * A gym's public site. Anyone can open it; sign-up happens at the front desk, so the
- * calls to action are "visit us" and "member login". The timetable, events and the
- * visit-request form are added in later phases, with their APIs.
+ * calls to action are "visit us" and "member login". Programs and the timetable come from
+ * the gym's class types and schedule; events arrive in a later phase.
  */
 export default function GymSitePage({ params }: PageProps<"/g/[slug]">) {
   return (
@@ -29,16 +31,20 @@ export default function GymSitePage({ params }: PageProps<"/g/[slug]">) {
 async function GymSite({ params }: { params: PageProps<"/g/[slug]">["params"] }) {
   const { slug } = await params;
   const client = publicApi();
-  const [{ data: gym }, { data: plans }] = await Promise.all([
+  const [{ data: gym }, { data: plans }, { data: timetable }] = await Promise.all([
     client.GET("/api/v1/public/gyms/{slug}/", { params: { path: { slug } } }),
     client.GET("/api/v1/public/gyms/{slug}/plans/", { params: { path: { slug } } }),
+    client.GET("/api/v1/public/gyms/{slug}/timetable/", { params: { path: { slug } } }),
   ]);
   if (!gym) notFound();
+  const hasClasses = !!timetable && timetable.classes.length > 0;
 
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <Hero gym={gym} />
+      <Hero gym={gym} hasClasses={hasClasses} />
       <Strip gym={gym} />
+      {timetable && timetable.class_types.length > 0 && <Programs timetable={timetable} />}
+      {hasClasses && <ClassTimetable timetable={timetable} />}
       {plans && plans.length > 0 && <Plans gym={gym} plans={plans} />}
       <Joining />
       <Visit gym={gym} />
@@ -76,7 +82,7 @@ function footerLink(href: string, label: string, signedIn: boolean) {
   );
 }
 
-function Hero({ gym }: { gym: PublicGym }) {
+function Hero({ gym, hasClasses }: { gym: PublicGym; hasClasses: boolean }) {
   return (
     <PhotoPlaceholder
       label="training floor, low light"
@@ -86,6 +92,11 @@ function Hero({ gym }: { gym: PublicGym }) {
       <header className="relative z-20 mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-5 px-8 py-7 max-sm:px-4">
         <Wordmark name={gym.name} href="/" className="text-[22px]" />
         <nav aria-label="Main" className="flex flex-wrap gap-8 text-sm font-medium">
+          {hasClasses && (
+            <a href="#timetable" className="hover:text-lime">
+              Timetable
+            </a>
+          )}
           <a href="#plans" className="hover:text-lime">
             Plans
           </a>
@@ -122,9 +133,15 @@ function Hero({ gym }: { gym: PublicGym }) {
           <ButtonLink href="#visit" size="lg">
             Book a visit
           </ButtonLink>
-          <ButtonLink href="#join" size="lg" variant="ghost">
-            How joining works
-          </ButtonLink>
+          {hasClasses ? (
+            <ButtonLink href="#timetable" size="lg" variant="ghost">
+              This week&apos;s classes
+            </ButtonLink>
+          ) : (
+            <ButtonLink href="#join" size="lg" variant="ghost">
+              How joining works
+            </ButtonLink>
+          )}
         </div>
       </div>
     </PhotoPlaceholder>
@@ -145,6 +162,56 @@ function Strip({ gym }: { gym: PublicGym }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The kinds of class the gym runs, from its class types. */
+function Programs({ timetable }: { timetable: PublicTimetable }) {
+  return (
+    <section id="programs" className="scroll-mt-4">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-11 px-8 pt-22 max-sm:px-4">
+        <div className="flex flex-col gap-3.5">
+          <Eyebrow className="text-lime">Programs</Eyebrow>
+          <Heading size="section">Coached classes</Heading>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+          {timetable.class_types.map((type) => (
+            <div
+              key={type.id}
+              className="flex flex-col gap-3 rounded-[18px] border border-line bg-surface px-6.5 py-7"
+            >
+              <h3 className="m-0 display text-[26px]">{type.name}</h3>
+              {type.description && (
+                <p className="m-0 leading-relaxed text-ink-soft">{type.description}</p>
+              )}
+              <span className="mt-auto font-mono text-[13px] text-muted">
+                {lengthLabel(type.minutes ?? 60)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** This week's classes, a day at a time. Shifts are never shown. */
+function ClassTimetable({ timetable }: { timetable: PublicTimetable }) {
+  return (
+    <section id="timetable" className="scroll-mt-4">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-9 px-8 pt-22 max-sm:px-4">
+        <div className="flex flex-col gap-3.5">
+          <Eyebrow className="text-lime">Timetable</Eyebrow>
+          <Heading size="section">This week</Heading>
+          <p className="m-0 text-muted">Every class is included in membership. Just turn up.</p>
+        </div>
+        <Timetable
+          days={weekDays(timetable.start)}
+          today={gymToday()}
+          classes={timetable.classes}
+        />
+      </div>
+    </section>
   );
 }
 

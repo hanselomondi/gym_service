@@ -15,6 +15,7 @@ from apps.core import tenant_context
 from apps.messaging.models import Channel, OutboundMessage
 from apps.payments.gateways import FakeMpesaGateway
 from apps.payments.models import Payment, PaymentState
+from apps.scheduling.models import ClassType, ScheduleItem, Series
 from apps.subscriptions import services as subscription_services
 from apps.subscriptions.models import Subscription, SubscriptionState
 from apps.tenancy.models import Gym, GymMembership
@@ -131,6 +132,10 @@ def test_seed_dev_creates_the_demo_gyms_once(db):
     # A year of history for the dashboard, created once.
     assert User.objects.filter(username__startswith="demo-").count() == 48
     assert Payment.all_tenants.filter(gym=ironworks, state="pending", method="mpesa_prompt").count() == 1
+    # Class types and a weekly timetable, created once; 19 weekly series, 12 weeks each.
+    assert ClassType.all_tenants.filter(gym=ironworks).count() == 4
+    assert Series.all_tenants.filter(gym=ironworks).count() == 19
+    assert ScheduleItem.all_tenants.filter(gym=ironworks).count() >= 19 * 12
 
 
 def test_seed_dev_fills_blanks_on_gyms_seeded_earlier(db):

@@ -139,6 +139,13 @@ describe("FormDialog", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("still opens while the last save's refresh is pending", async () => {
+    const user = userEvent.setup();
+    render(<DialogHarness pending />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "Add plan" })).toBeInTheDocument();
+  });
+
   it("uses a default pending label and can disable only submit", () => {
     const { rerender } = render(
       <FormDialog open onOpenChange={vi.fn()} title="T" submitLabel="Go" pending onSubmit={vi.fn()}>

@@ -19,6 +19,8 @@ from apps.accounts.models import User
 from apps.core import tenant_context
 from apps.payments import services as payments
 from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
+from apps.scheduling import services as schedule
+from apps.scheduling.models import ClassType, ItemKind
 from apps.subscriptions import services as subscriptions
 from apps.subscriptions.models import (
     Dependant,
@@ -40,6 +42,26 @@ PLANS = [
     ("Student", PlanCategory.STUDENT, (1, "month"), 2500, 1, "Students and under-25s, with a valid ID."),
     ("Family of 4", PlanCategory.FAMILY, (1, "month"), 9000, 4, "Up to four people on one membership."),
     ("Day pass", PlanCategory.OTHER, (1, "day"), 500, 1, "One visit, any time we're open."),
+]
+
+CLASS_TYPES = [
+    # name, minutes, description
+    ("Strength", 60, "Coached barbell work in small groups. All levels."),
+    ("HIIT", 45, "Short, hard intervals. Bring water."),
+    ("Boxing", 60, "Pads, footwork and conditioning. Gloves to borrow."),
+    ("Mobility", 45, "Stretching and control for stiff hips and backs."),
+]
+
+WEEK = [
+    # kind, class type or shift title, username, weekdays (Mon = 0), start, minutes
+    (ItemKind.CLASS, "Strength", "ironworks-coach", [0, 2, 4], time(6, 0), 60),
+    (ItemKind.CLASS, "HIIT", "ironworks-coach", [1, 3], time(18, 30), 45),
+    (ItemKind.CLASS, "HIIT", "ironworks-coach", [5], time(8, 0), 60),
+    (ItemKind.CLASS, "Boxing", "ironworks-admin", [1, 3], time(7, 0), 60),
+    (ItemKind.CLASS, "Mobility", "ironworks-admin", [6], time(9, 0), 45),
+    (ItemKind.SHIFT, "Front desk", "ironworks-desk", [0, 1, 2, 3, 4], time(5, 0), 480),
+    (ItemKind.SHIFT, "Floor shift", "ironworks-coach", [0, 2, 4], time(5, 30), 240),
+    (ItemKind.SHIFT, "Floor shift", "ironworks-coach", [1, 3], time(17, 0), 240),
 ]
 
 PEOPLE = [
@@ -107,6 +129,7 @@ class Command(BaseCommand):
         self._seed_logins()
         self._seed_plans(gyms["ironworks"])
         self._seed_visits(gyms["ironworks"])
+        self._seed_schedule(gyms["ironworks"])
         self._seed_history(gyms["ironworks"])
         self.stdout.write(self.style.SUCCESS("Seeded demo gyms: ironworks, kilimani"))
 
@@ -143,6 +166,29 @@ class Command(BaseCommand):
                 visit_at=evening - timedelta(days=2),
             )
         self.stdout.write("visits           ironworks  2 new, 1 booked, 1 visited")
+
+    def _seed_schedule(self, gym: Gym) -> None:
+        """Class types, and a week of classes and shifts repeating from the next one on."""
+        with tenant_context.use_gym(gym):
+            if ClassType.objects.exists():
+                return
+            types = {
+                name: ClassType.objects.create(gym=gym, name=name, minutes=minutes, description=description)
+                for name, minutes, description in CLASS_TYPES
+            }
+            people = {m.user.username: m for m in GymMembership.objects.select_related("user")}
+            tz = ZoneInfo(gym.timezone)
+            now = timezone.now()
+            for kind, name, username, weekdays, start, minutes in WEEK:
+                class_type = types[name] if kind == ItemKind.CLASS else None
+                slot = schedule.Slot(kind, people[username], minutes, class_type, "" if class_type else name)
+                for weekday in weekdays:
+                    day = now.astimezone(tz).date() + timedelta(days=(weekday - now.astimezone(tz).weekday()) % 7)
+                    starts_at = datetime.combine(day, start, tzinfo=tz)
+                    if starts_at <= now:
+                        starts_at += timedelta(weeks=1)
+                    schedule.add(gym, slot, starts_at=starts_at, weekly=True)
+        self.stdout.write(f"schedule         ironworks  {len(CLASS_TYPES)} class types, weekly classes and shifts")
 
     def _seed_history(self, gym: Gym) -> None:
         """A year of demo members paying monthly, so the dashboard has something to show.

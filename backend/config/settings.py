@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     # third party
     "corsheaders",
     "rest_framework",
@@ -65,6 +66,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.visits",
     "apps.reports",
+    "apps.scheduling",
 ]
 
 MIDDLEWARE = [
@@ -237,7 +239,8 @@ SPECTACULAR_SETTINGS = {
         "PlanCategoryEnum": "apps.subscriptions.models.PlanCategory",
         "DurationUnitEnum": "apps.subscriptions.models.DurationUnit",
         "PlanEligibilityEnum": "apps.subscriptions.models.PlanEligibility",
-        "PlanStateEnum": "apps.subscriptions.models.PlanState",
+        # Plans and class types share this set: active or retired.
+        "ActiveRetiredEnum": "apps.subscriptions.models.PlanState",
         "EligibilityRuleEnum": "apps.subscriptions.models.EligibilityRule",
         "EligibilityStateEnum": "apps.subscriptions.models.EligibilityState",
         "SubscriptionStateEnum": "apps.subscriptions.models.SubscriptionState",
@@ -246,6 +249,8 @@ SPECTACULAR_SETTINGS = {
         "PaymentStateEnum": "apps.payments.models.PaymentState",
         "VisitStateEnum": "apps.visits.models.VisitState",
         "PartOfDayEnum": "apps.visits.models.PartOfDay",
+        "ScheduleItemKindEnum": "apps.scheduling.models.ItemKind",
+        "ScheduleItemStateEnum": "apps.scheduling.models.ItemState",
     },
 }
 

@@ -40,7 +40,9 @@ export function FormDialog({
   wide?: boolean;
 }) {
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
+    // While saving it can't be closed. It can still open: after a save closes it, the page
+    // refresh keeps `pending` true for a moment, and a quick reopen must not be lost.
+    <Dialog.Root open={open} onOpenChange={(next) => (next || !pending) && onOpenChange(next)}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-[rgba(5,6,4,.72)]" />

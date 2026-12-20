@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/api/v1/class-types/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List class types
+         * @description All of the gym's class types, by name.
+         */
+        get: operations["class_types_list"];
+        put?: never;
+        /**
+         * Add a class type
+         * @description Admins only.
+         */
+        post: operations["class_types_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-types/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a class type
+         * @description The kinds of class the gym runs (Strength, HIIT). The public site lists active ones.
+         */
+        get: operations["class_types_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a class type
+         * @description Admins only. Renaming changes every class of this type, past and future.
+         */
+        patch: operations["class_types_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/class-types/{id}/transitions/{transition}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire or reinstate a class type
+         * @description `retire`: no new classes of this type; ones already scheduled stay. `reinstate` undoes it. Errors: 409 `invalid-transition`.
+         */
+        post: operations["class_types_transitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/": {
         parameters: {
             query?: never;
@@ -660,6 +728,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/gyms/{slug}/timetable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A gym's timetable, for its public site
+         * @description A week of classes from `start` (default: today, gym time) and the gym's class types. Shifts are never shown. No authentication.
+         */
+        get: operations["public_gyms_timetable_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/gyms/{slug}/visit-requests/": {
         parameters: {
             query?: never;
@@ -714,6 +802,94 @@ export interface paths {
          * @description Sets the person's password and activates their membership. The link then stops working. Errors: 400 `password-rejected` (with the rule in `detail`), 404 `invitation-not-found`, 410 `invitation-expired`, 410 `invitation-used`.
          */
         post: operations["public_invitations_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List classes and shifts
+         * @description Everything scheduled between two days (gym time), cancelled ones included, by start time. Admins see the whole gym; instructors and staff see only their own.
+         */
+        get: operations["schedule_list"];
+        put?: never;
+        /**
+         * Add a class or shift
+         * @description Admins only. Once, or every week (`weekly`). Nobody can have two classes, or two shifts, at the same time; a class during the same person's shift is fine. Errors: 400 `outside-schedule-window`, `cannot-be-booked`, `class-type-retired`; 409 `schedule-clash`.
+         */
+        post: operations["schedule_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a class or shift
+         * @description The gym's classes and staff shifts.
+         */
+        get: operations["schedule_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a class or shift
+         * @description Admins only. `scope: this` changes just this one; `following` changes it and every week after (the weekly series is split here). Past ones don't change. Errors as for adding, plus 409 `schedule-item-started` and `not-repeating`.
+         */
+        patch: operations["schedule_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/schedule/{id}/stop-repeating/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a weekly class or shift
+         * @description Admins only. Removes it from this day on; earlier ones stay. Errors: 409 `not-repeating`, `schedule-item-started`.
+         */
+        post: operations["schedule_stop_repeating_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule/{id}/transitions/{transition}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel or reinstate one class or shift
+         * @description `cancel` this day only (it stays on the schedule, marked cancelled); `reinstate` undoes it. Only before it starts. Errors: 409 `invalid-transition`, `schedule-clash`.
+         */
+        post: operations["schedule_transitions_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -890,6 +1066,12 @@ export interface components {
         AcceptInvitationRequest: {
             password: string;
         };
+        /**
+         * @description * `active` - Active
+         *     * `retired` - Retired
+         * @enum {string}
+         */
+        ActiveRetiredEnum: "active" | "retired";
         AddEligibilityRequest: {
             /**
              * Format: uuid
@@ -910,6 +1092,33 @@ export interface components {
              * @description Student ID: the card's expiry. Without one, 12 months from today.
              */
             card_expiry?: string | null;
+        };
+        AddScheduleItemRequest: {
+            /**
+             * Format: uuid
+             * @description Classes only.
+             */
+            class_type?: string | null;
+            /** @description Shifts only, e.g. "Floor shift". */
+            title?: string;
+            /**
+             * Format: uuid
+             * @description Membership id: an instructor or admin for a class; staff, an instructor or an admin for a shift.
+             */
+            person: string;
+            /**
+             * Format: date-time
+             * @description From now up to 12 weeks ahead.
+             */
+            starts_at: string;
+            /** @description Default for a class: its class type's length. */
+            minutes?: number;
+            kind: components["schemas"]["ScheduleItemKindEnum"];
+            /**
+             * @description Repeat every week at this day and time.
+             * @default false
+             */
+            weekly: boolean;
         };
         Attention: {
             /** @description Visit requests waiting for an answer. */
@@ -941,6 +1150,38 @@ export interface components {
          * @enum {string}
          */
         ChannelEnum: "sms" | "email";
+        /**
+         * @description Rejects references to objects that belong to a different gym.
+         *
+         *     Querysets are tenant-filtered already, but a request body can still carry
+         *     another gym's ID. This check closes that gap for every related field.
+         */
+        ClassType: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            /** @description Shown on the gym's public site. */
+            description?: string;
+            /** @description Usual length; each class can differ. */
+            minutes?: number;
+            readonly state: components["schemas"]["ActiveRetiredEnum"];
+            readonly available_transitions: string[];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description Rejects references to objects that belong to a different gym.
+         *
+         *     Querysets are tenant-filtered already, but a request body can still carry
+         *     another gym's ID. This check closes that gap for every related field.
+         */
+        ClassTypeRequest: {
+            name: string;
+            /** @description Shown on the gym's public site. */
+            description?: string;
+            /** @description Usual length; each class can differ. */
+            minutes?: number;
+        };
         Dashboard: {
             /**
              * Format: date
@@ -1354,6 +1595,43 @@ export interface components {
          * @enum {string}
          */
         PartOfDayEnum: "morning" | "afternoon" | "evening";
+        PatchedChangeScheduleItemRequest: {
+            /**
+             * Format: uuid
+             * @description Classes only.
+             */
+            class_type?: string | null;
+            /** @description Shifts only, e.g. "Floor shift". */
+            title?: string;
+            /**
+             * Format: uuid
+             * @description Membership id: an instructor or admin for a class; staff, an instructor or an admin for a shift.
+             */
+            person?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            minutes?: number;
+            /**
+             * @description `following` only for weekly items.
+             *
+             *     * `this` - Just this one
+             *     * `following` - This one and every week after
+             */
+            scope?: components["schemas"]["ScopeEnum"];
+        };
+        /**
+         * @description Rejects references to objects that belong to a different gym.
+         *
+         *     Querysets are tenant-filtered already, but a request body can still carry
+         *     another gym's ID. This check closes that gap for every related field.
+         */
+        PatchedClassTypeRequest: {
+            name?: string;
+            /** @description Shown on the gym's public site. */
+            description?: string;
+            /** @description Usual length; each class can differ. */
+            minutes?: number;
+        };
         /**
          * @description Rejects references to objects that belong to a different gym.
          *
@@ -1453,6 +1731,15 @@ export interface components {
             /** @description Names of the people this period covers. */
             readonly seats: string[];
         };
+        Person: {
+            /**
+             * Format: uuid
+             * @description Their membership in this gym.
+             */
+            id: string;
+            first_name: string;
+            last_name: string;
+        };
         /**
          * @description Rejects references to objects that belong to a different gym.
          *
@@ -1476,7 +1763,7 @@ export interface components {
             graduates_to?: string | null;
             /** @description Shown on the gym's public site. */
             is_public?: boolean;
-            readonly state: components["schemas"]["PlanStateEnum"];
+            readonly state: components["schemas"]["ActiveRetiredEnum"];
             readonly replaced_by: components["schemas"]["PlanSummary"];
             /** @description Open subscriptions on this plan. */
             readonly subscriber_count: number;
@@ -1538,12 +1825,6 @@ export interface components {
             /** @description Everyone those memberships cover today. */
             people: number;
         };
-        /**
-         * @description * `active` - Active
-         *     * `retired` - Retired
-         * @enum {string}
-         */
-        PlanStateEnum: "active" | "retired";
         PlanSummary: {
             /** Format: uuid */
             readonly id: string;
@@ -1574,6 +1855,27 @@ export interface components {
             };
             /** @description Only for invalid-transition. */
             current_state?: string;
+        };
+        PublicClass: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** Format: uuid */
+            readonly class_type: string;
+            readonly instructor: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            readonly minutes: number;
+            readonly state: components["schemas"]["ScheduleItemStateEnum"];
+        };
+        PublicClassType: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** @description Shown on the gym's public site. */
+            readonly description: string;
+            /** @description Usual length; each class can differ. */
+            readonly minutes: number;
         };
         PublicGym: {
             readonly slug: string;
@@ -1626,6 +1928,16 @@ export interface components {
             /** @description People covered, the holder included. */
             readonly max_seats: number;
             readonly eligibility: components["schemas"]["PlanEligibilityEnum"] | components["schemas"]["BlankEnum"];
+        };
+        PublicTimetable: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** @description Active class types, by name. */
+            class_types: components["schemas"]["PublicClassType"][];
+            /** @description Classes in the week, cancelled ones included. */
+            classes: components["schemas"]["PublicClass"][];
         };
         PublicVisitRequest: {
             name: string;
@@ -1761,6 +2073,48 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "admin" | "instructor" | "staff" | "client";
+        ScheduleItem: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["ScheduleItemKindEnum"];
+            /** @description The class type's name, or the shift's title. */
+            readonly name: string;
+            /**
+             * Format: uuid
+             * @description Classes only.
+             */
+            readonly class_type: string | null;
+            /** @description Shifts only, e.g. "Floor shift". */
+            readonly title: string;
+            readonly person: components["schemas"]["Person"];
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly minutes: number;
+            /** @description Part of a weekly series. */
+            readonly weekly: boolean;
+            readonly state: components["schemas"]["ScheduleItemStateEnum"];
+            readonly available_transitions: string[];
+        };
+        /**
+         * @description * `class` - Class
+         *     * `shift` - Shift
+         * @enum {string}
+         */
+        ScheduleItemKindEnum: "class" | "shift";
+        /**
+         * @description * `scheduled` - Scheduled
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        ScheduleItemStateEnum: "scheduled" | "cancelled";
+        /**
+         * @description * `this` - Just this one
+         *     * `following` - This one and every week after
+         * @enum {string}
+         */
+        ScopeEnum: "this" | "following";
         SubscribeRequest: {
             /**
              * Format: uuid
@@ -1907,6 +2261,330 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    class_types_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassType"][];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    class_types_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassTypeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassType"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    class_types_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this class type. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassType"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    class_types_partial_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this class type. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedClassTypeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassType"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    class_types_transitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this class type. */
+                id: string;
+                transition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassType"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The object's current state does not allow this transition (`invalid-transition`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     dashboard_retrieve: {
         parameters: {
             query?: never;
@@ -4359,6 +5037,66 @@ export interface operations {
             };
         };
     };
+    public_gyms_timetable_retrieve: {
+        parameters: {
+            query?: {
+                /** @description First day, YYYY-MM-DD. */
+                start?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTimetable"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     public_gyms_visit_requests_create: {
         parameters: {
             query?: never;
@@ -4528,6 +5266,401 @@ export interface operations {
             };
             /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    schedule_list: {
+        parameters: {
+            query: {
+                /** @description Last day, inclusive. At most 42 days after `start`. */
+                end: string;
+                /**
+                 * @description * `class` - Class
+                 *     * `shift` - Shift
+                 */
+                kind?: "class" | "shift";
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description Only this membership's classes and shifts. */
+                person?: string;
+                /** @description First day, gym time. */
+                start: string;
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleItem"][];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    schedule_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddScheduleItemRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleItem"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    schedule_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this schedule item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleItem"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    schedule_partial_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this schedule item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChangeScheduleItemRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleItem"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    schedule_stop_repeating_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this schedule item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    schedule_transitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this schedule item. */
+                id: string;
+                transition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleItem"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The object's current state does not allow this transition (`invalid-transition`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from django.contrib import admin
 from django.contrib.auth.models import Group
 from django.urls import reverse
 
+from apps.core import tenant_context
 from apps.core.models import StateTransition
 from apps.messaging.models import Channel, OutboundMessage
 from apps.payments.models import MpesaAccount
+from apps.scheduling import services
+from apps.scheduling.models import ItemKind
 from apps.subscriptions.models import SubscriptionPeriod
 from apps.tenancy.models import GymMembership, Invitation, Role
 
@@ -19,6 +24,7 @@ from .factories import (
     GymMembershipFactory,
     MpesaAccountFactory,
     PaymentFactory,
+    ScheduleItemFactory,
     VisitRequestFactory,
 )
 
@@ -55,6 +61,14 @@ def rows(gym_a, admin_a):
     EligibilityFactory(gym=gym_a)
     MpesaAccountFactory(gym=gym_a)
     VisitRequestFactory(gym=gym_a)
+    with tenant_context.use_gym(gym_a):
+        weekly = ScheduleItemFactory(gym=gym_a)
+        services.add(
+            gym_a,
+            services.Slot(ItemKind.CLASS, weekly.person, 60, weekly.class_type),
+            starts_at=weekly.starts_at + timedelta(hours=2),
+            weekly=True,
+        )
     Group.objects.create(name="Operators")
     OutboundMessage.all_tenants.create(gym=gym_a, channel=Channel.SMS, recipient="+254700000000", body="Hi")
     Invitation.all_tenants.create(
