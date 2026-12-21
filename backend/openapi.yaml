@@ -883,6 +883,882 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/event-registrations/:
+    get:
+      operationId: event_registrations_list
+      description: Admins and front desk. Filter by `event`, or `refund=due` for refunds
+        to send.
+      summary: List event spots
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: query
+        name: event
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: refund
+        schema:
+          enum:
+          - due
+          type: string
+          minLength: 1
+        description: |-
+          `due`: spots with a refund to send.
+
+          * `due` - Money owed back
+      tags:
+      - event-registrations
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Registration'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/event-registrations/{id}/:
+    get:
+      operationId: event_registrations_retrieve
+      description: Spots at events, for the front desk.
+      summary: Get an event spot
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event registration.
+        required: true
+      tags:
+      - event-registrations
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/event-registrations/{id}/refunded/:
+    post:
+      operationId: event_registrations_refunded_create
+      description: 'After sending the money back yourself (M-Pesa or cash), say how
+        in `note`. Every refund owed on this spot is marked sent. Errors: 404 if none
+        is owed.'
+      summary: Mark a refund sent
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event registration.
+        required: true
+      tags:
+      - event-registrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundedRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/event-registrations/{id}/transitions/{transition}/:
+    post:
+      operationId: event_registrations_transitions_create
+      description: '`cancel`: the gym cancels this spot; they''re told, and a paid
+        spot becomes a refund to send. Errors: 409 `invalid-transition`.'
+      summary: Cancel someone's spot
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event registration.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - event-registrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/events/:
+    get:
+      operationId: events_list
+      description: Upcoming events (not ended yet) by default, or `when=past`, or
+        the events running between two days. Members see published and cancelled ones;
+        staff see drafts too.
+      summary: List events
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: …and on or before this one. At most 42 days after `start`.
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Events running on or after this day, gym time.
+      - in: query
+        name: when
+        schema:
+          enum:
+          - upcoming
+          - past
+          type: string
+          default: upcoming
+          minLength: 1
+        description: |-
+          Ignored when `start` and `end` are given.
+
+          * `upcoming` - Not ended yet
+          * `past` - Ended
+      tags:
+      - events
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: events_create
+      description: Admins only. Starts as a draft; publish it to show it to members.
+      summary: Add an event
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWriteRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/events/{id}/:
+    get:
+      operationId: events_retrieve
+      description: Hikes, talks and challenges, and who's going.
+      summary: Get an event
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      tags:
+      - events
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: events_partial_update
+      description: 'Admins only, before it ends. Errors: 409 `event-locked` (price
+        once anyone has registered, or a limit below the spots taken), `event-ended`.'
+      summary: Change an event
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEventWriteRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/events/{id}/check-payment/:
+    post:
+      operationId: events_check_payment_create
+      description: Asks M-Pesa about your pending prompt for this event and returns
+        the event.
+      summary: Check my M-Pesa payment for a spot
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      tags:
+      - events
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/events/{id}/leave/:
+    post:
+      operationId: events_leave_create
+      description: 'Cancels your spot. A paid spot''s fee isn''t refunded. Errors:
+        404 if you have no spot, 409 `invalid-transition` once the event has ended.'
+      summary: Give up my spot
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      tags:
+      - events
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/events/{id}/register/:
+    post:
+      operationId: events_register_create
+      description: 'Free events: you''re going. Paid events: an M-Pesa prompt goes
+        to your phone (or `phone_number`) and the spot is held until it''s answered;
+        poll `check-payment`. Errors: 409 `registration-closed`, `event-full`, `membership-required`,
+        `already-registered`, `payment-in-progress`, `mpesa-not-set-up`; 502 `mpesa-unavailable`.'
+      summary: Take a spot
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/events/{id}/registrations/:
+    get:
+      operationId: events_registrations_list
+      description: Admins and front desk. Every spot, cancelled ones included, oldest
+        first.
+      summary: Who's registered
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      tags:
+      - events
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Registration'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: events_registrations_create
+      description: 'Admins and front desk. For a paid event, record the cash or M-Pesa
+        code you received (`amount_kes` must be the event''s price). Errors: 400 `payment-required`;
+        409 `amount-changed`, `duplicate-mpesa-code` and the same as `register`.'
+      summary: Give someone a spot
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskRegisterRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/events/{id}/transitions/{transition}/:
+    post:
+      operationId: events_transitions_create
+      description: '`publish`: members and the public site see it, and members can
+        register. `cancel` (with a reason, which everyone registered is sent): every
+        spot is cancelled and paid ones become refunds to send. Errors: 409 `invalid-transition`,
+        400 `reason-required`.'
+      summary: Publish or cancel an event
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this event.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -1603,12 +2479,16 @@ paths:
           - failed
           - paid
           - pending
+          - refund_due
+          - refunded
           - voided
         description: |-
           * `pending` - Waiting for M-Pesa
           * `paid` - Paid
           * `failed` - Failed
           * `voided` - Voided
+          * `refund_due` - Refund to send
+          * `refunded` - Refunded
       - in: query
         name: subscription
         schema:
@@ -2054,7 +2934,8 @@ paths:
   /api/v1/payments/summary/:
     get:
       operationId: payments_summary_retrieve
-      description: Paid payments on `day` (default today, gym time), for cashing up.
+      description: 'Money taken on `day` (default today, gym time), for cashing up:
+        membership and event payments, refunds still to send included.'
       summary: Money taken on a day
       parameters:
       - in: header
@@ -2507,6 +3388,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicGym'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/public/gyms/{slug}/events/:
+    get:
+      operationId: public_gyms_events_list
+      description: Published events that haven't ended, featured first, then by start.
+        No authentication.
+      summary: A gym's upcoming events, for its public site
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicEvent'
           description: ''
         '400':
           description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
@@ -3930,9 +4858,14 @@ components:
         expiring_soon:
           type: integer
           description: Memberships ending within 7 days.
+        refunds_to_send:
+          type: integer
+          description: Event fees owed back because the gym cancelled the spot or
+            the event.
       required:
       - expiring_soon
       - prompts_stuck
+      - refunds_to_send
       - visits_waiting
       - visits_waiting_over_a_day
     BlankEnum:
@@ -4242,6 +5175,34 @@ components:
           format: uuid
       required:
       - subscription
+    DeskRegisterRequest:
+      type: object
+      properties:
+        member:
+          type: string
+          format: uuid
+          description: Their membership id (from People).
+        method:
+          allOf:
+          - $ref: '#/components/schemas/RecordPaymentMethodEnum'
+          description: |-
+            Paid events only.
+
+            * `cash` - cash
+            * `mpesa_code` - mpesa_code
+        amount_kes:
+          type: integer
+          minimum: 1
+          description: 'Paid events: the event''s price, confirming exactly that was
+            received.'
+        mpesa_receipt:
+          type: string
+          maxLength: 20
+        phone_number:
+          type: string
+          maxLength: 32
+      required:
+      - member
     DurationUnitEnum:
       enum:
       - day
@@ -4329,6 +5290,190 @@ components:
       description: |-
         * `verified` - Verified
         * `revoked` - Revoked
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          readOnly: true
+          description: Where to meet, e.g. Ngong Hills gate.
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        registration_closes_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Empty: when the event starts. Later lets a challenge take
+            people part-way.'
+        capacity:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 'Most people who can go. Empty: no limit.'
+        price_kes:
+          type: integer
+          readOnly: true
+          description: 0 for a free event.
+        is_featured:
+          type: boolean
+          readOnly: true
+          description: Shown large on the gym's public site.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/EventStateEnum'
+          readOnly: true
+        going_count:
+          type: integer
+          readOnly: true
+          description: Spots taken, including ones waiting for payment.
+        spots_left:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Null when there's no limit.
+        registration_open:
+          type: boolean
+          readOnly: true
+          description: Whether members can register now.
+        my_registration:
+          allOf:
+          - $ref: '#/components/schemas/MyRegistration'
+          nullable: true
+          readOnly: true
+          description: 'Your spot: the one you hold, or else your latest. Null if
+            you never registered.'
+        can_join:
+          type: boolean
+          readOnly: true
+          description: Whether you have the active membership that registering needs.
+        share_text:
+          type: string
+          readOnly: true
+          description: An announcement to paste into the gym's WhatsApp group, or
+            anywhere else.
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - can_join
+      - capacity
+      - created_at
+      - description
+      - ends_at
+      - going_count
+      - id
+      - is_featured
+      - location
+      - my_registration
+      - price_kes
+      - registration_closes_at
+      - registration_open
+      - share_text
+      - spots_left
+      - starts_at
+      - state
+      - title
+    EventPerson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Their membership id.
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone_number:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+      - phone_number
+    EventStateEnum:
+      enum:
+      - draft
+      - published
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `published` - Published
+        * `cancelled` - Cancelled
+    EventWriteRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 2000
+        location:
+          type: string
+          description: Where to meet, e.g. Ngong Hills gate.
+          maxLength: 120
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        registration_closes_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'Empty: when the event starts. Later lets a challenge take
+            people part-way.'
+        capacity:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          nullable: true
+          description: 'Most people who can go. Empty: no limit.'
+        price_kes:
+          type: integer
+          maximum: 250000
+          minimum: 0
+          description: 0 for a free event.
+        is_featured:
+          type: boolean
+          description: Shown large on the gym's public site.
+      required:
+      - ends_at
+      - starts_at
+      - title
     GymMembership:
       type: object
       description: |-
@@ -4570,7 +5715,7 @@ components:
         price_kes:
           type: integer
           readOnly: true
-          description: Price of one period when the payment was made.
+          description: Price of one period, or of the event spot, when paid.
         amount_kes:
           type: integer
           readOnly: true
@@ -4653,6 +5798,37 @@ components:
           minLength: 1
           description: 'Default: the phone number on your account.'
           maxLength: 32
+    MyRegistration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/RegistrationStateEnum'
+          readOnly: true
+        price_kes:
+          type: integer
+          readOnly: true
+          description: The event's price when they registered.
+        payment:
+          allOf:
+          - $ref: '#/components/schemas/SpotPayment'
+          nullable: true
+          readOnly: true
+          description: The latest payment for this spot, if it costs money.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - payment
+      - price_kes
+      - state
     MySubscription:
       type: object
       properties:
@@ -4960,6 +6136,51 @@ components:
           maximum: 600
           minimum: 5
           description: Usual length; each class can differ.
+    PatchedEventWriteRequest:
+      type: object
+      description: |-
+        Rejects references to objects that belong to a different gym.
+
+        Querysets are tenant-filtered already, but a request body can still carry
+        another gym's ID. This check closes that gap for every related field.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 2000
+        location:
+          type: string
+          description: Where to meet, e.g. Ngong Hills gate.
+          maxLength: 120
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        registration_closes_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'Empty: when the event starts. Later lets a challenge take
+            people part-way.'
+        capacity:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          nullable: true
+          description: 'Most people who can go. Empty: no limit.'
+        price_kes:
+          type: integer
+          maximum: 250000
+          minimum: 0
+          description: 0 for a free event.
+        is_featured:
+          type: boolean
+          description: Shown large on the gym's public site.
     PatchedGymMembershipRequest:
       type: object
       description: |-
@@ -5047,7 +6268,7 @@ components:
         price_kes:
           type: integer
           readOnly: true
-          description: Price of one period when the payment was made.
+          description: Price of one period, or of the event spot, when paid.
         amount_kes:
           type: integer
           readOnly: true
@@ -5136,12 +6357,16 @@ components:
       - paid
       - failed
       - voided
+      - refund_due
+      - refunded
       type: string
       description: |-
         * `pending` - Waiting for M-Pesa
         * `paid` - Paid
         * `failed` - Failed
         * `voided` - Voided
+        * `refund_due` - Refund to send
+        * `refunded` - Refunded
     Period:
       type: object
       properties:
@@ -5511,6 +6736,64 @@ components:
       - id
       - minutes
       - name
+    PublicEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          readOnly: true
+          description: Where to meet, e.g. Ngong Hills gate.
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        capacity:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 'Most people who can go. Empty: no limit.'
+        price_kes:
+          type: integer
+          readOnly: true
+          description: 0 for a free event.
+        is_featured:
+          type: boolean
+          readOnly: true
+          description: Shown large on the gym's public site.
+        spots_left:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Null when there's no limit.
+        registration_open:
+          type: boolean
+          readOnly: true
+      required:
+      - capacity
+      - description
+      - ends_at
+      - id
+      - is_featured
+      - location
+      - price_kes
+      - registration_open
+      - spots_left
+      - starts_at
+      - title
     PublicGym:
       type: object
       properties:
@@ -5844,6 +7127,93 @@ components:
       - amount_kes
       - method
       - subscription
+    RefundedRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 1
+          description: How it was sent back, e.g. the refund's M-Pesa code.
+          maxLength: 255
+      required:
+      - note
+    RegisterRequest:
+      type: object
+      properties:
+        phone_number:
+          type: string
+          description: 'Paid events: the phone to prompt. Default: the phone number
+            on your account.'
+          maxLength: 32
+    Registration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event:
+          type: string
+          format: uuid
+          readOnly: true
+        event_title:
+          type: string
+          readOnly: true
+        member:
+          allOf:
+          - $ref: '#/components/schemas/EventPerson'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/RegistrationStateEnum'
+          readOnly: true
+          default: going
+        price_kes:
+          type: integer
+          readOnly: true
+          description: The event's price when they registered.
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpotPayment'
+          readOnly: true
+          description: Newest first.
+        refund_due_kes:
+          type: integer
+          readOnly: true
+          description: Money owed back to them; 0 if none.
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - event
+      - event_title
+      - id
+      - member
+      - payments
+      - price_kes
+      - refund_due_kes
+      - state
+    RegistrationStateEnum:
+      enum:
+      - awaiting_payment
+      - going
+      - cancelled
+      - lapsed
+      type: string
+      description: |-
+        * `awaiting_payment` - Waiting for payment
+        * `going` - Going
+        * `cancelled` - Cancelled
+        * `lapsed` - Payment didn't go through
     Renewal:
       type: object
       properties:
@@ -6002,6 +7372,58 @@ components:
       description: |-
         * `this` - Just this one
         * `following` - This one and every week after
+    SpotPayment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          description: Our receipt number.
+        amount_kes:
+          type: integer
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        mpesa_receipt:
+          type: string
+          readOnly: true
+        failure_reason:
+          type: string
+          readOnly: true
+        refund_note:
+          type: string
+          readOnly: true
+          description: How the refund was sent, e.g. its M-Pesa code.
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_kes
+      - created_at
+      - failure_reason
+      - id
+      - method
+      - mpesa_receipt
+      - paid_at
+      - reference
+      - refund_note
+      - state
     SubscribeRequest:
       type: object
       properties:

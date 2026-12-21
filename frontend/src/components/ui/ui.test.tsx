@@ -4,7 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button, ButtonAnchor, ButtonLink } from "./button";
-import { SelectField, TextField } from "./field";
+import { SelectField, TextAreaField, TextField } from "./field";
 import { describedBy, Field, FieldError, FormDialog } from "./form-dialog";
 import {
   Card,
@@ -48,8 +48,10 @@ describe("fields", () => {
         <SelectField id="role" label="Role">
           <option value="client">Member</option>
         </SelectField>
+        <TextAreaField id="about" label="About" defaultValue="Bring water." />
       </>,
     );
+    expect(screen.getByLabelText("About")).toHaveValue("Bring water.");
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
     expect(screen.getByText("As on their ID")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();

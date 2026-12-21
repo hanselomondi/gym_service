@@ -43,6 +43,9 @@ class AttentionSerializer(serializers.Serializer):
         help_text="M-Pesa prompts still unanswered after 3 minutes. Checking them finds out what happened."
     )
     expiring_soon = serializers.IntegerField(help_text="Memberships ending within 7 days.")
+    refunds_to_send = serializers.IntegerField(
+        help_text="Event fees owed back because the gym cancelled the spot or the event."
+    )
 
 
 class DashboardSerializer(serializers.Serializer):

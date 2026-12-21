@@ -3,10 +3,17 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Wordmark } from "@/components/app/brand";
+import { EventCard } from "@/components/app/events/event-card";
 import { Timetable } from "@/components/app/schedule/timetable";
 import { ButtonAnchor, ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Eyebrow, Heading, PhotoPlaceholder } from "@/components/ui/primitives";
-import { publicApi, type PublicGym, type PublicPlan, type PublicTimetable } from "@/lib/api";
+import {
+  publicApi,
+  type PublicEvent,
+  type PublicGym,
+  type PublicPlan,
+  type PublicTimetable,
+} from "@/lib/api";
 import { lengthLabel, weekDays } from "@/lib/schedule";
 import { type DurationUnit, formatKes, gymToday, perDuration } from "@/lib/subscriptions";
 
@@ -18,7 +25,7 @@ export const metadata: Metadata = { title: "Welcome" };
 /**
  * A gym's public site. Anyone can open it; sign-up happens at the front desk, so the
  * calls to action are "visit us" and "member login". Programs and the timetable come from
- * the gym's class types and schedule; events arrive in a later phase.
+ * the gym's class types and schedule; events from its published events.
  */
 export default function GymSitePage({ params }: PageProps<"/g/[slug]">) {
   return (
@@ -31,20 +38,24 @@ export default function GymSitePage({ params }: PageProps<"/g/[slug]">) {
 async function GymSite({ params }: { params: PageProps<"/g/[slug]">["params"] }) {
   const { slug } = await params;
   const client = publicApi();
-  const [{ data: gym }, { data: plans }, { data: timetable }] = await Promise.all([
-    client.GET("/api/v1/public/gyms/{slug}/", { params: { path: { slug } } }),
-    client.GET("/api/v1/public/gyms/{slug}/plans/", { params: { path: { slug } } }),
-    client.GET("/api/v1/public/gyms/{slug}/timetable/", { params: { path: { slug } } }),
-  ]);
+  const [{ data: gym }, { data: plans }, { data: timetable }, { data: events }] = await Promise.all(
+    [
+      client.GET("/api/v1/public/gyms/{slug}/", { params: { path: { slug } } }),
+      client.GET("/api/v1/public/gyms/{slug}/plans/", { params: { path: { slug } } }),
+      client.GET("/api/v1/public/gyms/{slug}/timetable/", { params: { path: { slug } } }),
+      client.GET("/api/v1/public/gyms/{slug}/events/", { params: { path: { slug } } }),
+    ],
+  );
   if (!gym) notFound();
   const hasClasses = !!timetable && timetable.classes.length > 0;
 
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <Hero gym={gym} hasClasses={hasClasses} />
+      <Hero gym={gym} hasClasses={hasClasses} hasEvents={!!events?.length} />
       <Strip gym={gym} />
       {timetable && timetable.class_types.length > 0 && <Programs timetable={timetable} />}
       {hasClasses && <ClassTimetable timetable={timetable} />}
+      {events && events.length > 0 && <Events events={events} />}
       {plans && plans.length > 0 && <Plans gym={gym} plans={plans} />}
       <Joining />
       <Visit gym={gym} />
@@ -82,7 +93,15 @@ function footerLink(href: string, label: string, signedIn: boolean) {
   );
 }
 
-function Hero({ gym, hasClasses }: { gym: PublicGym; hasClasses: boolean }) {
+function Hero({
+  gym,
+  hasClasses,
+  hasEvents,
+}: {
+  gym: PublicGym;
+  hasClasses: boolean;
+  hasEvents: boolean;
+}) {
   return (
     <PhotoPlaceholder
       label="training floor, low light"
@@ -95,6 +114,11 @@ function Hero({ gym, hasClasses }: { gym: PublicGym; hasClasses: boolean }) {
           {hasClasses && (
             <a href="#timetable" className="hover:text-lime">
               Timetable
+            </a>
+          )}
+          {hasEvents && (
+            <a href="#events" className="hover:text-lime">
+              Events
             </a>
           )}
           <a href="#plans" className="hover:text-lime">
@@ -210,6 +234,48 @@ function ClassTimetable({ timetable }: { timetable: PublicTimetable }) {
           today={gymToday()}
           classes={timetable.classes}
         />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * What's coming up. The featured event leads, with a way in for members and for everyone
+ * else; the rest are cards with when, where, price and spots left.
+ */
+function Events({ events }: { events: PublicEvent[] }) {
+  const featured = events.find((e) => e.is_featured);
+  const rest = events.filter((e) => e !== featured);
+  return (
+    <section id="events" className="scroll-mt-4">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-9 px-8 pt-22 max-sm:px-4">
+        <div className="flex flex-col gap-3.5">
+          <Eyebrow className="text-lime">Events</Eyebrow>
+          <Heading size="section">Coming up</Heading>
+          <p className="m-0 text-muted">Challenges, hikes and workshops, for members.</p>
+        </div>
+        {featured && (
+          <EventCard event={featured} featured>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              {/* A plain link: see ButtonAnchor for why links into sign-in don't use <Link>. */}
+              <ButtonAnchor href="/me/events">Members: join in the app</ButtonAnchor>
+              <a href="#visit" className="text-sm text-lime hover:text-lime-hover">
+                Not a member yet? Book a visit
+              </a>
+            </div>
+          </EventCard>
+        )}
+        {rest.length > 0 && (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
+            {rest.map((event) => (
+              <EventCard key={event.id} event={event}>
+                <a href="/me/events" className="mt-auto text-sm text-lime hover:text-lime-hover">
+                  Members: register in the app
+                </a>
+              </EventCard>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

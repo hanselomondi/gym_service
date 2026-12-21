@@ -16,8 +16,8 @@ export type GridItem = {
   person: { id: string; first_name: string; last_name: string };
 };
 
-/** Lime for classes, quiet olive for shifts; the key above the grid. */
-export function ScheduleLegend() {
+/** Lime for classes, quiet olive for shifts, blue for events; the key above the grid. */
+export function ScheduleLegend({ events = false }: { events?: boolean }) {
   return (
     <ul className="m-0 flex list-none flex-wrap gap-5 p-0 text-[13px] text-ink-soft">
       <li className="flex items-center gap-2">
@@ -31,12 +31,21 @@ export function ScheduleLegend() {
         />
         Shift
       </li>
+      {events && (
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-3 rounded-[3px] border border-blue-edge bg-blue"
+          />
+          Event
+        </li>
+      )}
     </ul>
   );
 }
 
 /**
- * The look of one class or shift: start time (a range for shifts), name and who.
+ * The look of one class, shift or event: start time (a range for shifts), name and who.
  * `who` replaces the person's name, e.g. "You" on someone's own week.
  */
 export function BlockFace({ item, who }: { item: GridItem; who?: string }) {
@@ -48,7 +57,11 @@ export function BlockFace({ item, who }: { item: GridItem; who?: string }) {
       </span>
       <span className={cn("text-sm font-semibold", cancelled && "line-through")}>{item.name}</span>
       <span className="text-xs opacity-80">
-        {cancelled ? "Cancelled" : (who ?? item.person.first_name)}
+        {cancelled
+          ? "Cancelled"
+          : item.kind === "event"
+            ? "Event"
+            : (who ?? item.person.first_name)}
       </span>
     </>
   );
@@ -58,9 +71,9 @@ export function BlockFace({ item, who }: { item: GridItem; who?: string }) {
 export function blockClasses(item: Pick<GridItem, "kind" | "state">): string {
   return cn(
     "flex w-full flex-col gap-0.5 rounded-[10px] border px-3 py-2.5 text-left",
-    item.kind === "class"
-      ? "border-lime bg-lime text-on-lime"
-      : "border-shift-edge bg-shift text-shift-ink",
+    item.kind === "class" && "border-lime bg-lime text-on-lime",
+    item.kind === "shift" && "border-shift-edge bg-shift text-shift-ink",
+    item.kind === "event" && "border-blue-edge bg-blue-deep text-blue",
     item.state === "cancelled" && "opacity-45",
   );
 }

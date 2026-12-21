@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "apps.visits",
     "apps.reports",
     "apps.scheduling",
+    "apps.events",
 ]
 
 MIDDLEWARE = [
@@ -251,6 +252,10 @@ SPECTACULAR_SETTINGS = {
         "PartOfDayEnum": "apps.visits.models.PartOfDay",
         "ScheduleItemKindEnum": "apps.scheduling.models.ItemKind",
         "ScheduleItemStateEnum": "apps.scheduling.models.ItemState",
+        "EventStateEnum": "apps.events.models.EventState",
+        "RegistrationStateEnum": "apps.events.models.RegistrationState",
+        # What the front desk can record by hand, for memberships and event spots alike.
+        "RecordPaymentMethodEnum": ["cash", "mpesa_code"],
     },
 }
 

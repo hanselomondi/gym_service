@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Count, Min
 from django.utils import timezone
 
-from apps.payments.models import Payment, PaymentMethod, PaymentState
+from apps.payments.models import MONEY_IN_STATES, Payment, PaymentMethod, PaymentPurpose, PaymentState
 from apps.subscriptions.models import PlanCategory, Seat, Subscription, SubscriptionPeriod, SubscriptionState
 from apps.subscriptions.services import add_months, gym_today
 from apps.tenancy.models import Gym
@@ -61,6 +61,7 @@ class Attention:
     visits_waiting_over_a_day: int
     prompts_stuck: int
     expiring_soon: int
+    refunds_to_send: int
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,7 @@ def dashboard(gym: Gym) -> Dashboard:
                 state=PaymentState.PENDING, created_at__lt=timezone.now() - PROMPT_STUCK_AFTER
             ).count(),
             expiring_soon=expiring,
+            refunds_to_send=Payment.objects.filter(state=PaymentState.REFUND_DUE).count(),
         ),
     )
 
@@ -118,9 +120,9 @@ def dashboard(gym: Gym) -> Dashboard:
 
 
 def _signup_days(tz: ZoneInfo) -> list[date]:
-    """The day of each holder's first paid payment."""
+    """The day of each holder's first paid membership payment."""
     firsts = (
-        Payment.objects.filter(state=PaymentState.PAID, paid_at__isnull=False)
+        Payment.objects.filter(purpose=PaymentPurpose.MEMBERSHIP, state=PaymentState.PAID, paid_at__isnull=False)
         .values("subscription__holder")
         .annotate(first=Min("paid_at"))
         .values_list("first", flat=True)
@@ -192,7 +194,7 @@ def _expiring(today: date) -> int:
 def _revenue(tz: ZoneInfo, this_month: date) -> list[RevenueMonth]:
     first = add_months(this_month, -(MONTHS_SHOWN - 1))
     since = datetime.combine(first, datetime.min.time(), tzinfo=tz)
-    rows = Payment.objects.filter(state=PaymentState.PAID, paid_at__gte=since).values_list(
+    rows = Payment.objects.filter(state__in=MONEY_IN_STATES, paid_at__gte=since).values_list(
         "paid_at", "method", "amount_kes"
     )
     mpesa: Counter[date] = Counter()

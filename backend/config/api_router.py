@@ -6,6 +6,7 @@ cross-tenant isolation test suite (tests/test_tenant_isolation.py).
 
 from rest_framework.routers import DefaultRouter
 
+from apps.events.api import EventRegistrationViewSet, EventViewSet
 from apps.payments.api import PaymentViewSet
 from apps.scheduling.api import ClassTypeViewSet, ScheduleItemViewSet
 from apps.subscriptions.api import DependantViewSet, EligibilityViewSet, PlanViewSet, SubscriptionViewSet
@@ -24,3 +25,5 @@ router.register("payments", PaymentViewSet, basename="payment")
 router.register("visit-requests", VisitRequestViewSet, basename="visit-request")
 router.register("class-types", ClassTypeViewSet, basename="class-type")
 router.register("schedule", ScheduleItemViewSet, basename="schedule-item")
+router.register("events", EventViewSet, basename="event")
+router.register("event-registrations", EventRegistrationViewSet, basename="event-registration")

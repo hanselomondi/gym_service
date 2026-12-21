@@ -34,6 +34,13 @@ const stateTones: Record<string, Tone> = {
   declined: "neutral",
   no_show: "neutral",
   joined: "strong",
+  draft: "neutral",
+  published: "good",
+  going: "good",
+  awaiting_payment: "info",
+  lapsed: "neutral",
+  refund_due: "warn",
+  refunded: "neutral",
 };
 
 export function toneForState(state: string): Tone {

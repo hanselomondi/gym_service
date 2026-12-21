@@ -37,6 +37,7 @@ export function AdminShell({
     },
     { href: `${base}/people`, label: "People", icon: "people" },
     { href: `${base}/schedule`, label: "Schedule", icon: "calendar" },
+    { href: `${base}/events`, label: "Events", icon: "events" },
     { href: `${base}/plans`, label: "Plans", icon: "plans" },
     { href: `${base}/payments`, label: "Payments", icon: "payments" },
   ];

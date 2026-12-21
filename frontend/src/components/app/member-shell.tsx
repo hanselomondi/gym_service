@@ -30,6 +30,7 @@ export function MemberShell({
             items={[
               { href: base, label: "Home", exact: true },
               { href: `${base}/classes`, label: "Classes" },
+              { href: `${base}/events`, label: "Events" },
             ]}
           />
           <div className="flex items-center gap-3">

@@ -17,8 +17,9 @@ from django.utils import timezone
 from apps.accounts.identity import IdentityProviderError, NewLogin, get_identity_provider
 from apps.accounts.models import User
 from apps.core import tenant_context
+from apps.events.models import Event, EventRegistration, EventState, RegistrationState
 from apps.payments import services as payments
-from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
+from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentPurpose, PaymentState
 from apps.scheduling import services as schedule
 from apps.scheduling.models import ClassType, ItemKind
 from apps.subscriptions import services as subscriptions
@@ -32,6 +33,7 @@ from apps.subscriptions.models import (
     SubscriptionPeriod,
     SubscriptionState,
 )
+from apps.subscriptions.services import has_access
 from apps.tenancy.models import Gym, GymMembership, Role
 from apps.visits import services as visits
 from apps.visits.models import VisitRequest, VisitState
@@ -131,6 +133,7 @@ class Command(BaseCommand):
         self._seed_visits(gyms["ironworks"])
         self._seed_schedule(gyms["ironworks"])
         self._seed_history(gyms["ironworks"])
+        self._seed_events(gyms["ironworks"])
         self.stdout.write(self.style.SUCCESS("Seeded demo gyms: ironworks, kilimani"))
 
     def _seed_visits(self, gym: Gym) -> None:
@@ -189,6 +192,86 @@ class Command(BaseCommand):
                         starts_at += timedelta(weeks=1)
                     schedule.add(gym, slot, starts_at=starts_at, weekly=True)
         self.stdout.write(f"schedule         ironworks  {len(CLASS_TYPES)} class types, weekly classes and shifts")
+
+    def _seed_events(self, gym: Gym) -> None:
+        """This month's challenge, a paid hike with people going, a draft and a past event."""
+        with tenant_context.use_gym(gym):
+            if Event.objects.exists():
+                return
+            tz = ZoneInfo(gym.timezone)
+            today = timezone.now().astimezone(tz).date()
+            first = today.replace(day=1)
+            last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            soon = today + timedelta(days=3)
+            saturday = soon + timedelta(days=(5 - soon.weekday()) % 7)  # at least 3 days away
+
+            def at(day: date, hour: int) -> datetime:
+                return datetime.combine(day, time(hour), tzinfo=tz)
+
+            published = EventState.PUBLISHED
+            challenge = Event.objects.create(
+                gym=gym,
+                title=f"{first:%B} challenge",
+                description="100 sessions as a gym in one month. Every class and floor session counts.",
+                starts_at=at(first, 5),
+                ends_at=at(last, 22),
+                registration_closes_at=at(last, 22),
+                is_featured=True,
+                state=published,
+            )
+            hike = Event.objects.create(
+                gym=gym,
+                title="Ngong Hills hike",
+                description="The bus leaves the gym at 06:30 and is back by 14:00. Bring water and a snack.",
+                location="Ngong Hills gate",
+                starts_at=at(saturday, 7),
+                ends_at=at(saturday, 13),
+                capacity=30,
+                price_kes=1500,
+                state=published,
+            )
+            Event.objects.create(
+                gym=gym,
+                title="New Year bootcamp",
+                description="Three mornings of coached sessions to start the year.",
+                starts_at=at(last + timedelta(days=5), 6),
+                ends_at=at(last + timedelta(days=7), 8),
+                capacity=20,
+                price_kes=2000,
+            )
+            Event.objects.create(
+                gym=gym,
+                title="Mobility workshop",
+                location="Studio",
+                starts_at=at(today - timedelta(weeks=3), 10),
+                ends_at=at(today - timedelta(weeks=3), 12),
+                state=published,
+            )
+            # Written directly, like the history: demo members are never sent receipts.
+            admin = User.objects.get(username="ironworks-admin")
+            demo = GymMembership.objects.filter(user__username__startswith="demo-").select_related("user")
+            active = [m for m in demo.order_by("user__username") if has_access(gym=gym, on=today, user=m.user)]
+            for member in active[:6]:
+                EventRegistration.objects.create(
+                    gym=gym, event=challenge, member=member, price_kes=0, state=RegistrationState.GOING
+                )
+                spot = EventRegistration.objects.create(
+                    gym=gym, event=hike, member=member, price_kes=1500, state=RegistrationState.GOING
+                )
+                Payment.objects.create(
+                    gym=gym,
+                    purpose=PaymentPurpose.EVENT,
+                    registration=spot,
+                    period_count=1,
+                    price_kes=1500,
+                    amount_kes=1500,
+                    method=PaymentMethod.CASH,
+                    state=PaymentState.PAID,
+                    recorded_by=admin,
+                    paid_at=timezone.now(),
+                )
+            going = min(len(active), 6)
+        self.stdout.write(f"events           ironworks  challenge, hike ({going} going), draft, past")
 
     def _seed_history(self, gym: Gym) -> None:
         """A year of demo members paying monthly, so the dashboard has something to show.

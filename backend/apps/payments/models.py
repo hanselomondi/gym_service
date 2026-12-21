@@ -1,15 +1,22 @@
 """Money in: cash at the front desk and M-Pesa, and each gym's M-Pesa account.
 
-A **Payment** pays for one or more periods of a subscription, on the plan the payer chose.
-The amount is always the plan's price times the number of periods; nobody types it. Once
-a payment is `paid`, `services` creates its periods (`SubscriptionPeriod.payment`).
+A **Payment** pays for one of two things (`purpose`):
+
+* a membership: one or more periods of a subscription, on the plan the payer chose. The
+  amount is the plan's price times the number of periods. Once `paid`, `services` creates
+  its periods (`SubscriptionPeriod.payment`).
+* an event spot (`registration`): the event's price, once. Once `paid`, the spot is theirs.
+
+Nobody types an amount.
 
     pending --confirm--> paid --void--> voided
     pending --fail--> failed --confirm_late--> paid
+    paid --owe_refund--> refund_due --mark_refunded--> refunded   (event spots only)
 
 Cash and hand-entered M-Pesa codes are created `paid`. M-Pesa prompts (STK Push) start
 `pending` and are settled by Safaricom's callback or, if that never arrives, by asking
-Daraja for their status. Only `void` is run by a person; the rest run from services.
+Daraja for their status. `void` and `mark_refunded` are run by people; the rest run from
+services. The app can't send M-Pesa money back: staff send a refund themselves, then mark it.
 """
 
 from __future__ import annotations
@@ -33,6 +40,7 @@ MAX_PERIODS_PER_PAYMENT = 12
 MPESA_MAX_AMOUNT_KES = 250_000
 
 _admin = requires_role(Role.ADMIN)
+_staff = requires_role(Role.ADMIN, Role.STAFF)
 
 
 def _system_only(instance: Any, user: Any) -> bool:
@@ -49,11 +57,22 @@ class PaymentMethod(models.TextChoices):
     MPESA_CODE = "mpesa_code", "M-Pesa code"
 
 
+class PaymentPurpose(models.TextChoices):
+    MEMBERSHIP = "membership", "Membership"
+    EVENT = "event", "Event"
+
+
 class PaymentState(models.TextChoices):
     PENDING = "pending", "Waiting for M-Pesa"
     PAID = "paid", "Paid"
     FAILED = "failed", "Failed"
     VOIDED = "voided", "Voided"
+    REFUND_DUE = "refund_due", "Refund to send"
+    REFUNDED = "refunded", "Refunded"
+
+
+# The money arrived and hasn't been given back: what revenue and cashing up count.
+MONEY_IN_STATES = [PaymentState.PAID, PaymentState.REFUND_DUE]
 
 
 class ShortcodeType(models.TextChoices):
@@ -129,7 +148,10 @@ def new_callback_token() -> str:
 
 
 def _is_latest_paid(payment: Any) -> bool:
-    """Only a subscription's most recent paid payment can be voided: its periods are last."""
+    """Only a subscription's most recent paid payment can be voided: its periods are last.
+    Event payments aren't voided; staff cancel the spot instead."""
+    if payment.subscription_id is None:
+        return False
     return not (
         Payment.all_tenants.filter(subscription_id=payment.subscription_id, state=PaymentState.PAID)
         .filter(paid_at__gt=payment.paid_at)
@@ -138,14 +160,35 @@ def _is_latest_paid(payment: Any) -> bool:
 
 
 class Payment(ConcurrentTransitionMixin, TenantScopedModel):
-    subscription = models.ForeignKey("subscriptions.Subscription", on_delete=models.PROTECT, related_name="payments")
+    purpose = models.CharField(max_length=12, choices=PaymentPurpose.choices, default=PaymentPurpose.MEMBERSHIP)
+    subscription = models.ForeignKey(
+        "subscriptions.Subscription",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="payments",
+        help_text="Membership payments only.",
+    )
     plan = models.ForeignKey(
-        "subscriptions.Plan", on_delete=models.PROTECT, related_name="+", help_text="The plan paid for."
+        "subscriptions.Plan",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Membership payments only: the plan paid for.",
+    )
+    registration = models.ForeignKey(
+        "events.EventRegistration",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="payments",
+        help_text="Event payments only: the spot paid for.",
     )
     period_count = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(MAX_PERIODS_PER_PAYMENT)]
     )
-    price_kes = models.PositiveIntegerField(help_text="Price of one period when the payment was made.")
+    price_kes = models.PositiveIntegerField(help_text="Price of one period, or of the event spot, when paid.")
     amount_kes = models.PositiveIntegerField()
     method = models.CharField(max_length=20, choices=PaymentMethod.choices)
     state = FSMField(default=PaymentState.PENDING, choices=PaymentState.choices, protected=True)
@@ -158,6 +201,9 @@ class Payment(ConcurrentTransitionMixin, TenantScopedModel):
     callback_token = models.CharField(max_length=64, default=new_callback_token, editable=False)
     last_checked_at = models.DateTimeField(null=True, blank=True)
     failure_reason = models.CharField(max_length=255, blank=True)
+    refund_note = models.CharField(
+        max_length=255, blank=True, help_text="How the refund was sent, e.g. its M-Pesa code."
+    )
 
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -190,6 +236,23 @@ class Payment(ConcurrentTransitionMixin, TenantScopedModel):
             ),
             models.CheckConstraint(condition=models.Q(state__in=PaymentState.values), name="payment_state_valid"),
             models.CheckConstraint(condition=models.Q(method__in=PaymentMethod.values), name="payment_method_valid"),
+            models.CheckConstraint(condition=models.Q(purpose__in=PaymentPurpose.values), name="payment_purpose_valid"),
+            models.CheckConstraint(
+                condition=models.Q(
+                    purpose=PaymentPurpose.MEMBERSHIP,
+                    subscription__isnull=False,
+                    plan__isnull=False,
+                    registration__isnull=True,
+                )
+                | models.Q(
+                    purpose=PaymentPurpose.EVENT,
+                    subscription__isnull=True,
+                    plan__isnull=True,
+                    registration__isnull=False,
+                    period_count=1,
+                ),
+                name="payment_pays_for_one_thing",
+            ),
         ]
         indexes = [
             models.Index(fields=["gym", "state", "created_at"]),
@@ -220,3 +283,11 @@ class Payment(ConcurrentTransitionMixin, TenantScopedModel):
     )
     def void(self, *, by: object = None, reason: str = "") -> None:
         """Run through `services.void_payment`, which also removes the periods it paid for."""
+
+    @transition(field=state, source=PaymentState.PAID, target=PaymentState.REFUND_DUE, permission=_system_only)
+    def owe_refund(self, *, by: object = None, reason: str = "") -> None:
+        """The gym cancelled what this paid for, so the money goes back."""
+
+    @transition(field=state, source=PaymentState.REFUND_DUE, target=PaymentState.REFUNDED, permission=_staff)
+    def mark_refunded(self, *, by: object = None, reason: str = "") -> None:
+        """Staff sent the money back (in M-Pesa or cash). Run through `events.services`."""

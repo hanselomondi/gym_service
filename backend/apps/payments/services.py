@@ -5,8 +5,9 @@ costs and which dates it covers. The amount is the plan's price times the period
 typed. Cash and hand-entered M-Pesa codes must echo the quoted amount (the person taking the
 money confirms they received exactly that); M-Pesa prompts ask the phone for it.
 
-A payment becomes `paid` in one place, `_settle`, which creates its periods through
-`subscriptions.services.add_period` and queues the receipt. Safaricom's callback and the
+A payment becomes `paid` in one place, `_settle`. For a membership it creates the periods
+through `subscriptions.services.add_period`; for an event spot it hands over to
+`events.services.payment_settled`. Either way it queues the receipt. Safaricom's callback and the
 status check can both arrive for the same prompt; row locks and the state machine make the
 second one a no-op.
 """
@@ -16,7 +17,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, cast
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -48,6 +49,7 @@ from .models import (
     MpesaAccount,
     Payment,
     PaymentMethod,
+    PaymentPurpose,
     PaymentState,
 )
 
@@ -213,8 +215,8 @@ def quote(sub: Subscription, *, plan: Plan | None = None, period_count: int = 1,
 
 
 def _settle(payment: Payment, *, by: Any, receipt: str = "", reason: str = "") -> None:
-    """Mark a locked payment paid and create its periods. Idempotent."""
-    if payment.state == PaymentState.PAID:
+    """Mark a locked payment paid and give the payer what it bought. Idempotent."""
+    if payment.state in (PaymentState.PAID, PaymentState.REFUND_DUE, PaymentState.REFUNDED):
         if receipt and not payment.mpesa_receipt:
             payment.mpesa_receipt = receipt
             payment.save(update_fields=["mpesa_receipt", "updated_at"])
@@ -232,10 +234,16 @@ def _settle(payment: Payment, *, by: Any, receipt: str = "", reason: str = "") -
         payment.mpesa_receipt = receipt
     payment.save()
 
+    if payment.purpose == PaymentPurpose.EVENT:
+        from apps.events.services import payment_settled
+
+        payment_settled(payment, by=by)
+        return
+
     try:
         for _ in range(payment.period_count):
             add_period(
-                payment.subscription,
+                cast("Subscription", payment.subscription),
                 by=by,
                 plan=payment.plan,
                 price_kes=payment.price_kes,
@@ -252,24 +260,31 @@ def _settle(payment: Payment, *, by: Any, receipt: str = "", reason: str = "") -
     _send_receipt(payment)
 
 
-def _send_receipt(payment: Payment) -> None:
-    sub = Subscription.all_tenants.select_related("holder", "gym").get(pk=payment.subscription_id)
-    holder = sub.holder
-    how = {
+def paid_how(payment: Payment) -> str:
+    return {
         PaymentMethod.CASH: "in cash",
         PaymentMethod.MPESA_PROMPT: f"by M-Pesa {payment.mpesa_receipt}".rstrip(),
         PaymentMethod.MPESA_CODE: f"by M-Pesa {payment.mpesa_receipt}",
     }[PaymentMethod(payment.method)]
+
+
+def send_to_person(person: Any, *, gym: Any, subject: str, body: str) -> None:
+    """By SMS if they have a phone number, otherwise by email."""
+    if person.phone_number:
+        send_message(gym=gym, channel=Channel.SMS, to=person.phone_number, body=body)
+    elif person.email:
+        send_message(gym=gym, channel=Channel.EMAIL, to=person.email, subject=subject, body=body)
+
+
+def _send_receipt(payment: Payment) -> None:
+    sub = cast("Subscription", payment.subscription)
     periods = list(payment.periods.order_by("starts_on"))
     covers = f" It covers {periods[0].starts_on:%d %b} to {periods[-1].ends_on:%d %b %Y}." if periods else ""
     body = (
-        f"{sub.gym.name}: we received KES {payment.amount_kes:,} {how} for {payment.plan.name}."
+        f"{sub.gym.name}: we received KES {payment.amount_kes:,} {paid_how(payment)} for {payment.plan.name}."  # type: ignore[union-attr]
         f"{covers} Receipt {payment.reference}."
     )
-    if holder.phone_number:
-        send_message(gym=sub.gym, channel=Channel.SMS, to=holder.phone_number, body=body)
-    elif holder.email:
-        send_message(gym=sub.gym, channel=Channel.EMAIL, to=holder.email, subject="Payment received", body=body)
+    send_to_person(sub.holder, gym=sub.gym, subject="Payment received", body=body)
 
 
 def _fail(payment: Payment, *, reason: str) -> None:
@@ -278,6 +293,10 @@ def _fail(payment: Payment, *, reason: str) -> None:
     payment.fail(reason=reason)
     payment.failure_reason = reason[:255]
     payment.save()
+    if payment.purpose == PaymentPurpose.EVENT:
+        from apps.events.services import payment_failed
+
+        payment_failed(payment)
 
 
 # --- Cash and hand-entered M-Pesa codes -----------------------------------------------------
@@ -340,9 +359,7 @@ def _callback_url(payment: Payment) -> str:
 def request_prompt(sub: Subscription, *, by: Any, plan: Plan | None, period_count: int, phone_number: str) -> Payment:
     """Send an M-Pesa prompt to `phone_number` (E.164) for the quoted amount."""
     sub = Subscription.objects.select_for_update().select_related("holder", "gym", "plan").get(pk=sub.pk)
-    account = MpesaAccount.objects.filter(is_enabled=True).first()
-    if account is None:
-        raise MpesaNotSetUp()
+    account = mpesa_account()
     q = quote(sub, plan=plan, period_count=period_count)
     if q.amount_kes > MPESA_MAX_AMOUNT_KES:
         raise TooMuchForMpesa()
@@ -365,13 +382,26 @@ def request_prompt(sub: Subscription, *, by: Any, plan: Plan | None, period_coun
         phone_number=phone_number,
         recorded_by=by,
     )
+    return _send_prompt(payment, account)
+
+
+def mpesa_account() -> MpesaAccount:
+    """The current gym's M-Pesa account, if it takes payments in the app."""
+    account = MpesaAccount.objects.filter(is_enabled=True).first()
+    if account is None:
+        raise MpesaNotSetUp()
+    return account
+
+
+def _send_prompt(payment: Payment, account: MpesaAccount) -> Payment:
+    """Ask the phone to pay. Call inside the transaction that created `payment`."""
     try:
         sent = get_gateway().send_prompt(
             account,
-            phone=phone_number,
+            phone=payment.phone_number,
             amount_kes=payment.amount_kes,
             reference=payment.reference,
-            description=sub.gym.name,
+            description=payment.gym.name,
             callback_url=_callback_url(payment),
         )
     except GatewayError as exc:
@@ -380,6 +410,65 @@ def request_prompt(sub: Subscription, *, by: Any, plan: Plan | None, period_coun
     payment.merchant_request_id = sent.merchant_request_id
     payment.save(update_fields=["checkout_request_id", "merchant_request_id", "updated_at"])
     return payment
+
+
+# --- Event spots ---------------------------------------------------------------------------
+# The spot is created and locked by `events.services`, which calls these in its transaction.
+
+
+def _event_payment(registration: Any, *, by: Any, method: str, phone_number: str, mpesa_receipt: str = "") -> Payment:
+    return Payment(
+        gym=registration.gym,
+        purpose=PaymentPurpose.EVENT,
+        registration=registration,
+        period_count=1,
+        price_kes=registration.price_kes,
+        amount_kes=registration.price_kes,
+        method=method,
+        phone_number=phone_number,
+        mpesa_receipt=mpesa_receipt,
+        recorded_by=by,
+    )
+
+
+def prompt_for_event(registration: Any, *, by: Any, phone_number: str, account: MpesaAccount) -> Payment:
+    """Send an M-Pesa prompt for a spot that's waiting for payment."""
+    if registration.price_kes > MPESA_MAX_AMOUNT_KES:
+        raise TooMuchForMpesa()
+    payment = _event_payment(registration, by=by, method=PaymentMethod.MPESA_PROMPT, phone_number=phone_number)
+    payment.save()
+    return _send_prompt(payment, account)
+
+
+def record_event_payment(
+    registration: Any, *, by: Any, method: str, amount_kes: int, mpesa_receipt: str = "", phone_number: str = ""
+) -> Payment:
+    """Money for a spot received at the front desk: cash, or an M-Pesa code."""
+    if method not in (PaymentMethod.CASH, PaymentMethod.MPESA_CODE):
+        raise ValueError(f"Can't record a {method} payment by hand")
+    if amount_kes != registration.price_kes:
+        raise AmountChanged(f"A spot is KES {registration.price_kes:,}, not KES {amount_kes:,}.")
+    if mpesa_receipt and Payment.objects.filter(mpesa_receipt=mpesa_receipt).exists():
+        raise DuplicateMpesaCode()
+    payment = _event_payment(registration, by=by, method=method, phone_number=phone_number, mpesa_receipt=mpesa_receipt)
+    try:
+        with transaction.atomic():
+            payment.save()
+    except IntegrityError as exc:
+        raise DuplicateMpesaCode() from exc
+    _settle(payment, by=by, reason="Cash received" if method == PaymentMethod.CASH else "M-Pesa code entered")
+    return payment
+
+
+def send_event_receipt(payment: Payment) -> None:
+    registration = payment.registration
+    person = registration.member.user  # type: ignore[union-attr]
+    event = registration.event  # type: ignore[union-attr]
+    body = (
+        f"{payment.gym.name}: we received KES {payment.amount_kes:,} {paid_how(payment)} for your spot at "
+        f"{event.title}. Receipt {payment.reference}."
+    )
+    send_to_person(person, gym=payment.gym, subject="Payment received", body=body)
 
 
 def _apply_result(payment: Payment, result: PromptResult) -> None:

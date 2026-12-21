@@ -42,3 +42,20 @@ export function SelectField({
     </div>
   );
 }
+
+/** A labelled multi-line input, styled like TextField. */
+export function TextAreaField({
+  id,
+  label,
+  className,
+  ...props
+}: ComponentProps<"textarea"> & { id: string; label: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-[13px] font-semibold text-ink-soft">
+        {label}
+      </label>
+      <textarea id={id} className={cn(control, "py-3 leading-relaxed", className)} {...props} />
+    </div>
+  );
+}

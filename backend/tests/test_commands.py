@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.core import tenant_context
+from apps.events.models import Event, EventRegistration
 from apps.messaging.models import Channel, OutboundMessage
 from apps.payments.gateways import FakeMpesaGateway
 from apps.payments.models import Payment, PaymentState
@@ -136,6 +137,14 @@ def test_seed_dev_creates_the_demo_gyms_once(db):
     assert ClassType.all_tenants.filter(gym=ironworks).count() == 4
     assert Series.all_tenants.filter(gym=ironworks).count() == 19
     assert ScheduleItem.all_tenants.filter(gym=ironworks).count() >= 19 * 12
+    # Events, created once: a featured challenge, a paid hike with six going, a draft, a past one.
+    events = {e.title: e for e in Event.all_tenants.filter(gym=ironworks)}
+    assert len(events) == 4
+    hike = events["Ngong Hills hike"]
+    assert EventRegistration.all_tenants.filter(event=hike, state="going").count() == 6
+    assert Payment.all_tenants.filter(registration__event=hike, state="paid").count() == 6
+    assert sum(e.is_featured for e in events.values()) == 1
+    assert "events           ironworks  challenge, hike (6 going), draft, past" in out
 
 
 def test_seed_dev_fills_blanks_on_gyms_seeded_earlier(db):

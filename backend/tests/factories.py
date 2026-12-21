@@ -4,6 +4,7 @@ import factory
 from factory.django import DjangoModelFactory
 
 from apps.accounts.models import User
+from apps.events.models import Event, EventRegistration, EventState, RegistrationState
 from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
 from apps.scheduling.models import ClassType, ItemKind, ScheduleItem
 from apps.subscriptions.models import Dependant, Eligibility, EligibilityRule, Plan, Subscription
@@ -168,6 +169,37 @@ class ScheduleItemFactory(TenantFactory):
     occurs_on = factory.LazyAttribute(lambda o: o.starts_at.date())
 
 
+class EventFactory(TenantFactory):
+    """A published, free hike next week, 07:00–13:00 UTC."""
+
+    class Meta:
+        model = Event
+
+    gym = factory.SubFactory(GymFactory)
+    title = factory.Sequence(lambda n: f"Hike {n}")
+    location = "Ngong Hills gate"
+    starts_at = factory.LazyFunction(
+        lambda: datetime.datetime.combine(
+            datetime.date.today() + datetime.timedelta(days=7), datetime.time(7), tzinfo=datetime.UTC
+        )
+    )
+    ends_at = factory.LazyAttribute(lambda o: o.starts_at + datetime.timedelta(hours=6))
+    state = EventState.PUBLISHED
+
+
+class EventRegistrationFactory(TenantFactory):
+    """A free spot someone holds."""
+
+    class Meta:
+        model = EventRegistration
+
+    gym = factory.SubFactory(GymFactory)
+    event = factory.SubFactory(EventFactory, gym=factory.SelfAttribute("..gym"))
+    member = factory.SubFactory(GymMembershipFactory, gym=factory.SelfAttribute("..gym"))
+    price_kes = factory.SelfAttribute("event.price_kes")
+    state = RegistrationState.GOING
+
+
 TENANT_FACTORIES = {
     GymMembership: GymMembershipFactory,
     Plan: PlanFactory,
@@ -178,4 +210,6 @@ TENANT_FACTORIES = {
     VisitRequest: VisitRequestFactory,
     ClassType: ClassTypeFactory,
     ScheduleItem: ScheduleItemFactory,
+    Event: EventFactory,
+    EventRegistration: EventRegistrationFactory,
 }

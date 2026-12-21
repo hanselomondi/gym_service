@@ -10,9 +10,11 @@ the platform takes care of members, payments and the weekly timetable.
 - **Public site:** plans, programs, this week's timetable, and a form to book a free visit
   that admins confirm.
 - **Schedule:** coached classes and staff shifts, once or weekly, with clash checks.
+- **Events:** challenges, hikes and workshops, free or paid by M-Pesa, with optional limits
+  and a Share to WhatsApp link.
 - **Dashboard:** sign-ups, active memberships, revenue and what needs attention.
 
-Still to come: events, notifications, the fingerprint door reader and staff clock-in,
+Still to come: notifications, the fingerprint door reader and staff clock-in,
 inventory, expenses and reports. [How the platform works](docs/platform.md) describes what
 exists and the rules each part follows.
 

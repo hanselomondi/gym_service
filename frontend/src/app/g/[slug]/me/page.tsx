@@ -7,7 +7,15 @@ import { Skeleton } from "@/components/app/skeleton";
 import { Card, EmptyState, Eyebrow, Heading } from "@/components/ui/primitives";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { StatusPill } from "@/components/ui/status-pill";
-import { api, type MyPayment, type MySubscription, type Problem } from "@/lib/api";
+import { ButtonLink } from "@/components/ui/button";
+import {
+  api,
+  type Event as GymEvent,
+  type MyPayment,
+  type MySubscription,
+  type Problem,
+} from "@/lib/api";
+import { eventWhen, priceLabel } from "@/lib/events";
 import { problemCode } from "@/lib/problem";
 import { getMe } from "@/lib/session";
 import {
@@ -41,10 +49,11 @@ export default function MemberHome({ params }: PageProps<"/g/[slug]/me">) {
 async function Home({ params }: Pick<PageProps<"/g/[slug]/me">, "params">) {
   const { slug } = await params;
   const client = await api(slug);
-  const [me, mine, payments] = await Promise.all([
+  const [me, mine, payments, events] = await Promise.all([
     getMe(),
     client.GET("/api/v1/my/subscription/"),
     client.GET("/api/v1/my/payments/"),
+    client.GET("/api/v1/events/", { params: { query: { when: "upcoming" } } }),
   ]);
   const name = me?.first_name || me?.username;
 
@@ -82,7 +91,36 @@ async function Home({ params }: Pick<PageProps<"/g/[slug]/me">, "params">) {
         </Heading>
       </div>
       {body}
+      <ComingUp events={(events.data ?? []).filter((e) => e.state === "published").slice(0, 3)} />
     </>
+  );
+}
+
+/** The next few events, with what the member has done about each, and a way to the rest. */
+function ComingUp({ events }: { events: GymEvent[] }) {
+  if (events.length === 0) return null;
+  return (
+    <Card className="flex flex-col gap-4 p-6.5" role="region" aria-label="Coming up">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 display text-[22px]">Coming up</h2>
+        <ButtonLink href="/me/events" variant="quiet">
+          See all events
+        </ButtonLink>
+      </div>
+      <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
+        {events.map((event) => (
+          <li key={event.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="flex flex-col gap-1">
+              <span className="font-semibold">{event.title}</span>
+              <span className="font-mono text-[13px] text-muted">
+                {eventWhen(event)} · {priceLabel(event.price_kes)}
+              </span>
+            </div>
+            {event.my_registration?.state === "going" && <StatusPill state="going" />}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
