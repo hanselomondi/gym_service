@@ -44,9 +44,18 @@ const boxing = {
   ...at("2026-12-23 07:00"),
 };
 
+const hike = {
+  id: "d",
+  kind: "event",
+  name: "Ngong Hills hike",
+  state: "published",
+  person: { id: "", first_name: "", last_name: "" },
+  ...at("2026-12-26 07:00", 360),
+};
+
 describe("WeekGrid", () => {
   it("shows each day with its items in time order", () => {
-    render(<WeekGrid days={days} today="2026-12-23" items={[strength, desk, boxing]} />);
+    render(<WeekGrid days={days} today="2026-12-23" items={[strength, desk, boxing, hike]} />);
 
     const monday = screen.getByRole("region", { name: "Mon 21 Dec" });
     const blocks = within(monday).getAllByRole("listitem");
@@ -56,6 +65,9 @@ describe("WeekGrid", () => {
     ]);
     expect(within(screen.getByRole("region", { name: "Wed 23 Dec" })).getByText("Cancelled"));
     expect(screen.getByText("Wed · Today")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Sat 26 Dec" })).getByRole("listitem"),
+    ).toHaveTextContent("07:00Ngong Hills hikeEvent");
     expect(
       within(screen.getByRole("region", { name: "Sun 27 Dec" })).queryAllByRole("listitem"),
     ).toHaveLength(0);
@@ -78,15 +90,22 @@ describe("WeekGrid", () => {
     expect(screen.getByRole("button", { name: "Open Strength" })).toBeInTheDocument();
   });
 
-  it("colours classes and shifts differently and fades cancelled ones", () => {
+  it("colours classes, shifts and events differently and fades cancelled ones", () => {
     expect(blockClasses(strength)).toContain("bg-lime");
     expect(blockClasses(desk)).toContain("bg-shift");
+    expect(blockClasses(hike)).toContain("bg-blue-deep");
     expect(blockClasses(boxing)).toContain("opacity-45");
   });
 
   it("has a key", () => {
-    render(<ScheduleLegend />);
+    const { rerender } = render(<ScheduleLegend />);
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Class", "Shift"]);
+    rerender(<ScheduleLegend events />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Class",
+      "Shift",
+      "Event",
+    ]);
   });
 });
 

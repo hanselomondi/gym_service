@@ -172,6 +172,7 @@ def test_attention_and_expiring(dashboard, gym_a):
         "visits_waiting_over_a_day": 1,
         "prompts_stuck": 1,
         "expiring_soon": 1,
+        "refunds_to_send": 0,
     }
     assert data["visits_came_last_30_days"] == 1
     assert data["visits_joined_last_30_days"] == 0

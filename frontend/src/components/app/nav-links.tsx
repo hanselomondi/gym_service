@@ -57,6 +57,12 @@ const icons = {
       <path d="M3 9h18M8 2v4M16 2v4" />
     </>
   ),
+  events: (
+    <>
+      <path d="M4 21V4" />
+      <path d="M4 4h12l-2 4 2 4H4" />
+    </>
+  ),
 };
 
 /** Sidebar navigation. The current page is filled lime and marked aria-current. */

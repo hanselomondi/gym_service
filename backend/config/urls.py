@@ -3,6 +3,7 @@ from django.urls import URLPattern, URLResolver, include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 from apps.core.views import healthz
+from apps.events.api import PublicEventsView
 from apps.payments.api import (
     MpesaCallbackView,
     MyPaymentCheckView,
@@ -28,6 +29,7 @@ api_v1: list[URLPattern | URLResolver] = [
         name="public-gym-visit-requests",
     ),
     path("public/gyms/<slug:slug>/timetable/", PublicTimetableView.as_view(), name="public-gym-timetable"),
+    path("public/gyms/<slug:slug>/events/", PublicEventsView.as_view(), name="public-gym-events"),
     path("my/subscription/", MySubscriptionView.as_view(), name="my-subscription"),
     path("my/payments/", MyPaymentsView.as_view(), name="my-payments"),
     path("my/payments/quote/", MyPaymentQuoteView.as_view(), name="my-payment-quote"),

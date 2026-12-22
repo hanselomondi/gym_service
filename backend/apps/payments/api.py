@@ -4,7 +4,7 @@ the member's own payments, and Safaricom's callback."""
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, cast
 
 from django.db.models import Count, Q, Sum
 from django.http import Http404
@@ -30,12 +30,23 @@ from apps.subscriptions.services import gym_today, subscription_of
 from apps.tenancy.models import Gym, Role
 
 from . import services
-from .models import MAX_PERIODS_PER_PAYMENT, MpesaAccount, Payment, PaymentMethod, PaymentState, mpesa_receipt_validator
+from .models import (
+    MAX_PERIODS_PER_PAYMENT,
+    MONEY_IN_STATES,
+    MpesaAccount,
+    Payment,
+    PaymentMethod,
+    PaymentPurpose,
+    PaymentState,
+    mpesa_receipt_validator,
+)
 
 # --- Serializers ----------------------------------------------------------------------------
 
 
 class PaymentSerializer(serializers.ModelSerializer):
+    # Membership payments only, so these are always set.
+    subscription = serializers.UUIDField(source="subscription_id", read_only=True)
     plan = PlanSummarySerializer(read_only=True)
     holder_name = serializers.SerializerMethodField()
     member = serializers.SerializerMethodField(help_text="The payer's membership id (from People).")
@@ -70,12 +81,15 @@ class PaymentSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def _holder(self, payment: Payment) -> Any:
+        return cast("Subscription", payment.subscription).holder  # membership payments only
+
     def get_holder_name(self, payment: Payment) -> str:
-        holder = payment.subscription.holder
+        holder = self._holder(payment)
         return holder.get_full_name() or holder.username
 
     def get_member(self, payment: Payment) -> str | None:
-        holder = payment.subscription.holder
+        holder = self._holder(payment)
         member = next((m for m in holder.gym_memberships.all() if m.gym_id == payment.gym_id), None)
         return str(member.pk) if member else None
 
@@ -273,7 +287,8 @@ class PaymentViewSet(TenantViewSet):
     ordering_fields = ["created_at", "paid_at", "amount_kes"]
 
     def get_queryset(self):
-        return _with_related(super().get_queryset())
+        # Event payments belong to their event (see /events/{id}/registrations/).
+        return _with_related(super().get_queryset().filter(purpose=PaymentPurpose.MEMBERSHIP))
 
     def perform_transition(
         self, obj: Payment, transition: str, *, by: Any, reason: str, data: dict[str, Any]
@@ -374,7 +389,10 @@ class PaymentViewSet(TenantViewSet):
 
     @extend_schema(
         summary="Money taken on a day",
-        description="Paid payments on `day` (default today, gym time), for cashing up.",
+        description=(
+            "Money taken on `day` (default today, gym time), for cashing up: membership and "
+            "event payments, refunds still to send included."
+        ),
         parameters=[],
         responses=DaySummarySerializer,
     )
@@ -386,7 +404,7 @@ class PaymentViewSet(TenantViewSet):
             day = date.fromisoformat(raw) if raw else gym_today(gym)
         except ValueError as exc:
             raise serializers.ValidationError({"day": "Use YYYY-MM-DD."}) from exc
-        paid = Payment.objects.filter(state=PaymentState.PAID, paid_at__date=day)
+        paid = Payment.objects.filter(state__in=MONEY_IN_STATES, paid_at__date=day)
         rows = paid.values("method").annotate(total=Sum("amount_kes"), n=Count("id"))
         by_method = {m: 0 for m in PaymentMethod.values}
         for row in rows:

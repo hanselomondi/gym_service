@@ -21,6 +21,7 @@ from apps.tenancy.models import GymMembership, Invitation, Role
 from .factories import (
     DependantFactory,
     EligibilityFactory,
+    EventRegistrationFactory,
     GymMembershipFactory,
     MpesaAccountFactory,
     PaymentFactory,
@@ -69,6 +70,7 @@ def rows(gym_a, admin_a):
             starts_at=weekly.starts_at + timedelta(hours=2),
             weekly=True,
         )
+    EventRegistrationFactory(gym=gym_a)
     Group.objects.create(name="Operators")
     OutboundMessage.all_tenants.create(gym=gym_a, channel=Channel.SMS, recipient="+254700000000", body="Hi")
     Invitation.all_tenants.create(

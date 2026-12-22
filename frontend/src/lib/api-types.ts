@@ -224,6 +224,238 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/event-registrations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List event spots
+         * @description Admins and front desk. Filter by `event`, or `refund=due` for refunds to send.
+         */
+        get: operations["event_registrations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/event-registrations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an event spot
+         * @description Spots at events, for the front desk.
+         */
+        get: operations["event_registrations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/event-registrations/{id}/refunded/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a refund sent
+         * @description After sending the money back yourself (M-Pesa or cash), say how in `note`. Every refund owed on this spot is marked sent. Errors: 404 if none is owed.
+         */
+        post: operations["event_registrations_refunded_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/event-registrations/{id}/transitions/{transition}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel someone's spot
+         * @description `cancel`: the gym cancels this spot; they're told, and a paid spot becomes a refund to send. Errors: 409 `invalid-transition`.
+         */
+        post: operations["event_registrations_transitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List events
+         * @description Upcoming events (not ended yet) by default, or `when=past`, or the events running between two days. Members see published and cancelled ones; staff see drafts too.
+         */
+        get: operations["events_list"];
+        put?: never;
+        /**
+         * Add an event
+         * @description Admins only. Starts as a draft; publish it to show it to members.
+         */
+        post: operations["events_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an event
+         * @description Hikes, talks and challenges, and who's going.
+         */
+        get: operations["events_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an event
+         * @description Admins only, before it ends. Errors: 409 `event-locked` (price once anyone has registered, or a limit below the spots taken), `event-ended`.
+         */
+        patch: operations["events_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/events/{id}/check-payment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check my M-Pesa payment for a spot
+         * @description Asks M-Pesa about your pending prompt for this event and returns the event.
+         */
+        post: operations["events_check_payment_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/leave/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give up my spot
+         * @description Cancels your spot. A paid spot's fee isn't refunded. Errors: 404 if you have no spot, 409 `invalid-transition` once the event has ended.
+         */
+        post: operations["events_leave_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/register/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a spot
+         * @description Free events: you're going. Paid events: an M-Pesa prompt goes to your phone (or `phone_number`) and the spot is held until it's answered; poll `check-payment`. Errors: 409 `registration-closed`, `event-full`, `membership-required`, `already-registered`, `payment-in-progress`, `mpesa-not-set-up`; 502 `mpesa-unavailable`.
+         */
+        post: operations["events_register_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/registrations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who's registered
+         * @description Admins and front desk. Every spot, cancelled ones included, oldest first.
+         */
+        get: operations["events_registrations_list"];
+        put?: never;
+        /**
+         * Give someone a spot
+         * @description Admins and front desk. For a paid event, record the cash or M-Pesa code you received (`amount_kes` must be the event's price). Errors: 400 `payment-required`; 409 `amount-changed`, `duplicate-mpesa-code` and the same as `register`.
+         */
+        post: operations["events_registrations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/transitions/{transition}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish or cancel an event
+         * @description `publish`: members and the public site see it, and members can register. `cancel` (with a reason, which everyone registered is sent): every spot is cancelled and paid ones become refunds to send. Errors: 409 `invalid-transition`, 400 `reason-required`.
+         */
+        post: operations["events_transitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/": {
         parameters: {
             query?: never;
@@ -589,7 +821,7 @@ export interface paths {
         };
         /**
          * Money taken on a day
-         * @description Paid payments on `day` (default today, gym time), for cashing up.
+         * @description Money taken on `day` (default today, gym time), for cashing up: membership and event payments, refunds still to send included.
          */
         get: operations["payments_summary_retrieve"];
         put?: never;
@@ -700,6 +932,26 @@ export interface paths {
          * @description Name, address, phone and opening hours for a gym's public site. No authentication.
          */
         get: operations["public_gyms_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gyms/{slug}/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A gym's upcoming events, for its public site
+         * @description Published events that haven't ended, featured first, then by start. No authentication.
+         */
+        get: operations["public_gyms_events_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1128,6 +1380,8 @@ export interface components {
             prompts_stuck: number;
             /** @description Memberships ending within 7 days. */
             expiring_soon: number;
+            /** @description Event fees owed back because the gym cancelled the spot or the event. */
+            refunds_to_send: number;
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -1276,6 +1530,24 @@ export interface components {
             /** Format: uuid */
             subscription: string;
         };
+        DeskRegisterRequest: {
+            /**
+             * Format: uuid
+             * @description Their membership id (from People).
+             */
+            member: string;
+            /**
+             * @description Paid events only.
+             *
+             *     * `cash` - cash
+             *     * `mpesa_code` - mpesa_code
+             */
+            method?: components["schemas"]["RecordPaymentMethodEnum"];
+            /** @description Paid events: the event's price, confirming exactly that was received. */
+            amount_kes?: number;
+            mpesa_receipt?: string;
+            phone_number?: string;
+        };
         /**
          * @description * `day` - Day
          *     * `week` - Week
@@ -1318,6 +1590,89 @@ export interface components {
          * @enum {string}
          */
         EligibilityStateEnum: "verified" | "revoked";
+        Event: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            /** @description Where to meet, e.g. Ngong Hills gate. */
+            readonly location: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            /**
+             * Format: date-time
+             * @description Empty: when the event starts. Later lets a challenge take people part-way.
+             */
+            readonly registration_closes_at: string | null;
+            /** @description Most people who can go. Empty: no limit. */
+            readonly capacity: number | null;
+            /** @description 0 for a free event. */
+            readonly price_kes: number;
+            /** @description Shown large on the gym's public site. */
+            readonly is_featured: boolean;
+            readonly state: components["schemas"]["EventStateEnum"];
+            /** @description Spots taken, including ones waiting for payment. */
+            readonly going_count: number;
+            /** @description Null when there's no limit. */
+            readonly spots_left: number | null;
+            /** @description Whether members can register now. */
+            readonly registration_open: boolean;
+            /** @description Your spot: the one you hold, or else your latest. Null if you never registered. */
+            readonly my_registration: components["schemas"]["MyRegistration"] | null;
+            /** @description Whether you have the active membership that registering needs. */
+            readonly can_join: boolean;
+            /** @description An announcement to paste into the gym's WhatsApp group, or anywhere else. */
+            readonly share_text: string;
+            readonly available_transitions: string[];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        EventPerson: {
+            /**
+             * Format: uuid
+             * @description Their membership id.
+             */
+            id: string;
+            first_name: string;
+            last_name: string;
+            phone_number: string;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `published` - Published
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        EventStateEnum: "draft" | "published" | "cancelled";
+        /**
+         * @description Rejects references to objects that belong to a different gym.
+         *
+         *     Querysets are tenant-filtered already, but a request body can still carry
+         *     another gym's ID. This check closes that gap for every related field.
+         */
+        EventWriteRequest: {
+            title: string;
+            description?: string;
+            /** @description Where to meet, e.g. Ngong Hills gate. */
+            location?: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /**
+             * Format: date-time
+             * @description Empty: when the event starts. Later lets a challenge take people part-way.
+             */
+            registration_closes_at?: string | null;
+            /** @description Most people who can go. Empty: no limit. */
+            capacity?: number | null;
+            /** @description 0 for a free event. */
+            price_kes?: number;
+            /** @description Shown large on the gym's public site. */
+            is_featured?: boolean;
+        };
         /**
          * @description Rejects references to objects that belong to a different gym.
          *
@@ -1420,7 +1775,7 @@ export interface components {
             readonly subscription: string;
             readonly plan: components["schemas"]["PlanSummary"];
             readonly period_count: number;
-            /** @description Price of one period when the payment was made. */
+            /** @description Price of one period, or of the event spot, when paid. */
             readonly price_kes: number;
             readonly amount_kes: number;
             readonly method: components["schemas"]["PaymentMethodEnum"];
@@ -1455,6 +1810,17 @@ export interface components {
             period_count: number;
             /** @description Default: the phone number on your account. */
             phone_number?: string;
+        };
+        MyRegistration: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly state: components["schemas"]["RegistrationStateEnum"];
+            /** @description The event's price when they registered. */
+            readonly price_kes: number;
+            /** @description The latest payment for this spot, if it costs money. */
+            readonly payment: components["schemas"]["SpotPayment"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         MySubscription: {
             /** Format: uuid */
@@ -1638,6 +2004,33 @@ export interface components {
          *     Querysets are tenant-filtered already, but a request body can still carry
          *     another gym's ID. This check closes that gap for every related field.
          */
+        PatchedEventWriteRequest: {
+            title?: string;
+            description?: string;
+            /** @description Where to meet, e.g. Ngong Hills gate. */
+            location?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /**
+             * Format: date-time
+             * @description Empty: when the event starts. Later lets a challenge take people part-way.
+             */
+            registration_closes_at?: string | null;
+            /** @description Most people who can go. Empty: no limit. */
+            capacity?: number | null;
+            /** @description 0 for a free event. */
+            price_kes?: number;
+            /** @description Shown large on the gym's public site. */
+            is_featured?: boolean;
+        };
+        /**
+         * @description Rejects references to objects that belong to a different gym.
+         *
+         *     Querysets are tenant-filtered already, but a request body can still carry
+         *     another gym's ID. This check closes that gap for every related field.
+         */
         PatchedGymMembershipRequest: {
             role?: components["schemas"]["RoleEnum"];
         };
@@ -1675,7 +2068,7 @@ export interface components {
             readonly holder_name: string;
             readonly plan: components["schemas"]["PlanSummary"];
             readonly period_count: number;
-            /** @description Price of one period when the payment was made. */
+            /** @description Price of one period, or of the event spot, when paid. */
             readonly price_kes: number;
             readonly amount_kes: number;
             readonly method: components["schemas"]["PaymentMethodEnum"];
@@ -1713,9 +2106,11 @@ export interface components {
          *     * `paid` - Paid
          *     * `failed` - Failed
          *     * `voided` - Voided
+         *     * `refund_due` - Refund to send
+         *     * `refunded` - Refunded
          * @enum {string}
          */
-        PaymentStateEnum: "pending" | "paid" | "failed" | "voided";
+        PaymentStateEnum: "pending" | "paid" | "failed" | "voided" | "refund_due" | "refunded";
         Period: {
             /** Format: uuid */
             readonly id: string;
@@ -1877,6 +2272,27 @@ export interface components {
             /** @description Usual length; each class can differ. */
             readonly minutes: number;
         };
+        PublicEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            /** @description Where to meet, e.g. Ngong Hills gate. */
+            readonly location: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            /** @description Most people who can go. Empty: no limit. */
+            readonly capacity: number | null;
+            /** @description 0 for a free event. */
+            readonly price_kes: number;
+            /** @description Shown large on the gym's public site. */
+            readonly is_featured: boolean;
+            /** @description Null when there's no limit. */
+            readonly spots_left: number | null;
+            readonly registration_open: boolean;
+        };
         PublicGym: {
             readonly slug: string;
             readonly name: string;
@@ -2027,6 +2443,41 @@ export interface components {
             mpesa_receipt?: string;
             phone_number?: string;
         };
+        RefundedRequest: {
+            /** @description How it was sent back, e.g. the refund's M-Pesa code. */
+            note: string;
+        };
+        RegisterRequest: {
+            /** @description Paid events: the phone to prompt. Default: the phone number on your account. */
+            phone_number?: string;
+        };
+        Registration: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly event: string;
+            readonly event_title: string;
+            readonly member: components["schemas"]["EventPerson"];
+            /** @default going */
+            readonly state: components["schemas"]["RegistrationStateEnum"];
+            /** @description The event's price when they registered. */
+            readonly price_kes: number;
+            /** @description Newest first. */
+            readonly payments: components["schemas"]["SpotPayment"][];
+            /** @description Money owed back to them; 0 if none. */
+            readonly refund_due_kes: number;
+            readonly available_transitions: string[];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `awaiting_payment` - Waiting for payment
+         *     * `going` - Going
+         *     * `cancelled` - Cancelled
+         *     * `lapsed` - Payment didn't go through
+         * @enum {string}
+         */
+        RegistrationStateEnum: "awaiting_payment" | "going" | "cancelled" | "lapsed";
         Renewal: {
             plan: components["schemas"]["PlanSummary"];
             /**
@@ -2115,6 +2566,23 @@ export interface components {
          * @enum {string}
          */
         ScopeEnum: "this" | "following";
+        SpotPayment: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Our receipt number. */
+            readonly reference: string;
+            readonly amount_kes: number;
+            readonly method: components["schemas"]["PaymentMethodEnum"];
+            readonly state: components["schemas"]["PaymentStateEnum"];
+            readonly mpesa_receipt: string;
+            readonly failure_reason: string;
+            /** @description How the refund was sent, e.g. its M-Pesa code. */
+            readonly refund_note: string;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         SubscribeRequest: {
             /**
              * Format: uuid
@@ -3184,6 +3652,926 @@ export interface operations {
             };
         };
     };
+    event_registrations_list: {
+        parameters: {
+            query?: {
+                event?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /**
+                 * @description `due`: spots with a refund to send.
+                 *
+                 *     * `due` - Money owed back
+                 */
+                refund?: "due";
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"][];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    event_registrations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    event_registrations_refunded_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundedRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    event_registrations_transitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event registration. */
+                id: string;
+                transition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The object's current state does not allow this transition (`invalid-transition`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_list: {
+        parameters: {
+            query?: {
+                /** @description …and on or before this one. At most 42 days after `start`. */
+                end?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description Events running on or after this day, gym time. */
+                start?: string;
+                /**
+                 * @description Ignored when `start` and `end` are given.
+                 *
+                 *     * `upcoming` - Not ended yet
+                 *     * `past` - Ended
+                 */
+                when?: "upcoming" | "past";
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"][];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_partial_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEventWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_check_payment_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_leave_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_register_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_registrations_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"][];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_registrations_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskRegisterRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    events_transitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this event. */
+                id: string;
+                transition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The object's current state does not allow this transition (`invalid-transition`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     me_retrieve: {
         parameters: {
             query?: never;
@@ -3954,8 +5342,10 @@ export interface operations {
                  *     * `paid` - Paid
                  *     * `failed` - Failed
                  *     * `voided` - Voided
+                 *     * `refund_due` - Refund to send
+                 *     * `refunded` - Refunded
                  */
-                state?: "failed" | "paid" | "pending" | "voided";
+                state?: "failed" | "paid" | "pending" | "refund_due" | "refunded" | "voided";
                 subscription?: string;
             };
             header?: {
@@ -4940,6 +6330,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicGym"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    public_gyms_events_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEvent"][];
                 };
             };
             /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */

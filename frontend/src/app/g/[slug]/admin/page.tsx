@@ -254,6 +254,15 @@ function Attention({ data }: { data: Dashboard }) {
       urgent: true,
     });
   }
+  if (a.refunds_to_send) {
+    items.push({
+      key: "refunds",
+      text: <>{plural(a.refunds_to_send, "event refund")} to send back</>,
+      href: "/admin/events",
+      link: "Events",
+      urgent: true,
+    });
+  }
   if (a.expiring_soon) {
     items.push({
       key: "expiring",

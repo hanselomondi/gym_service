@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { ScheduleLegend, WeekGrid } from "@/components/app/schedule/week-grid";
+import {
+  BlockFace,
+  blockClasses,
+  ScheduleLegend,
+  WeekGrid,
+} from "@/components/app/schedule/week-grid";
 import { Skeleton } from "@/components/app/skeleton";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, Eyebrow, Heading } from "@/components/ui/primitives";
 import { ProblemNotice } from "@/components/ui/problem-notice";
 import { api, type Problem } from "@/lib/api";
-import { addDays, weekDays, weekFrom, weekLabel, weekStart } from "@/lib/schedule";
+import { addDays, gymDay, weekDays, weekFrom, weekLabel, weekStart } from "@/lib/schedule";
 import { gymToday } from "@/lib/subscriptions";
 
 import { ClassTypes } from "./class-types";
@@ -20,6 +25,7 @@ export const metadata: Metadata = { title: "Schedule" };
 /**
  * The gym's week: classes and staff shifts as seven day columns, with week navigation and
  * "+ Add class or shift". Opening a block shows it with Change / Cancel / Stop repeating.
+ * Events starting that week show too, linking to the event.
  * Class types are managed underneath.
  */
 export default function SchedulePage({
@@ -42,8 +48,9 @@ async function Schedule({
   const start = weekFrom(query.week, today);
   const days = weekDays(start);
   const client = await api(slug);
-  const [items, types, people] = await Promise.all([
+  const [items, events, types, people] = await Promise.all([
     client.GET("/api/v1/schedule/", { params: { query: { start, end: days[6] } } }),
+    client.GET("/api/v1/events/", { params: { query: { start, end: days[6] } } }),
     client.GET("/api/v1/class-types/"),
     client.GET("/api/v1/memberships/", { params: { query: { page_size: 200 } } }),
   ]);
@@ -81,6 +88,19 @@ async function Schedule({
       role: p.role,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  // Events that start this week, so nothing gets planned on top of the hike by accident.
+  const eventBlocks = (events.data ?? [])
+    .filter((e) => e.state !== "draft" && days.includes(gymDay(e.starts_at)))
+    .map((e) => ({
+      id: e.id,
+      kind: "event" as const,
+      name: e.title,
+      state: e.state,
+      starts_at: e.starts_at,
+      ends_at: e.ends_at,
+      minutes: 0,
+      person: { id: "", first_name: "", last_name: "" },
+    }));
   // A new one starts on today when this week is shown, otherwise on the week's Monday.
   const defaultDay = days.includes(today) ? today : start;
   const thisWeek = weekStart(today);
@@ -105,21 +125,27 @@ async function Schedule({
             Next week →
           </Link>
         </nav>
-        <ScheduleLegend />
+        <ScheduleLegend events={eventBlocks.length > 0} />
       </div>
       <WeekGrid
         days={days}
         today={today}
-        items={items.data}
-        renderBlock={(item) => (
-          <ItemPanel
-            slug={slug}
-            item={item}
-            today={today}
-            classTypes={classTypes}
-            people={bookable}
-          />
-        )}
+        items={[...items.data, ...eventBlocks]}
+        renderBlock={(item) =>
+          item.kind === "event" ? (
+            <Link href={`/admin/events/${item.id}`} className={blockClasses(item)}>
+              <BlockFace item={item} />
+            </Link>
+          ) : (
+            <ItemPanel
+              slug={slug}
+              item={item}
+              today={today}
+              classTypes={classTypes}
+              people={bookable}
+            />
+          )
+        }
       />
       <p className="m-0 text-sm text-muted">
         Nobody can be booked for two things at once: an overlapping class, or an overlapping shift,

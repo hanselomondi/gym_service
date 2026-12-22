@@ -119,6 +119,36 @@ Admins plan the week at **Schedule**: coached classes and staff shifts.
 Times are stored in UTC and shown in the gym's time zone. A weekly series keeps its local
 time, so a 06:00 class stays at 06:00.
 
+## Events
+
+Admins add challenges, hikes and workshops at **Events**. Each has a start and an end,
+which can be hours or weeks apart: a month-long challenge is just a long event, with no
+progress tracking.
+
+- **Draft, then published.** A new event is a draft that only staff see. Publishing puts
+  it in members' Events tab and on the public site. Featured events lead both lists.
+- **Who can register.** Members whose membership is active today (the same rule as the
+  door). Others see events and are told to renew. Registration closes when the event
+  starts, or at an earlier time the admin sets.
+- **Spots.** A limit is optional. When it's reached the button says Full; there is no
+  waiting list. Once someone has a spot, the price can't change and the limit can't drop
+  below the spots taken.
+- **Paid events** are paid with an M-Pesa prompt from the member's phone. The spot is held
+  while the prompt is out and given up if it fails. The desk can also give a spot for cash
+  or an M-Pesa code. Each payment sends a receipt.
+- **Cancelling.** A member who gives up a paid spot gets no refund. When the gym cancels
+  someone's spot, or the whole event (with a reason, sent to everyone by SMS), each payment
+  becomes a refund to send. The app can't send money back, so admins send it themselves and
+  mark each one refunded with a note, such as the M-Pesa code. Money that arrives after a
+  spot was lost is listed the same way.
+- **Share to WhatsApp.** After publishing or cancelling, the event page offers a WhatsApp
+  link with the announcement filled in, for the gym's own group. Nothing is sent until the
+  admin picks the chat and presses send.
+
+Event payments are kept apart from membership payments: they don't count as sign-ups, and
+they show on their event rather than under Payments. Revenue counts them until refunded.
+The admin schedule shows events starting that week.
+
 ## Dashboard
 
 The admin home shows, in the gym's time zone:
@@ -130,7 +160,7 @@ The admin home shows, in the gym's time zone:
   covers.
 - **Revenue**: paid payments by the month they were paid, split M-Pesa and cash.
 - **Needs attention**: visit requests waiting, M-Pesa prompts unanswered after 3 minutes,
-  and memberships ending within 7 days.
+  event refunds to send, and memberships ending within 7 days.
 
 ## Scheduled jobs
 
@@ -153,5 +183,5 @@ minutes of its own midnight wherever it is.
 
 ## Still to come
 
-Events, notifications (broadcast and by segment), the ZKTeco door reader and staff
-clock-in, inventory, expenses and reports.
+Notifications (broadcast and by segment), the ZKTeco door reader and staff clock-in,
+inventory, expenses and reports.
