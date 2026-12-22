@@ -19,6 +19,9 @@ from rest_framework import status
 
 from apps.core import tenant_context
 from apps.core.api.errors import ProblemError
+from apps.notifications import audiences
+from apps.notifications.models import Audience, NotificationKind
+from apps.notifications.services import notify
 from apps.subscriptions.services import gym_today
 from apps.tenancy.models import Gym, GymMembership, Role
 
@@ -104,6 +107,50 @@ def _check_when(gym: Gym, starts_at: datetime) -> None:
 
 def _when(gym: Gym, starts_at: datetime) -> str:
     return f"{starts_at.astimezone(_tz(gym)):%a %-d %b, %H:%M}"
+
+
+def _weekly(gym: Gym, starts_at: datetime) -> str:
+    return f"{starts_at.astimezone(_tz(gym)):%A}s"
+
+
+def _day(day: date) -> str:
+    return f"{day:%a %-d %b}"
+
+
+# --- Telling people ----------------------------------------------------------------------
+
+MEMBERS_NOTICE_DAYS = 7
+
+
+def _announce(item: ScheduleItem, *, title: str, body: str, staff: list[GymMembership]) -> None:
+    """Tell the staff involved, and, for a class in the coming week, every member with an
+    active plan. Inbox and push only: changes never cost SMS."""
+    gym = item.gym
+    kind = NotificationKind.CLASS_CHANGE if item.kind == ItemKind.CLASS else NotificationKind.SHIFT_CHANGE
+    people = list({p.pk: p for p in staff}.values())
+    notify(gym=gym, users=[p.user for p in people], kind=kind, title=title, body=body, link="/staff")
+    if item.kind == ItemKind.CLASS and item.starts_at <= timezone.now() + timedelta(days=MEMBERS_NOTICE_DAYS):
+        members = audiences.resolve(gym, audiences.Target(Audience.ACTIVE_MEMBERS))
+        notify(gym=gym, users=[m.user for m in members], kind=kind, title=title, body=body, link="/me/classes")
+
+
+def _what_changed(before: dict[str, Any], item: ScheduleItem, *, weekly: bool) -> str:
+    gym = item.gym
+    parts = []
+    if before["name"] != item.name:
+        parts.append(f"It's now {item.name}.")
+    if before["starts_at"] != item.starts_at:
+        when = f"{item.starts_at.astimezone(_tz(gym)):%H:%M}" if weekly else _when(gym, item.starts_at)
+        parts.append(f"It now starts {when}.")
+    if before["minutes"] != item.minutes:
+        parts.append(f"It now runs {item.minutes} minutes.")
+    if before["person"] != item.person_id:
+        parts.append(f"It's now with {item.person.user.first_name}.")
+    return " ".join(parts)
+
+
+def _snapshot(item: ScheduleItem) -> dict[str, Any]:
+    return {"name": item.name, "starts_at": item.starts_at, "minutes": item.minutes, "person": item.person_id}
 
 
 # --- Checks -----------------------------------------------------------------------------
@@ -210,19 +257,31 @@ def add(gym: Gym, slot: Slot, *, starts_at: datetime, weekly: bool) -> ScheduleI
     _check_when(gym, starts_at)
     if weekly:
         series = _start_series(gym, slot, starts_at)
-        return _fill(series, first=series.starts_on)[0]
-    ends_at = starts_at + timedelta(minutes=slot.minutes)
-    _clash(gym, slot, [(starts_at, ends_at)], ignore=[])
-    return ScheduleItem.objects.create(
+        item = _fill(series, first=series.starts_on)[0]
+        when = f"{_weekly(gym, starts_at)} at {starts_at.astimezone(_tz(gym)):%H:%M}, from {_day(item.occurs_on)}"
+    else:
+        ends_at = starts_at + timedelta(minutes=slot.minutes)
+        _clash(gym, slot, [(starts_at, ends_at)], ignore=[])
+        item = ScheduleItem.objects.create(
+            gym=gym,
+            occurs_on=starts_at.astimezone(_tz(gym)).date(),
+            starts_at=starts_at,
+            ends_at=ends_at,
+            kind=slot.kind,
+            class_type=slot.class_type,
+            title=slot.title,
+            person=slot.person,
+        )
+        when = _when(gym, starts_at)
+    notify(
         gym=gym,
-        occurs_on=starts_at.astimezone(_tz(gym)).date(),
-        starts_at=starts_at,
-        ends_at=ends_at,
-        kind=slot.kind,
-        class_type=slot.class_type,
-        title=slot.title,
-        person=slot.person,
+        users=[slot.person.user],
+        kind=NotificationKind.CLASS_CHANGE if slot.kind == ItemKind.CLASS else NotificationKind.SHIFT_CHANGE,
+        title=f"You're on {item.name}",
+        body=f"{when}, {slot.minutes} minutes.",
+        link="/staff",
     )
+    return item
 
 
 # --- Changing ---------------------------------------------------------------------------
@@ -254,6 +313,8 @@ def change(item: ScheduleItem, *, scope: Scope, starts_at: datetime | None = Non
     _check_slot(slot)
     _check_when(gym, starts_at)
 
+    before = _snapshot(item)
+    old_person = item.person
     if scope == "this":
         if item.state == ItemState.SCHEDULED:
             _clash(gym, slot, [(starts_at, starts_at + timedelta(minutes=slot.minutes))], ignore=[item.pk])
@@ -262,11 +323,20 @@ def change(item: ScheduleItem, *, scope: Scope, starts_at: datetime | None = Non
         if item.series_id is None:  # a weekly one keeps its series day, even when moved
             item.occurs_on = starts_at.astimezone(_tz(gym)).date()
         item.save()
+        changed = _what_changed(before, item, weekly=False)
+        if changed and item.state == ItemState.SCHEDULED:
+            title = f"{before['name']} on {_when(gym, before['starts_at'])} has changed"
+            _announce(item, title=title, body=changed, staff=[old_person, item.person])
         return item
 
     _end_series(item.series, before=item.occurs_on)  # type: ignore[arg-type]  # checked above
     series = _start_series(gym, slot, starts_at)
-    return _fill(series, first=series.starts_on)[0]
+    first = _fill(series, first=series.starts_on)[0]
+    changed = _what_changed(before, first, weekly=True)
+    if changed:
+        title = f"{before['name']} on {_weekly(gym, before['starts_at'])} changes from {_day(first.occurs_on)}"
+        _announce(first, title=title, body=changed, staff=[old_person, first.person])
+    return first
 
 
 def _end_series(series: Series, *, before: date) -> None:
@@ -286,7 +356,20 @@ def stop_repeating(item: ScheduleItem) -> None:
         raise NotRepeating()
     if item.starts_at <= timezone.now():
         raise AlreadyStarted()
+    title = f"{item.name} on {_weekly(item.gym, item.starts_at)} stops from {_day(item.occurs_on)}"
     _end_series(item.series, before=item.occurs_on)
+    _announce(item, title=title, body="It no longer repeats. Earlier ones went ahead as planned.", staff=[item.person])
+
+
+def cancel(item: ScheduleItem, *, by: Any, reason: str = "") -> ScheduleItem:
+    """Cancel just this day, and tell the people it affects."""
+    item.cancel(by=by, reason=reason)
+    item.save()
+    body = f"{reason.strip().rstrip('.')}." if reason.strip() else "It's off, just this once."
+    _announce(
+        item, title=f"{item.name} on {_when(item.gym, item.starts_at)} is cancelled", body=body, staff=[item.person]
+    )
+    return item
 
 
 def reinstate(item: ScheduleItem, *, by: Any, reason: str = "") -> ScheduleItem:
@@ -295,6 +378,12 @@ def reinstate(item: ScheduleItem, *, by: Any, reason: str = "") -> ScheduleItem:
     _clash(item.gym, slot, [(item.starts_at, item.ends_at)], ignore=[item.pk])
     item.reinstate(by=by, reason=reason)
     item.save()
+    _announce(
+        item,
+        title=f"{item.name} on {_when(item.gym, item.starts_at)} is back on",
+        body="It goes ahead as planned.",
+        staff=[item.person],
+    )
     return item
 
 

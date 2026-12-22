@@ -67,6 +67,27 @@ Prompts then go to real phones through the sandbox, and no money moves. Without 
 `MPESA_CALLBACK_BASE_URL`, results come from asking Daraja instead of from callbacks.
 Never commit keys: `backend/.env` is ignored by git for that reason.
 
+### Push notifications
+
+Push is off until the API has a VAPID key pair; the inbox works either way. To try it, make
+a pair and put both lines in `backend/.env` (each environment gets its own pair, kept with
+the other secrets):
+
+```bash
+uv run python -c "
+from cryptography.hazmat.primitives import serialization as s
+from py_vapid import Vapid
+from py_vapid.utils import b64urlencode
+v = Vapid(); v.generate_keys()
+print('VAPID_PUBLIC_KEY=' + b64urlencode(v.public_key.public_bytes(s.Encoding.X962, s.PublicFormat.UncompressedPoint)))
+print('VAPID_PRIVATE_KEY=' + b64urlencode(v.private_key.private_numbers().private_value.to_bytes(32, 'big')))
+"
+```
+
+Then turn notifications on from a member's Inbox. Browsers only allow push on `https` or
+`localhost`, and iPhones only from the app added to the home screen. Changing the pair
+stops push on every device until each turns it on again.
+
 ### Scheduled jobs
 
 Both compose files run the jobs every 5 minutes as the `scheduler` service. To run them

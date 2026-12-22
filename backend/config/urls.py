@@ -4,6 +4,16 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, Spec
 
 from apps.core.views import healthz
 from apps.events.api import PublicEventsView
+from apps.notifications.api import (
+    MyNotificationReadView,
+    MyNotificationSettingsView,
+    MyNotificationsReadAllView,
+    MyNotificationsView,
+    MyPushSubscriptionForgetView,
+    MyPushSubscriptionsView,
+    MyUnreadView,
+    PublicPushKeyView,
+)
 from apps.payments.api import (
     MpesaCallbackView,
     MyPaymentCheckView,
@@ -35,6 +45,18 @@ api_v1: list[URLPattern | URLResolver] = [
     path("my/payments/quote/", MyPaymentQuoteView.as_view(), name="my-payment-quote"),
     path("my/payments/mpesa-prompt/", MyPaymentPromptView.as_view(), name="my-payment-prompt"),
     path("my/payments/<uuid:pk>/check/", MyPaymentCheckView.as_view(), name="my-payment-check"),
+    path("my/notifications/", MyNotificationsView.as_view(), name="my-notifications"),
+    path("my/notifications/unread/", MyUnreadView.as_view(), name="my-notifications-unread"),
+    path("my/notifications/read-all/", MyNotificationsReadAllView.as_view(), name="my-notifications-read-all"),
+    path("my/notifications/<uuid:pk>/read/", MyNotificationReadView.as_view(), name="my-notification-read"),
+    path("my/notification-settings/", MyNotificationSettingsView.as_view(), name="my-notification-settings"),
+    path("my/push-subscriptions/", MyPushSubscriptionsView.as_view(), name="my-push-subscriptions"),
+    path(
+        "my/push-subscriptions/forget/",
+        MyPushSubscriptionForgetView.as_view(),
+        name="my-push-subscriptions-forget",
+    ),
+    path("public/push-key/", PublicPushKeyView.as_view(), name="public-push-key"),
     # Before the router, so "mpesa" isn't read as a payment id.
     path("payments/mpesa/callback/<str:token>/", MpesaCallbackView.as_view(), name="mpesa-callback"),
     path("public/invitations/<str:token>/", PublicInvitationView.as_view(), name="public-invitation"),

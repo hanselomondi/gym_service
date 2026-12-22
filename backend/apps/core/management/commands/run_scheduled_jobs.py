@@ -20,6 +20,9 @@ from collections.abc import Callable
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
+from apps.messaging.services import deliver_queued
+from apps.notifications.alerts import send_all_alerts
+from apps.notifications.services import send_due_campaigns
 from apps.payments.services import check_stale_payments
 from apps.scheduling import services as scheduling
 from apps.subscriptions import services as subscriptions
@@ -45,11 +48,14 @@ JOBS: list[tuple[str, Callable[[], int]]] = [
     ("expire_visit_requests", _per_gym(visits.expire_due)),
     ("check_payments", check_stale_payments),
     ("extend_schedules", scheduling.extend_all),
+    ("send_due_campaigns", send_due_campaigns),
+    ("send_alerts", send_all_alerts),
+    ("deliver_queued", deliver_queued),
 ]
 
 
 class Command(BaseCommand):
-    help = "Run all scheduled jobs (expire memberships and visit requests, check M-Pesa prompts)."
+    help = "Run all scheduled jobs (expiry, M-Pesa checks, schedules, campaigns, alerts, message delivery)."
 
     def add_arguments(self, parser):
         parser.add_argument(

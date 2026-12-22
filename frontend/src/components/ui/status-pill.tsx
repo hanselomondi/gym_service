@@ -41,6 +41,8 @@ const stateTones: Record<string, Tone> = {
   lapsed: "neutral",
   refund_due: "warn",
   refunded: "neutral",
+  scheduled: "info",
+  sent: "good",
 };
 
 export function toneForState(state: string): Tone {

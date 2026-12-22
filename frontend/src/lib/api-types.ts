@@ -4,6 +4,104 @@
  */
 
 export interface paths {
+    "/api/v1/campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Messages admins send to everyone or a group, now or later. */
+        get: operations["campaigns_list"];
+        put?: never;
+        /**
+         * Send or schedule a message
+         * @description Everyone in the audience gets it in their inbox, and by push where they turned it on. With `sms`, it also goes by SMS to those who take the gym's news by SMS, if the month's allowance covers all of them; otherwise `sms_note` says why it didn't. Without `send_at` it goes now. Errors: 400 `send-time-passed`.
+         */
+        post: operations["campaigns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Messages admins send to everyone or a group, now or later. */
+        get: operations["campaigns_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/transitions/{transition}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a state transition
+         * @description Runs the named transition. Valid names for an object are listed in its `available_transitions`. Returns 409 `invalid-transition` if the object's current state does not allow it, and 403 if your role does not.
+         */
+        post: operations["campaigns_transitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/allowance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * This month's campaign SMS
+         * @description Messages admins send to everyone or a group, now or later.
+         */
+        get: operations["campaigns_allowance_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/reach/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who a message would reach
+         * @description Counts for the composer: people, SMS parts, and whether SMS fits this month's allowance.
+         */
+        post: operations["campaigns_reach_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/class-types/": {
         parameters: {
             query?: never;
@@ -571,6 +669,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/my/notification-settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My notification settings */
+        get: operations["my_notification_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change my notification settings */
+        patch: operations["my_notification_settings_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/my/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My inbox
+         * @description Everything the gym in X-Gym told you, newest first: its messages, reminders and changes.
+         */
+        get: operations["my_notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/notifications/{id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one read */
+        post: operations["my_notifications_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/notifications/read-all/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all read */
+        post: operations["my_notifications_read_all_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/notifications/unread/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many I haven't read */
+        get: operations["my_notifications_unread_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my/payments/": {
         parameters: {
             query?: never;
@@ -642,6 +829,43 @@ export interface paths {
          * @description Like the front-desk quote, for your own membership and the gym's public plans.
          */
         post: operations["my_payments_quote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/push-subscriptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn on notifications on this device
+         * @description Send the browser's push subscription (`PushSubscription.toJSON()`). The same device signed in as someone else moves to them. 400 `push-off` when this server has no push keys.
+         */
+        post: operations["my_push_subscriptions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my/push-subscriptions/forget/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn off notifications on this device */
+        post: operations["my_push_subscriptions_forget_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1060,6 +1284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/push-key/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Push public key
+         * @description The VAPID public key browsers subscribe with. Empty when push is off.
+         */
+        get: operations["public_push_key_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schedule/": {
         parameters: {
             query?: never;
@@ -1372,6 +1616,17 @@ export interface components {
              */
             weekly: boolean;
         };
+        Allowance: {
+            /**
+             * Format: date
+             * @description The first day of the month it's for (gym time).
+             */
+            month: string;
+            /** @description Campaign SMS parts included each month. */
+            allowance: number;
+            used: number;
+            left: number;
+        };
         Attention: {
             /** @description Visit requests waiting for an answer. */
             visits_waiting: number;
@@ -1383,6 +1638,17 @@ export interface components {
             /** @description Event fees owed back because the gym cancelled the spot or the event. */
             refunds_to_send: number;
         };
+        /**
+         * @description * `everyone` - Everyone: members and staff
+         *     * `active_members` - Members with an active plan
+         *     * `expired_members` - Members whose plan has ended
+         *     * `plan_category` - Members on a kind of plan
+         *     * `expiring` - Members whose plan ends soon
+         *     * `event` - People going to an event
+         *     * `staff` - Staff and instructors
+         * @enum {string}
+         */
+        AudienceEnum: "everyone" | "active_members" | "expired_members" | "plan_category" | "expiring" | "event" | "staff";
         /** @enum {unknown} */
         BlankEnum: "";
         Bucket: {
@@ -1392,6 +1658,78 @@ export interface components {
              */
             start: string;
             count: number;
+        };
+        Campaign: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly body: string;
+            readonly audience: components["schemas"]["AudienceEnum"];
+            /** @description Who it's for, in words. */
+            readonly audience_label: string;
+            /** @description For `plan_category`. */
+            readonly plan_category: string;
+            /** @description For `expiring`. */
+            readonly within_days: number | null;
+            /** Format: uuid */
+            readonly event: string | null;
+            /** @description Also by SMS, if the month's allowance covers it. */
+            readonly sms: boolean;
+            /** Format: date-time */
+            readonly send_at: string;
+            readonly state: components["schemas"]["CampaignStateEnum"];
+            /** Format: date-time */
+            readonly sent_at: string | null;
+            readonly recipients: number;
+            /** @description SMS messages queued. */
+            readonly sms_sent: number;
+            /** @description SMS parts used from the allowance. */
+            readonly sms_segments: number;
+            /** @description Why SMS wasn't used, if it was asked for. */
+            readonly sms_note: string;
+            readonly created_by_name: string;
+            readonly available_transitions: string[];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `scheduled` - Scheduled
+         *     * `sent` - Sent
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        CampaignStateEnum: "scheduled" | "sent" | "cancelled";
+        /** @description Who to send to. Some audiences need a detail: a plan category, a number of days, an event. */
+        CampaignWriteRequest: {
+            audience: components["schemas"]["AudienceEnum"];
+            /**
+             * @description For `plan_category`.
+             *
+             *     * `standard` - Standard
+             *     * `student` - Student
+             *     * `family` - Family
+             *     * `corporate` - Corporate
+             *     * `other` - Other
+             */
+            plan_category?: components["schemas"]["PlanCategoryEnum"] | components["schemas"]["BlankEnum"];
+            /** @description For `expiring`. */
+            within_days?: number | null;
+            /**
+             * Format: uuid
+             * @description For `event`.
+             */
+            event?: string | null;
+            /** @description The inbox and push headline. */
+            title: string;
+            /** @description The message. SMS sends it after the gym's name. */
+            body: string;
+            /** @description Also by SMS, if the month's allowance covers it. */
+            sms?: boolean;
+            /**
+             * Format: date-time
+             * @description When to send it. Empty sends it now.
+             */
+            send_at?: string | null;
         };
         ChangePlanRequest: {
             /** Format: uuid */
@@ -1718,6 +2056,9 @@ export interface components {
          * @enum {string}
          */
         InvitationSummaryStateEnum: "pending" | "expired" | "accepted" | "revoked";
+        MarkedRead: {
+            marked: number;
+        };
         Me: {
             /** Format: uuid */
             readonly id: string;
@@ -1843,6 +2184,38 @@ export interface components {
             readonly created_at: string;
             readonly periods: components["schemas"]["Period"][];
         };
+        Notification: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["NotificationKindEnum"];
+            readonly title: string;
+            readonly body: string;
+            /** @description Where tapping it goes, e.g. /me/events. */
+            readonly link: string;
+            readonly read: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `campaign` - From the gym
+         *     * `expiry_soon` - Membership ending soon
+         *     * `expiry_tomorrow` - Membership ends tomorrow
+         *     * `expiry_today` - Membership ends today
+         *     * `expired` - Membership ended
+         *     * `graduation` - Plan change at renewal
+         *     * `class_change` - Class change
+         *     * `shift_change` - Shift change
+         *     * `event_change` - Event change
+         *     * `event_cancelled` - Event cancelled
+         * @enum {string}
+         */
+        NotificationKindEnum: "campaign" | "expiry_soon" | "expiry_tomorrow" | "expiry_today" | "expired" | "graduation" | "class_change" | "shift_change" | "event_change" | "event_cancelled";
+        NotificationSettings: {
+            /** @description Get the gym's news by SMS. Reminders and receipts always come. */
+            campaign_sms: boolean;
+            /** @description Whether this server can send push. */
+            readonly push_available: boolean;
+        };
         OnboardPersonRequest: {
             first_name: string;
             last_name: string;
@@ -1862,6 +2235,19 @@ export interface components {
              *     * `email` - Email
              */
             channel: components["schemas"]["ChannelEnum"];
+        };
+        PaginatedCampaignList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["Campaign"][];
         };
         PaginatedDependantList: {
             /**
@@ -1901,6 +2287,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["GymMembership"][];
+        };
+        PaginatedNotificationList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["Notification"][];
         };
         PaginatedPaymentList: {
             /**
@@ -2033,6 +2432,10 @@ export interface components {
          */
         PatchedGymMembershipRequest: {
             role?: components["schemas"]["RoleEnum"];
+        };
+        PatchedNotificationSettingsRequest: {
+            /** @description Get the gym's news by SMS. Reminders and receipts always come. */
+            campaign_sms?: boolean;
         };
         /**
          * @description Rejects references to objects that belong to a different gym.
@@ -2379,6 +2782,25 @@ export interface components {
             /** @description Leave empty. A field people never see; forms that fill it are treated as spam. */
             website?: string;
         };
+        PushEndpointRequest: {
+            /** Format: uri */
+            endpoint: string;
+        };
+        PushKey: {
+            public_key: string;
+        };
+        PushKeysRequest: {
+            p256dh: string;
+            auth: string;
+        };
+        PushSubscriptionRequest: {
+            /**
+             * Format: uri
+             * @description From the browser's PushSubscription.
+             */
+            endpoint: string;
+            keys: components["schemas"]["PushKeysRequest"];
+        };
         Quote: {
             /** @description Null when this choice can't be paid for. */
             quote: components["schemas"]["QuoteDetail"] | null;
@@ -2413,6 +2835,42 @@ export interface components {
             plan?: string | null;
             /** @default 1 */
             period_count: number;
+        };
+        Reach: {
+            /** @description Who gets it in their inbox (and by push, where turned on). */
+            people: number;
+            /** @description Of them, who has a phone number and takes the gym's news by SMS. */
+            by_sms: number;
+            /** @description SMS parts the message takes; 0 with no message yet. */
+            sms_parts_each: number;
+            /** @description by_sms times sms_parts_each. */
+            sms_parts: number;
+            /** @description Whether that fits in what's left this month. */
+            sms_fits: boolean;
+            allowance: components["schemas"]["Allowance"];
+        };
+        /** @description Who to send to. Some audiences need a detail: a plan category, a number of days, an event. */
+        ReachRequestRequest: {
+            audience: components["schemas"]["AudienceEnum"];
+            /**
+             * @description For `plan_category`.
+             *
+             *     * `standard` - Standard
+             *     * `student` - Student
+             *     * `family` - Family
+             *     * `corporate` - Corporate
+             *     * `other` - Other
+             */
+            plan_category?: components["schemas"]["PlanCategoryEnum"] | components["schemas"]["BlankEnum"];
+            /** @description For `expiring`. */
+            within_days?: number | null;
+            /**
+             * Format: uuid
+             * @description For `event`.
+             */
+            event?: string | null;
+            /** @default  */
+            body: string;
         };
         /**
          * @description * `same` - same
@@ -2655,6 +3113,9 @@ export interface components {
         TransitionRequestRequest: {
             reason?: string;
         };
+        Unread: {
+            unread: number;
+        };
         VisitRequest: {
             /** Format: uuid */
             readonly id: string;
@@ -2729,6 +3190,389 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    campaigns_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignList"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    campaigns_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    campaigns_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this campaign. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    campaigns_transitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this campaign. */
+                id: string;
+                transition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The object's current state does not allow this transition (`invalid-transition`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    campaigns_allowance_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Allowance"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    campaigns_reach_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the gym this request acts on, e.g. `ironworks`. Optional when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`). */
+                "X-Gym"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReachRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reach"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     class_types_list: {
         parameters: {
             query?: {
@@ -5033,6 +5877,349 @@ export interface operations {
             };
         };
     };
+    my_notification_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_notification_settings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedNotificationSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_notifications_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description Only ones not read yet. */
+                unread?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotificationList"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_notifications_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_notifications_read_all_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedRead"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_notifications_unread_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unread"];
+                };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     my_payments_list: {
         parameters: {
             query?: never;
@@ -5224,6 +6411,122 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Quote"];
                 };
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_push_subscriptions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_push_subscriptions_forget_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushEndpointRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
             400: {
@@ -6683,6 +7986,61 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid access token (`not-authenticated`, `authentication-failed`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your role does not allow this (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or it belongs to another gym (`not-found`, `gym-not-found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    public_push_key_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushKey"];
+                };
             };
             /** @description Invalid request (`validation-error`, `gym-required`, `malformed-request`). */
             400: {

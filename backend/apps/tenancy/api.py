@@ -13,7 +13,7 @@ from apps.accounts.models import User
 from apps.accounts.phone import InvalidPhoneNumber, normalise_phone
 from apps.core.api.serializers import AvailableTransitionsField, TenantModelSerializer
 from apps.core.api.viewsets import TenantViewSet
-from apps.messaging.models import Channel
+from apps.messaging.models import Channel, ContactChannel
 
 from .models import GymMembership, Invitation, Role
 from .onboarding import NewPerson, onboard_person, resend_invitation
@@ -79,7 +79,8 @@ class OnboardPersonSerializer(serializers.Serializer):
         ),
     )
     channel = serializers.ChoiceField(
-        choices=Channel.choices, help_text="How to send the set-password link (or the 'you've been added' message)"
+        choices=ContactChannel.choices,
+        help_text="How to send the set-password link (or the 'you've been added' message)",
     )
 
     def validate_phone_number(self, value: str) -> str:
@@ -103,7 +104,7 @@ class OnboardPersonSerializer(serializers.Serializer):
 
 class ResendInvitationSerializer(serializers.Serializer):
     channel = serializers.ChoiceField(
-        choices=Channel.choices, required=False, help_text="Defaults to the channel of the last link"
+        choices=ContactChannel.choices, required=False, help_text="Defaults to the channel of the last link"
     )
 
 

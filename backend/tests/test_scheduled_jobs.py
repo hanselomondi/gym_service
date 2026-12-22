@@ -63,12 +63,15 @@ def test_one_run_does_every_job(due):
         "expire_visit_requests: 1",
         "check_payments: 1",
         "extend_schedules: 0",
+        "send_due_campaigns: 0",
+        "send_alerts: 0",
+        "deliver_queued: 0",
     ]
     assert Subscription.all_tenants.get(pk=sub.pk).state == SubscriptionState.EXPIRED
     assert VisitRequest.all_tenants.get(pk=visit.pk).state == VisitState.EXPIRED
     assert Payment.all_tenants.get(pk=prompt.pk).state == PaymentState.PAID
     # Safe to run again: nothing left to do.
-    assert [line.rsplit(" ", 1)[1] for line in run()[0].splitlines()] == ["0", "0", "0", "0"]
+    assert [line.rsplit(" ", 1)[1] for line in run()[0].splitlines()] == ["0"] * 7
 
 
 def test_inactive_gyms_are_left_alone(gym_a):

@@ -20,6 +20,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core.api.errors import ProblemError
+from apps.notifications.models import NotificationKind
+from apps.notifications.services import notify
 from apps.payments import services as payments
 from apps.payments.models import Payment, PaymentState
 from apps.payments.services import PROMPT_IN_PROGRESS, PaymentInProgress, ReasonRequired
@@ -134,13 +136,29 @@ def change_event(event: Event, **changes: Any) -> Event:
         capacity = changes.get("capacity", event.capacity)
         if capacity is not None and capacity < taken:
             raise EventLocked(f"{taken} people are already going; the limit can't be lower than that.")
+        before = (event.starts_at, event.ends_at, event.location)
         for name, value in changes.items():
             setattr(event, name, value)
         check_times(
             starts_at=event.starts_at, ends_at=event.ends_at, registration_closes_at=event.registration_closes_at
         )
         event.save()
+        if event.state == EventState.PUBLISHED and before != (event.starts_at, event.ends_at, event.location):
+            where = f" at {event.location}" if event.location else ""
+            notify(
+                gym=event.gym,
+                users=_going(event),
+                kind=NotificationKind.EVENT_CHANGE,
+                title=f"{event.title} has changed",
+                body=f"It's now {when(event)}{where}.",
+                link="/me/events",
+            )
     return event
+
+
+def _going(event: Event) -> list[Any]:
+    live = EventRegistration.objects.filter(event=event, state__in=LIVE_REGISTRATION_STATES)
+    return [r.member.user for r in live.select_related("member__user")]
 
 
 # --- Registering ----------------------------------------------------------------------------
@@ -349,7 +367,9 @@ def cancel_event(event: Event, *, by: Any, reason: str) -> Event:
         event.cancel(by=by, reason=reason)
         event.save()
         live = EventRegistration.objects.select_for_update().filter(event=event, state__in=LIVE_REGISTRATION_STATES)
+        told = []
         for registration in live.select_related("member__user"):
+            told.append(registration.member.user)
             registration.cancel(by=by, reason=f"Event cancelled: {reason}")
             registration.save()
             refunds = _owe_refunds(registration, by=by, reason=f"Event cancelled: {reason}")
@@ -360,6 +380,14 @@ def cancel_event(event: Event, *, by: Any, reason: str) -> Event:
                 subject=f"{event.title} is cancelled",
                 body=f"{event.gym.name}: {event.title} ({when(event)}) is cancelled. {reason.rstrip('.')}.{back}",
             )
+        notify(
+            gym=event.gym,
+            users=told,
+            kind=NotificationKind.EVENT_CANCELLED,
+            title=f"{event.title} is cancelled",
+            body=f"{reason.rstrip('.')}." + (" Anyone who paid gets their money back." if event.price_kes else ""),
+            link="/me/events",
+        )
     return event
 
 
