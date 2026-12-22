@@ -16,6 +16,7 @@ import {
   type Problem,
 } from "@/lib/api";
 import { eventWhen, priceLabel } from "@/lib/events";
+import type { Notification } from "@/lib/notifications";
 import { problemCode } from "@/lib/problem";
 import { getMe } from "@/lib/session";
 import {
@@ -31,6 +32,7 @@ import {
   type RenewalReason,
   renewalNotice,
 } from "@/lib/subscriptions";
+import { timeAgo } from "@/lib/visits";
 
 export const metadata: Metadata = { title: "My membership" };
 
@@ -49,11 +51,12 @@ export default function MemberHome({ params }: PageProps<"/g/[slug]/me">) {
 async function Home({ params }: Pick<PageProps<"/g/[slug]/me">, "params">) {
   const { slug } = await params;
   const client = await api(slug);
-  const [me, mine, payments, events] = await Promise.all([
+  const [me, mine, payments, events, latest] = await Promise.all([
     getMe(),
     client.GET("/api/v1/my/subscription/"),
     client.GET("/api/v1/my/payments/"),
     client.GET("/api/v1/events/", { params: { query: { when: "upcoming" } } }),
+    client.GET("/api/v1/my/notifications/", { params: { query: { page_size: 3 } } }),
   ]);
   const name = me?.first_name || me?.username;
 
@@ -91,8 +94,44 @@ async function Home({ params }: Pick<PageProps<"/g/[slug]/me">, "params">) {
         </Heading>
       </div>
       {body}
+      <Latest items={latest.data?.results ?? []} />
       <ComingUp events={(events.data ?? []).filter((e) => e.state === "published").slice(0, 3)} />
     </>
+  );
+}
+
+/** The newest few notifications, unread ones marked, and a way to the inbox. */
+function Latest({ items }: { items: Notification[] }) {
+  if (items.length === 0) return null;
+  return (
+    <Card className="flex flex-col gap-4 p-6.5" role="region" aria-label="Latest">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 display text-[22px]">Latest</h2>
+        <ButtonLink href="/me/inbox" variant="quiet">
+          See all
+        </ButtonLink>
+      </div>
+      <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
+        {items.map((item) => (
+          <li key={item.id} className="flex flex-col gap-1 py-3">
+            <span className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className={item.read ? "font-medium" : "font-semibold"}>
+                {!item.read && (
+                  <span
+                    aria-hidden="true"
+                    className="mr-2 inline-block size-2 rounded-full bg-lime"
+                  />
+                )}
+                {item.title}
+                {!item.read && <span className="sr-only"> (unread)</span>}
+              </span>
+              <span className="text-xs text-faint">{timeAgo(item.created_at)}</span>
+            </span>
+            {item.body && <span className="text-sm text-ink-soft">{item.body}</span>}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

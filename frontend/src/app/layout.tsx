@@ -13,6 +13,8 @@ const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrai
 export const metadata: Metadata = {
   title: { default: "Gym Platform", template: "%s · Gym Platform" },
   description: "Memberships, payments, door access and schedules for gyms.",
+  icons: { apple: "/apple-icon-180.png" },
+  appleWebApp: { capable: true, title: "Gym", statusBarStyle: "black-translucent" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

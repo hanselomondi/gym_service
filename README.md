@@ -13,8 +13,11 @@ the platform takes care of members, payments and the weekly timetable.
 - **Events:** challenges, hikes and workshops, free or paid by M-Pesa, with optional limits
   and a Share to WhatsApp link.
 - **Dashboard:** sign-ups, active memberships, revenue and what needs attention.
+- **Notifications:** an inbox for members and staff, push on phones, membership reminders
+  and schedule changes sent by themselves, and messages from the gym by SMS within a
+  monthly allowance.
 
-Still to come: notifications, the fingerprint door reader and staff clock-in,
+Still to come: email, the fingerprint door reader and staff clock-in,
 inventory, expenses and reports. [How the platform works](docs/platform.md) describes what
 exists and the rules each part follows.
 

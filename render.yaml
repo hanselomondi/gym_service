@@ -46,6 +46,12 @@ services:
         value: sandbox
       - key: AFRICASTALKING_API_KEY
         sync: false
+      # Web Push key pair (see CONTRIBUTING.md). Empty keeps push off; changing it turns
+      # push off on every device until people turn it on again.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
       # Fernet key(s) for gyms' M-Pesa keys in the database, comma-separated, newest first.
       # Make one with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
       # Keep a copy with the other secrets: without it the stored keys can't be read.
@@ -97,6 +103,10 @@ services:
         fromService: { type: web, name: gym-api-dev, envVarKey: AFRICASTALKING_USERNAME }
       - key: AFRICASTALKING_API_KEY
         fromService: { type: web, name: gym-api-dev, envVarKey: AFRICASTALKING_API_KEY }
+      - key: VAPID_PUBLIC_KEY
+        fromService: { type: web, name: gym-api-dev, envVarKey: VAPID_PUBLIC_KEY }
+      - key: VAPID_PRIVATE_KEY
+        fromService: { type: web, name: gym-api-dev, envVarKey: VAPID_PRIVATE_KEY }
       - key: SENTRY_DSN
         fromService: { type: web, name: gym-api-dev, envVarKey: SENTRY_DSN }
 

@@ -8,15 +8,17 @@ import { TabLinks } from "./tab-links";
 
 /**
  * Member frame: header with the gym, the member's tabs and their account menu.
- * The Inbox tab arrives with notifications (phase 2c).
+ * The Inbox tab shows how many notifications are unread.
  */
 export function MemberShell({
   gymName,
   personName,
+  unread = 0,
   children,
 }: {
   gymName: string;
   personName: string;
+  unread?: number;
   children: ReactNode;
 }) {
   const base = "/me";
@@ -31,6 +33,7 @@ export function MemberShell({
               { href: base, label: "Home", exact: true },
               { href: `${base}/classes`, label: "Classes" },
               { href: `${base}/events`, label: "Events" },
+              { href: `${base}/inbox`, label: "Inbox", badge: unread, badgeLabel: "unread" },
             ]}
           />
           <div className="flex items-center gap-3">

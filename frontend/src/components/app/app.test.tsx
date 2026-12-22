@@ -132,6 +132,12 @@ describe("TabLinks", () => {
     expect(screen.getByRole("link", { name: "Classes" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
   });
+
+  it("shows a count, called new unless it says what", () => {
+    pathname.current = "/me";
+    render(<TabLinks label="Member" items={[{ href: "/me/inbox", label: "Inbox", badge: 2 }]} />);
+    expect(screen.getByRole("link", { name: /^Inbox\s*2\s*new$/ })).toBeInTheDocument();
+  });
 });
 
 describe("shells", () => {
@@ -169,16 +175,31 @@ describe("shells", () => {
       </MemberShell>,
     );
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Inbox" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
+  });
+
+  it("member: the unread count on Inbox", () => {
+    pathname.current = "/me/inbox";
+    withConfirm(
+      <MemberShell gymName="Ironworks Gym" personName="Wanjiku Kamau" unread={3}>
+        <p>Inbox</p>
+      </MemberShell>,
+    );
+    expect(screen.getByRole("link", { name: /^Inbox\s*3\s*unread$/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("staff: the front desk link only for staff", () => {
     const { rerender } = withConfirm(
-      <StaffShell gymName="Ironworks Gym" personName="Grace" roleLabel="Staff" frontDesk>
+      <StaffShell gymName="Ironworks Gym" personName="Grace" roleLabel="Staff" frontDesk unread={1}>
         <p>Desk</p>
       </StaffShell>,
     );
     expect(screen.getByRole("link", { name: "Front desk" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Inbox\s*1\s*unread$/ })).toBeInTheDocument();
     rerender(
       <ConfirmProvider>
         <StaffShell gymName="Ironworks Gym" personName="Brian" roleLabel="Instructor">
@@ -187,6 +208,7 @@ describe("shells", () => {
       </ConfirmProvider>,
     );
     expect(screen.queryByRole("link", { name: "Front desk" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Inbox" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 });

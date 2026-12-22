@@ -8,11 +8,12 @@ import { gymSlugFromHost, gymUrl, platformUrl, requestHost, signInUrl } from "@/
 /** Old and shared links: /g/<slug>/<rest> now lives at <slug>.<platform>/<rest>. */
 const GYM_PATH = /^\/g\/([^/]+)(\/.*)?$/;
 /** Areas of a gym that need a signed-in user. */
-const SIGNED_IN_AREA = /^\/(me|admin|staff|enter)(\/|$)/;
+const SIGNED_IN_AREA = /^\/(me|admin|staff|enter|inbox)(\/|$)/;
 /** Pages that only exist on the platform host. */
 const PLATFORM_PAGE = /^\/(login|activate)(\/|$)/;
 /** Served as they are on every host. */
-const ANY_HOST = /^\/(logout|api|_next|__nextjs)(\/|$)/;
+const ANY_HOST =
+  /^\/(logout|api|_next|__nextjs)(\/|$)|^\/(sw\.js|manifest\.webmanifest|[\w-]+\.png)$/;
 
 /**
  * Runs on every page request.

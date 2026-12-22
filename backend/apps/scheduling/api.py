@@ -293,9 +293,10 @@ class ScheduleItemViewSet(TenantViewSet):
     def perform_transition(
         self, obj: ScheduleItem, transition: str, *, by: Any, reason: str, data: dict[str, Any]
     ) -> ScheduleItem:
+        # Its only transitions; both tell the people affected.
         if transition == "reinstate":
             return services.reinstate(obj, by=by, reason=reason)
-        return super().perform_transition(obj, transition, by=by, reason=reason, data=data)
+        return services.cancel(obj, by=by, reason=reason)
 
     @extend_schema(
         summary="Stop a weekly class or shift",

@@ -11,7 +11,7 @@ from django_fsm import ConcurrentTransitionMixin, FSMField, transition
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import BaseModel, TenantScopedModel
-from apps.messaging.models import Channel
+from apps.messaging.models import ContactChannel
 
 
 class Role(models.TextChoices):
@@ -92,6 +92,9 @@ class GymMembership(ConcurrentTransitionMixin, TenantScopedModel):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="gym_memberships")
     role = models.CharField(max_length=20, choices=Role.choices)
     state = FSMField(default=State.INVITED, choices=State.choices, protected=True)
+    campaign_sms = models.BooleanField(
+        default=True, help_text="Whether they get the gym's news (campaigns) by SMS. Service SMS always go."
+    )
 
     history = HistoricalRecords()
 
@@ -142,7 +145,7 @@ class Invitation(TenantScopedModel):
         REVOKED = "revoked", "Revoked"
 
     membership = models.ForeignKey(GymMembership, on_delete=models.CASCADE, related_name="invitations")
-    channel = models.CharField(max_length=10, choices=Channel.choices)
+    channel = models.CharField(max_length=10, choices=ContactChannel.choices)
     recipient = models.CharField(max_length=254)
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()

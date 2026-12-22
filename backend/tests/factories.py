@@ -5,6 +5,7 @@ from factory.django import DjangoModelFactory
 
 from apps.accounts.models import User
 from apps.events.models import Event, EventRegistration, EventState, RegistrationState
+from apps.notifications.models import Audience, Campaign
 from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
 from apps.scheduling.models import ClassType, ItemKind, ScheduleItem
 from apps.subscriptions.models import Dependant, Eligibility, EligibilityRule, Plan, Subscription
@@ -200,6 +201,20 @@ class EventRegistrationFactory(TenantFactory):
     state = RegistrationState.GOING
 
 
+class CampaignFactory(TenantFactory):
+    """A message to everyone, scheduled for tomorrow."""
+
+    class Meta:
+        model = Campaign
+
+    gym = factory.SubFactory(GymFactory)
+    title = "Closed on Jamhuri Day"
+    body = "We're closed on Saturday 12 December. See you on Monday."
+    audience = Audience.EVERYONE
+    send_at = factory.LazyFunction(lambda: datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1))
+    created_by = factory.SubFactory(UserFactory)
+
+
 TENANT_FACTORIES = {
     GymMembership: GymMembershipFactory,
     Plan: PlanFactory,
@@ -212,4 +227,5 @@ TENANT_FACTORIES = {
     ScheduleItem: ScheduleItemFactory,
     Event: EventFactory,
     EventRegistration: EventRegistrationFactory,
+    Campaign: CampaignFactory,
 }

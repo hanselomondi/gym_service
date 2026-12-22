@@ -11,7 +11,8 @@ from django.urls import reverse
 
 from apps.core import tenant_context
 from apps.core.models import StateTransition
-from apps.messaging.models import Channel, OutboundMessage
+from apps.messaging.models import Channel, OutboundMessage, PushSubscription
+from apps.notifications.models import Notification
 from apps.payments.models import MpesaAccount
 from apps.scheduling import services
 from apps.scheduling.models import ItemKind
@@ -19,6 +20,7 @@ from apps.subscriptions.models import SubscriptionPeriod
 from apps.tenancy.models import GymMembership, Invitation, Role
 
 from .factories import (
+    CampaignFactory,
     DependantFactory,
     EligibilityFactory,
     EventRegistrationFactory,
@@ -71,6 +73,11 @@ def rows(gym_a, admin_a):
             weekly=True,
         )
     EventRegistrationFactory(gym=gym_a)
+    campaign = CampaignFactory(gym=gym_a)
+    Notification.all_tenants.create(gym=gym_a, user=admin_a, kind="campaign", title="Hi", body="Hi", campaign=campaign)
+    PushSubscription.all_tenants.create(
+        gym=gym_a, user=admin_a, endpoint="https://push.example/1", p256dh="key", auth="auth"
+    )
     Group.objects.create(name="Operators")
     OutboundMessage.all_tenants.create(gym=gym_a, channel=Channel.SMS, recipient="+254700000000", body="Hi")
     Invitation.all_tenants.create(
@@ -100,7 +107,7 @@ def test_every_admin_page_renders(admin_client, rows):
         assert add.status_code == (200 if can_add else 403), meta.model_name
 
 
-@pytest.mark.parametrize("model", [StateTransition, OutboundMessage, Invitation])
+@pytest.mark.parametrize("model", [StateTransition, OutboundMessage, Invitation, PushSubscription])
 def test_audit_and_message_rows_are_read_only(rf, model):
     model_admin = admin.site._registry[model]
     request = rf.get("/")

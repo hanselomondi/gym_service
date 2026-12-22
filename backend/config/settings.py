@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "apps.reports",
     "apps.scheduling",
     "apps.events",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -154,6 +155,16 @@ SMS_BACKEND = env.str("SMS_BACKEND", default="log")
 AFRICASTALKING_USERNAME = env.str("AFRICASTALKING_USERNAME", default="sandbox")
 AFRICASTALKING_API_KEY = env.str("AFRICASTALKING_API_KEY", default="")
 AFRICASTALKING_SENDER_ID = env.str("AFRICASTALKING_SENDER_ID", default="")
+
+# Web Push. Generate a key pair once per environment (see CONTRIBUTING.md); without one,
+# push is off and the app doesn't offer it.
+VAPID_PUBLIC_KEY = env.str("VAPID_PUBLIC_KEY", default="")
+VAPID_PRIVATE_KEY = env.str("VAPID_PRIVATE_KEY", default="")
+VAPID_SUBJECT = env.str("VAPID_SUBJECT", default="mailto:support@gymplatform.co.ke")
+# Campaign SMS parts included each month per gym; service SMS never counts.
+CAMPAIGN_SMS_PER_MONTH = env.int("CAMPAIGN_SMS_PER_MONTH", default=400)
+# Deliver a campaign's messages on a background thread after the request (tests: inline).
+DELIVER_IN_BACKGROUND = env.bool("DELIVER_IN_BACKGROUND", default=True)
 
 # --- Secrets stored in the database ------------------------------------------
 # Fernet keys for encrypted fields (apps.core.encryption); the first one encrypts.
