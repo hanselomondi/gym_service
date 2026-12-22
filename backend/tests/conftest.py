@@ -48,6 +48,7 @@ def _offline_services(settings):
     settings.MPESA_CALLBACK_BASE_URL = "https://api.test"
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.APP_BASE_URL = "http://app.test"
+    settings.DELIVER_IN_BACKGROUND = False
     FakeIdentityProvider.reset()
     cache.clear()  # throttle counters
     yield

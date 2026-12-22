@@ -13,6 +13,351 @@ info:
 
     **State changes**: stateful resources list `available_transitions` and change state only through `POST …/{id}/transitions/{name}/`.
 paths:
+  /api/v1/campaigns/:
+    get:
+      operationId: campaigns_list
+      description: Messages admins send to everyone or a group, now or later.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - campaigns
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCampaignList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: campaigns_create
+      description: 'Everyone in the audience gets it in their inbox, and by push where
+        they turned it on. With `sms`, it also goes by SMS to those who take the gym''s
+        news by SMS, if the month''s allowance covers all of them; otherwise `sms_note`
+        says why it didn''t. Without `send_at` it goes now. Errors: 400 `send-time-passed`.'
+      summary: Send or schedule a message
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignWriteRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/campaigns/{id}/:
+    get:
+      operationId: campaigns_retrieve
+      description: Messages admins send to everyone or a group, now or later.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this campaign.
+        required: true
+      tags:
+      - campaigns
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/campaigns/{id}/transitions/{transition}/:
+    post:
+      operationId: campaigns_transitions_create
+      description: Runs the named transition. Valid names for an object are listed
+        in its `available_transitions`. Returns 409 `invalid-transition` if the object's
+        current state does not allow it, and 403 if your role does not.
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this campaign.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/campaigns/allowance/:
+    get:
+      operationId: campaigns_allowance_retrieve
+      description: Messages admins send to everyone or a group, now or later.
+      summary: This month's campaign SMS
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - campaigns
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Allowance'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/campaigns/reach/:
+    post:
+      operationId: campaigns_reach_create
+      description: 'Counts for the composer: people, SMS parts, and whether SMS fits
+        this month''s allowance.'
+      summary: Who a message would reach
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReachRequestRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reach'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/class-types/:
     get:
       operationId: class_types_list
@@ -2195,6 +2540,272 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/my/notification-settings/:
+    get:
+      operationId: my_notification_settings_retrieve
+      summary: My notification settings
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettings'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: my_notification_settings_partial_update
+      summary: Change my notification settings
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationSettingsRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettings'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/notifications/:
+    get:
+      operationId: my_notifications_list
+      description: 'Everything the gym in X-Gym told you, newest first: its messages,
+        reminders and changes.'
+      summary: My inbox
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+          default: false
+        description: Only ones not read yet.
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/notifications/{id}/read/:
+    post:
+      operationId: my_notifications_read_create
+      summary: Mark one read
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/notifications/read-all/:
+    post:
+      operationId: my_notifications_read_all_create
+      summary: Mark all read
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkedRead'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/notifications/unread/:
+    get:
+      operationId: my_notifications_unread_retrieve
+      summary: How many I haven't read
+      tags:
+      - account
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unread'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/my/payments/:
     get:
       operationId: my_payments_list
@@ -2351,6 +2962,91 @@ paths:
               schema:
                 $ref: '#/components/schemas/Quote'
           description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/push-subscriptions/:
+    post:
+      operationId: my_push_subscriptions_create
+      description: Send the browser's push subscription (`PushSubscription.toJSON()`).
+        The same device signed in as someone else moves to them. 400 `push-off` when
+        this server has no push keys.
+      summary: Turn on notifications on this device
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          description: No response body
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/my/push-subscriptions/forget/:
+    post:
+      operationId: my_push_subscriptions_forget_create
+      summary: Turn off notifications on this device
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushEndpointRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '204':
+          description: No response body
         '400':
           description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
           content:
@@ -3702,6 +4398,47 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/public/push-key/:
+    get:
+      operationId: public_push_key_retrieve
+      description: The VAPID public key browsers subscribe with. Empty when push is
+        off.
+      summary: Push public key
+      tags:
+      - public
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushKey'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/schedule/:
     get:
       operationId: schedule_list
@@ -4843,6 +5580,25 @@ components:
       - kind
       - person
       - starts_at
+    Allowance:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+          description: The first day of the month it's for (gym time).
+        allowance:
+          type: integer
+          description: Campaign SMS parts included each month.
+        used:
+          type: integer
+        left:
+          type: integer
+      required:
+      - allowance
+      - left
+      - month
+      - used
     Attention:
       type: object
       properties:
@@ -4868,6 +5624,24 @@ components:
       - refunds_to_send
       - visits_waiting
       - visits_waiting_over_a_day
+    AudienceEnum:
+      enum:
+      - everyone
+      - active_members
+      - expired_members
+      - plan_category
+      - expiring
+      - event
+      - staff
+      type: string
+      description: |-
+        * `everyone` - Everyone: members and staff
+        * `active_members` - Members with an active plan
+        * `expired_members` - Members whose plan has ended
+        * `plan_category` - Members on a kind of plan
+        * `expiring` - Members whose plan ends soon
+        * `event` - People going to an event
+        * `staff` - Staff and instructors
     BlankEnum:
       enum:
       - ''
@@ -4883,6 +5657,167 @@ components:
       required:
       - count
       - start
+    Campaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        audience:
+          allOf:
+          - $ref: '#/components/schemas/AudienceEnum'
+          readOnly: true
+        audience_label:
+          type: string
+          readOnly: true
+          description: Who it's for, in words.
+        plan_category:
+          type: string
+          readOnly: true
+          description: For `plan_category`.
+        within_days:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: For `expiring`.
+        event:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        sms:
+          type: boolean
+          readOnly: true
+          description: Also by SMS, if the month's allowance covers it.
+        send_at:
+          type: string
+          format: date-time
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/CampaignStateEnum'
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        recipients:
+          type: integer
+          readOnly: true
+        sms_sent:
+          type: integer
+          readOnly: true
+          description: SMS messages queued.
+        sms_segments:
+          type: integer
+          readOnly: true
+          description: SMS parts used from the allowance.
+        sms_note:
+          type: string
+          readOnly: true
+          description: Why SMS wasn't used, if it was asked for.
+        created_by_name:
+          type: string
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - audience
+      - audience_label
+      - available_transitions
+      - body
+      - created_at
+      - created_by_name
+      - event
+      - id
+      - plan_category
+      - recipients
+      - send_at
+      - sent_at
+      - sms
+      - sms_note
+      - sms_segments
+      - sms_sent
+      - state
+      - title
+      - within_days
+    CampaignStateEnum:
+      enum:
+      - scheduled
+      - sent
+      - cancelled
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `sent` - Sent
+        * `cancelled` - Cancelled
+    CampaignWriteRequest:
+      type: object
+      description: 'Who to send to. Some audiences need a detail: a plan category,
+        a number of days, an event.'
+      properties:
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        plan_category:
+          description: |-
+            For `plan_category`.
+
+            * `standard` - Standard
+            * `student` - Student
+            * `family` - Family
+            * `corporate` - Corporate
+            * `other` - Other
+          oneOf:
+          - $ref: '#/components/schemas/PlanCategoryEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        within_days:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: For `expiring`.
+        event:
+          type: string
+          format: uuid
+          nullable: true
+          description: For `event`.
+        title:
+          type: string
+          minLength: 1
+          description: The inbox and push headline.
+          maxLength: 80
+        body:
+          type: string
+          minLength: 1
+          description: The message. SMS sends it after the gym's name.
+          maxLength: 640
+        sms:
+          type: boolean
+          description: Also by SMS, if the month's allowance covers it.
+        send_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When to send it. Empty sends it now.
+      required:
+      - audience
+      - body
+      - title
     ChangePlanRequest:
       type: object
       properties:
@@ -5572,6 +6507,13 @@ components:
         * `expired` - expired
         * `accepted` - accepted
         * `revoked` - revoked
+    MarkedRead:
+      type: object
+      properties:
+        marked:
+          type: integer
+      required:
+      - marked
     Me:
       type: object
       properties:
@@ -5897,6 +6839,79 @@ components:
       - renewal
       - seats_used
       - state
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/NotificationKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          readOnly: true
+          description: Where tapping it goes, e.g. /me/events.
+        read:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - id
+      - kind
+      - link
+      - read
+      - title
+    NotificationKindEnum:
+      enum:
+      - campaign
+      - expiry_soon
+      - expiry_tomorrow
+      - expiry_today
+      - expired
+      - graduation
+      - class_change
+      - shift_change
+      - event_change
+      - event_cancelled
+      type: string
+      description: |-
+        * `campaign` - From the gym
+        * `expiry_soon` - Membership ending soon
+        * `expiry_tomorrow` - Membership ends tomorrow
+        * `expiry_today` - Membership ends today
+        * `expired` - Membership ended
+        * `graduation` - Plan change at renewal
+        * `class_change` - Class change
+        * `shift_change` - Shift change
+        * `event_change` - Event change
+        * `event_cancelled` - Event cancelled
+    NotificationSettings:
+      type: object
+      properties:
+        campaign_sms:
+          type: boolean
+          description: Get the gym's news by SMS. Reminders and receipts always come.
+        push_available:
+          type: boolean
+          readOnly: true
+          description: Whether this server can send push.
+      required:
+      - campaign_sms
+      - push_available
     OnboardPersonRequest:
       type: object
       properties:
@@ -5940,6 +6955,25 @@ components:
       - first_name
       - last_name
       - role
+    PaginatedCampaignList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Campaign'
     PaginatedDependantList:
       type: object
       required:
@@ -5997,6 +7031,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GymMembership'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
     PaginatedPaymentList:
       type: object
       required:
@@ -6191,6 +7244,12 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/RoleEnum'
+    PatchedNotificationSettingsRequest:
+      type: object
+      properties:
+        campaign_sms:
+          type: boolean
+          description: Get the gym's news by SMS. Reminders and receipts always come.
     PatchedPlanRequest:
       type: object
       description: |-
@@ -7007,6 +8066,51 @@ components:
       - part_of_day
       - phone_number
       - preferred_day
+    PushEndpointRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 1000
+      required:
+      - endpoint
+    PushKey:
+      type: object
+      properties:
+        public_key:
+          type: string
+      required:
+      - public_key
+    PushKeysRequest:
+      type: object
+      properties:
+        p256dh:
+          type: string
+          minLength: 1
+          maxLength: 200
+        auth:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - auth
+      - p256dh
+    PushSubscriptionRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          minLength: 1
+          description: From the browser's PushSubscription.
+          maxLength: 1000
+        keys:
+          $ref: '#/components/schemas/PushKeysRequest'
+      required:
+      - endpoint
+      - keys
     Quote:
       type: object
       properties:
@@ -7076,6 +8180,70 @@ components:
           maximum: 12
           minimum: 1
           default: 1
+    Reach:
+      type: object
+      properties:
+        people:
+          type: integer
+          description: Who gets it in their inbox (and by push, where turned on).
+        by_sms:
+          type: integer
+          description: Of them, who has a phone number and takes the gym's news by
+            SMS.
+        sms_parts_each:
+          type: integer
+          description: SMS parts the message takes; 0 with no message yet.
+        sms_parts:
+          type: integer
+          description: by_sms times sms_parts_each.
+        sms_fits:
+          type: boolean
+          description: Whether that fits in what's left this month.
+        allowance:
+          $ref: '#/components/schemas/Allowance'
+      required:
+      - allowance
+      - by_sms
+      - people
+      - sms_fits
+      - sms_parts
+      - sms_parts_each
+    ReachRequestRequest:
+      type: object
+      description: 'Who to send to. Some audiences need a detail: a plan category,
+        a number of days, an event.'
+      properties:
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        plan_category:
+          description: |-
+            For `plan_category`.
+
+            * `standard` - Standard
+            * `student` - Student
+            * `family` - Family
+            * `corporate` - Corporate
+            * `other` - Other
+          oneOf:
+          - $ref: '#/components/schemas/PlanCategoryEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        within_days:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: For `expiring`.
+        event:
+          type: string
+          format: uuid
+          nullable: true
+          description: For `event`.
+        body:
+          type: string
+          default: ''
+          maxLength: 640
+      required:
+      - audience
     ReasonEnum:
       enum:
       - same
@@ -7624,6 +8792,13 @@ components:
         reason:
           type: string
           maxLength: 2000
+    Unread:
+      type: object
+      properties:
+        unread:
+          type: integer
+      required:
+      - unread
     VisitRequest:
       type: object
       properties:

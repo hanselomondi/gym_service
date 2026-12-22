@@ -137,7 +137,8 @@ progress tracking.
   while the prompt is out and given up if it fails. The desk can also give a spot for cash
   or an M-Pesa code. Each payment sends a receipt.
 - **Cancelling.** A member who gives up a paid spot gets no refund. When the gym cancels
-  someone's spot, or the whole event (with a reason, sent to everyone by SMS), each payment
+  someone's spot, or the whole event (with a reason, sent to everyone by SMS and to their
+inbox), each payment
   becomes a refund to send. The app can't send money back, so admins send it themselves and
   mark each one refunded with a note, such as the M-Pesa code. Money that arrives after a
   spot was lost is listed the same way.
@@ -148,6 +149,38 @@ progress tracking.
 Event payments are kept apart from membership payments: they don't count as sign-ups, and
 they show on their event rather than under Payments. Revenue counts them until refunded.
 The admin schedule shows events starting that week.
+
+## Notifications
+
+Everyone has an **Inbox** (members in their tabs, staff and instructors in theirs), with
+the unread count on the tab. Opening a notification marks it read and goes to what it's
+about. Members can turn on **push** for each phone or computer from the Inbox; on an iPhone
+that works only once the app is added to the home screen.
+
+Some go by themselves, only between 08:00 and 20:00 gym time, once each:
+
+| When | Who | How |
+| --- | --- | --- |
+| 7 to 2 days before a membership ends | the member | inbox and push |
+| The day before | the member | inbox, push and SMS |
+| The day it ends, and up to 3 days after | the member | inbox and push |
+| 14 days before a student moves to a standard plan | the member | inbox and push |
+| A class in the next 7 days is cancelled, moved or changed | active members and the coach | inbox and push |
+| A shift is added, changed or cancelled | the person on it | inbox and push |
+| An event's time or place changes, or it's cancelled | people going | inbox and push |
+
+Admins send their own at **Notifications**: to everyone, active or expired members, a type
+of plan, members whose plan ends soon, the people going to an event, or staff. A message
+goes now or at a set time (scheduled ones can be cancelled until then), always to the inbox
+and by push, and by SMS when the admin ticks it.
+
+- **SMS allowance.** Each gym has 400 campaign SMS parts a month (`CAMPAIGN_SMS_PER_MONTH`).
+  A message that needs more than what's left goes by inbox and push only, and the composer
+  says so before sending. Receipts, reminders and set-password links never count.
+- **Opting out.** Members can turn off gym news by SMS in their Inbox. Receipts and the
+  day-before reminder still come.
+- Each SMS starts with the gym's name. Long or non-Latin text takes more parts; the
+  composer counts them.
 
 ## Dashboard
 
@@ -174,6 +207,9 @@ minutes of its own midnight wherever it is.
 | `expire_visit_requests` | Closes visit requests nobody answered before their day |
 | `check_payments` | Asks M-Pesa about prompts still unanswered after a minute |
 | `extend_schedules` | Fills weekly classes and shifts in 12 weeks ahead |
+| `send_due_campaigns` | Sends scheduled messages whose time has come |
+| `send_alerts` | Sends the membership reminders above, in each gym's daytime |
+| `deliver_queued` | Retries SMS and push still waiting after 2 minutes |
 
 - A Postgres advisory lock skips a run while another is still going.
 - A failing job is logged and reported to Sentry. The others still run, and the run exits
@@ -183,5 +219,5 @@ minutes of its own midnight wherever it is.
 
 ## Still to come
 
-Notifications (broadcast and by segment), the ZKTeco door reader and staff clock-in,
-inventory, expenses and reports.
+Email (once a provider is chosen), the ZKTeco door reader and staff clock-in, inventory,
+expenses and reports.

@@ -1,26 +1,28 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Eyebrow, Initials } from "@/components/ui/primitives";
 
 import { Wordmark } from "./brand";
 import { LogoutButton } from "./logout-button";
+import { TabLinks } from "./tab-links";
 
 /**
- * Instructor and staff frame: gym, who is signed in, and Log out. Staff also get the
- * Front desk, where they find members and take payments.
+ * Instructor and staff frame: gym, their week, their inbox (with the unread count), who is
+ * signed in, and Log out. Staff also get the Front desk, where they find members and take payments.
  */
 export function StaffShell({
   gymName,
   personName,
   roleLabel,
   frontDesk = false,
+  unread = 0,
   children,
 }: {
   gymName: string;
   personName: string;
   roleLabel: string;
   frontDesk?: boolean;
+  unread?: number;
   children: ReactNode;
 }) {
   return (
@@ -31,16 +33,14 @@ export function StaffShell({
             <Wordmark name={gymName} href="/staff" />
             <Eyebrow>{roleLabel}</Eyebrow>
           </div>
-          {frontDesk && (
-            <nav aria-label="Staff" className="flex gap-6 text-sm font-semibold">
-              <Link href="/staff" className="hover:text-lime">
-                My week
-              </Link>
-              <Link href="/staff/desk" className="hover:text-lime">
-                Front desk
-              </Link>
-            </nav>
-          )}
+          <TabLinks
+            label="Staff"
+            items={[
+              { href: "/staff", label: "My week", exact: true },
+              ...(frontDesk ? [{ href: "/staff/desk", label: "Front desk" }] : []),
+              { href: "/staff/inbox", label: "Inbox", badge: unread, badgeLabel: "unread" },
+            ]}
+          />
           <div className="flex items-center gap-3">
             <Initials name={personName} />
             <span className="text-sm text-ink-soft max-sm:hidden">{personName}</span>
