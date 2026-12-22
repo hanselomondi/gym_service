@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from apps.core import tenant_context
 from apps.core.models import StateTransition
+from apps.inventory import services as inventory
 from apps.messaging.models import Channel, OutboundMessage, PushSubscription
 from apps.notifications.models import Notification
 from apps.payments.models import MpesaAccount
@@ -28,6 +29,7 @@ from .factories import (
     MpesaAccountFactory,
     PaymentFactory,
     ScheduleItemFactory,
+    StockItemFactory,
     VisitRequestFactory,
 )
 
@@ -78,6 +80,12 @@ def rows(gym_a, admin_a):
     PushSubscription.all_tenants.create(
         gym=gym_a, user=admin_a, endpoint="https://push.example/1", p256dh="key", auth="auth"
     )
+    with tenant_context.use_gym(gym_a):
+        treadmill = inventory.add_equipment(
+            gym_a, by=None, name="Treadmill", purchase_price_kes=90_000, paid_with="mpesa"
+        )
+        inventory.report_fault(treadmill, by=None, problem="Belt slipping")
+        inventory.receive(StockItemFactory(gym=gym_a), by=None, quantity=5)
     Group.objects.create(name="Operators")
     OutboundMessage.all_tenants.create(gym=gym_a, channel=Channel.SMS, recipient="+254700000000", body="Hi")
     Invitation.all_tenants.create(

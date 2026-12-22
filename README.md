@@ -16,9 +16,11 @@ the platform takes care of members, payments and the weekly timetable.
 - **Notifications:** an inbox for members and staff, push on phones, membership reminders
   and schedule changes sent by themselves, and messages from the gym by SMS within a
   monthly allowance.
+- **Inventory:** equipment with repairs the team reports, and stock counted against reorder
+  levels. Repair costs and purchases are recorded as expenses.
 
-Still to come: email, the fingerprint door reader and staff clock-in,
-inventory, expenses and reports. [How the platform works](docs/platform.md) describes what
+Still to come: email, an Expenses screen with monthly repeats and receipt photos, reports,
+the fingerprint door reader and staff clock-in. [How the platform works](docs/platform.md) describes what
 exists and the rules each part follows.
 
 ## Run it

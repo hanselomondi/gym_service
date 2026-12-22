@@ -69,6 +69,8 @@ INSTALLED_APPS = [
     "apps.scheduling",
     "apps.events",
     "apps.notifications",
+    "apps.expenses",
+    "apps.inventory",
 ]
 
 MIDDLEWARE = [
@@ -265,6 +267,10 @@ SPECTACULAR_SETTINGS = {
         "ScheduleItemStateEnum": "apps.scheduling.models.ItemState",
         "EventStateEnum": "apps.events.models.EventState",
         "RegistrationStateEnum": "apps.events.models.RegistrationState",
+        "EquipmentStateEnum": "apps.inventory.models.EquipmentState",
+        "EquipmentAreaEnum": "apps.inventory.models.EquipmentArea",
+        "MovementKindEnum": "apps.inventory.models.MovementKind",
+        "ExpenseMethodEnum": "apps.expenses.models.ExpenseMethod",
         # What the front desk can record by hand, for memberships and event spots alike.
         "RecordPaymentMethodEnum": ["cash", "mpesa_code"],
     },

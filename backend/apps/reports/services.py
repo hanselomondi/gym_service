@@ -18,9 +18,10 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Count, Min
+from django.db.models import Count, F, Min
 from django.utils import timezone
 
+from apps.inventory.models import Equipment, EquipmentState, StockItem
 from apps.payments.models import MONEY_IN_STATES, Payment, PaymentMethod, PaymentPurpose, PaymentState
 from apps.subscriptions.models import PlanCategory, Seat, Subscription, SubscriptionPeriod, SubscriptionState
 from apps.subscriptions.services import add_months, gym_today
@@ -62,6 +63,8 @@ class Attention:
     prompts_stuck: int
     expiring_soon: int
     refunds_to_send: int
+    equipment_out_of_service: int
+    stock_to_reorder: int
 
 
 @dataclass(frozen=True)
@@ -112,6 +115,8 @@ def dashboard(gym: Gym) -> Dashboard:
             ).count(),
             expiring_soon=expiring,
             refunds_to_send=Payment.objects.filter(state=PaymentState.REFUND_DUE).count(),
+            equipment_out_of_service=Equipment.objects.filter(state=EquipmentState.UNDER_MAINTENANCE).count(),
+            stock_to_reorder=StockItem.objects.filter(is_active=True, on_hand__lt=F("reorder_level")).count(),
         ),
     )
 

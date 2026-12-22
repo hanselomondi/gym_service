@@ -182,6 +182,27 @@ and by push, and by SMS when the admin ticks it.
 - Each SMS starts with the gym's name. Long or non-Latin text takes more parts; the
   composer counts them.
 
+## Inventory
+
+**Inventory** lists the gym's equipment and its stock. Admins, front-desk staff and
+instructors all see it.
+
+- **Equipment** is in service, under maintenance or retired. Anyone on the team can report
+  a problem, which takes it out of service and opens a repair saying what's wrong. Only an
+  admin puts it back in service or retires it; retiring is final.
+- **Repair costs.** Putting equipment back in service asks what the repair cost and how it
+  was paid. A cost becomes a Repairs expense. A free repair records nothing.
+- **Buying equipment.** Adding equipment with a price can record it as an Equipment
+  expense. Leave that off for equipment bought before the gym used the app.
+- **Stock** is anything counted and reordered. The team records stock received, used, or
+  recounted, and each change is kept in the item's history. Using more than is on hand is
+  refused; a recount fixes a wrong number. An item below its reorder level is flagged.
+- **Stock bought.** When an admin records stock received with what it cost, the cost
+  becomes a Supplies expense. The desk records quantities only.
+
+Equipment under maintenance and stock to reorder show under Needs attention on the
+dashboard. Expenses are listed in Django admin for now; their own screen comes next.
+
 ## Dashboard
 
 The admin home shows, in the gym's time zone:
@@ -193,7 +214,8 @@ The admin home shows, in the gym's time zone:
   covers.
 - **Revenue**: paid payments by the month they were paid, split M-Pesa and cash.
 - **Needs attention**: visit requests waiting, M-Pesa prompts unanswered after 3 minutes,
-  event refunds to send, and memberships ending within 7 days.
+  event refunds to send, memberships ending within 7 days, equipment under maintenance and
+  stock to reorder.
 
 ## Scheduled jobs
 
@@ -219,5 +241,5 @@ minutes of its own midnight wherever it is.
 
 ## Still to come
 
-Email (once a provider is chosen), the ZKTeco door reader and staff clock-in, inventory,
-expenses and reports.
+Email (once a provider is chosen), an Expenses screen with monthly repeats and receipt
+photos, reports, the ZKTeco door reader and staff clock-in.

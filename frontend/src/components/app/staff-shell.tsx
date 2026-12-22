@@ -38,6 +38,7 @@ export function StaffShell({
             items={[
               { href: "/staff", label: "My week", exact: true },
               ...(frontDesk ? [{ href: "/staff/desk", label: "Front desk" }] : []),
+              { href: "/staff/inventory", label: "Inventory" },
               { href: "/staff/inbox", label: "Inbox", badge: unread, badgeLabel: "unread" },
             ]}
           />

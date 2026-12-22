@@ -263,6 +263,24 @@ function Attention({ data }: { data: Dashboard }) {
       urgent: true,
     });
   }
+  if (a.equipment_out_of_service) {
+    items.push({
+      key: "equipment",
+      text: <>{plural(a.equipment_out_of_service, "piece")} of equipment out of service</>,
+      href: "/admin/inventory",
+      link: "Inventory",
+      urgent: false,
+    });
+  }
+  if (a.stock_to_reorder) {
+    items.push({
+      key: "stock",
+      text: <>{plural(a.stock_to_reorder, "stock item")} to reorder</>,
+      href: "/admin/inventory?tab=stock",
+      link: "Stock",
+      urgent: false,
+    });
+  }
   if (a.expiring_soon) {
     items.push({
       key: "expiring",

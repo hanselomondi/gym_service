@@ -57,6 +57,12 @@ const icons = {
       <path d="M3 9h18M8 2v4M16 2v4" />
     </>
   ),
+  inventory: (
+    <>
+      <path d="M21 8 12 3 3 8v8l9 5 9-5z" />
+      <path d="m3 8 9 5 9-5M12 13v8" />
+    </>
+  ),
   bell: (
     <>
       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
