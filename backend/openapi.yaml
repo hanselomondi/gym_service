@@ -1228,6 +1228,375 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/equipment/:
+    get:
+      operationId: equipment_list
+      description: 'Machines and sets: what''s in service, what''s being fixed, and
+        what''s retired.'
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: query
+        name: area
+        schema:
+          type: string
+          enum:
+          - cardio
+          - free_weights
+          - other
+          - strength
+          - studio
+        description: |-
+          * `cardio` - Cardio
+          * `strength` - Strength
+          * `free_weights` - Free weights
+          * `studio` - Studio
+          * `other` - Other
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - in_service
+          - retired
+          - under_maintenance
+        description: |-
+          * `in_service` - In service
+          * `under_maintenance` - Under maintenance
+          * `retired` - Retired
+      tags:
+      - equipment
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Equipment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: equipment_create
+      description: 'Machines and sets: what''s in service, what''s being fixed, and
+        what''s retired.'
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - equipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentWriteRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/equipment/{id}/:
+    get:
+      operationId: equipment_retrieve
+      description: 'Machines and sets: what''s in service, what''s being fixed, and
+        what''s retired.'
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this equipment.
+        required: true
+      tags:
+      - equipment
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: equipment_partial_update
+      description: 'Machines and sets: what''s in service, what''s being fixed, and
+        what''s retired.'
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this equipment.
+        required: true
+      tags:
+      - equipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEquipmentRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/equipment/{id}/transitions/{transition}/:
+    post:
+      operationId: equipment_transitions_create
+      description: 'Runs the named transition; valid names are in `available_transitions`.
+        `report_fault` (anyone on the team) needs `reason`: what''s wrong. `return_to_service`
+        (admins) takes an optional `repair_cost_kes` with `paid_with`, recorded as
+        a Repairs expense. `retire` (admins) is final. Errors: 400 `problem-required`;
+        409 `invalid-transition`.'
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this equipment.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - equipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentTransitionRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/equipment/summary/:
+    get:
+      operationId: equipment_summary_retrieve
+      description: 'Machines and sets: what''s in service, what''s being fixed, and
+        what''s retired.'
+      summary: Inventory at a glance
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - equipment
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentSummary'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/event-registrations/:
     get:
       operationId: event_registrations_list
@@ -4820,6 +5189,549 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/stock-items/:
+    get:
+      operationId: stock_items_list
+      description: Things the gym counts and reorders, and every change to how many
+        are on hand.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      tags:
+      - stock-items
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: stock_items_create
+      description: Things the gym counts and reorders, and every change to how many
+        are on hand.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      tags:
+      - stock-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockItemCreateRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/stock-items/{id}/:
+    get:
+      operationId: stock_items_retrieve
+      description: Things the gym counts and reorders, and every change to how many
+        are on hand.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock item.
+        required: true
+      tags:
+      - stock-items
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: stock_items_partial_update
+      description: Things the gym counts and reorders, and every change to how many
+        are on hand.
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock item.
+        required: true
+      tags:
+      - stock-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStockItemRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/stock-items/{id}/counted/:
+    post:
+      operationId: stock_items_counted_create
+      description: Things the gym counts and reorders, and every change to how many
+        are on hand.
+      summary: Stock counted
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock item.
+        required: true
+      tags:
+      - stock-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountedRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/stock-items/{id}/movements/:
+    get:
+      operationId: stock_items_movements_list
+      description: The latest 50 changes.
+      summary: Stock history
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock item.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      tags:
+      - stock-items
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockMovement'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/stock-items/{id}/received/:
+    post:
+      operationId: stock_items_received_create
+      description: Things the gym counts and reorders, and every change to how many
+        are on hand.
+      summary: Stock arrived
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock item.
+        required: true
+      tags:
+      - stock-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivedRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/stock-items/{id}/transitions/{transition}/:
+    post:
+      operationId: stock_items_transitions_create
+      description: Runs the named transition. Valid names for an object are listed
+        in its `available_transitions`. Returns 409 `invalid-transition` if the object's
+        current state does not allow it, and 403 if your role does not.
+      summary: Run a state transition
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock item.
+        required: true
+      - in: path
+        name: transition
+        schema:
+          type: string
+        required: true
+      tags:
+      - stock-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequestRequest'
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The object's current state does not allow this transition (`invalid-transition`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/stock-items/{id}/used/:
+    post:
+      operationId: stock_items_used_create
+      description: 409 `not-enough-stock` when it's more than is on hand.
+      summary: Stock used
+      parameters:
+      - in: header
+        name: X-Gym
+        schema:
+          type: string
+        description: Slug of the gym this request acts on, e.g. `ironworks`. Optional
+          when the request is sent to the gym's own host name (`ironworks.gymplatform.co.ke`).
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock item.
+        required: true
+      tags:
+      - stock-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsedRequest'
+        required: true
+      security:
+      - oidcBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          description: Invalid request (`validation-error`, `gym-required`, `malformed-request`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Missing or invalid access token (`not-authenticated`, `authentication-failed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Your role does not allow this (`forbidden`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found, or it belongs to another gym (`not-found`, `gym-not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/subscriptions/:
     get:
       operationId: subscriptions_list
@@ -5618,10 +6530,18 @@ components:
           type: integer
           description: Event fees owed back because the gym cancelled the spot or
             the event.
+        equipment_out_of_service:
+          type: integer
+          description: Equipment under maintenance.
+        stock_to_reorder:
+          type: integer
+          description: Stock items below their reorder level.
       required:
+      - equipment_out_of_service
       - expiring_soon
       - prompts_stuck
       - refunds_to_send
+      - stock_to_reorder
       - visits_waiting
       - visits_waiting_over_a_day
     AudienceEnum:
@@ -5903,6 +6823,18 @@ components:
           description: Usual length; each class can differ.
       required:
       - name
+    CountedRequest:
+      type: object
+      properties:
+        on_hand:
+          type: integer
+          minimum: 0
+          description: How many are really there.
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - on_hand
     Dashboard:
       type: object
       properties:
@@ -6225,6 +7157,160 @@ components:
       description: |-
         * `verified` - Verified
         * `revoked` - Revoked
+    Equipment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        area:
+          $ref: '#/components/schemas/EquipmentAreaEnum'
+        serial:
+          type: string
+          maxLength: 60
+        notes:
+          type: string
+          maxLength: 200
+        purchased_on:
+          type: string
+          format: date
+          nullable: true
+        purchase_price_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentStateEnum'
+          readOnly: true
+        open_repair:
+          allOf:
+          - $ref: '#/components/schemas/Repair'
+          nullable: true
+          readOnly: true
+          description: The open repair while it's under maintenance.
+        available_transitions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_transitions
+      - created_at
+      - id
+      - name
+      - open_repair
+      - state
+    EquipmentAreaEnum:
+      enum:
+      - cardio
+      - strength
+      - free_weights
+      - studio
+      - other
+      type: string
+      description: |-
+        * `cardio` - Cardio
+        * `strength` - Strength
+        * `free_weights` - Free weights
+        * `studio` - Studio
+        * `other` - Other
+    EquipmentStateEnum:
+      enum:
+      - in_service
+      - under_maintenance
+      - retired
+      type: string
+      description: |-
+        * `in_service` - In service
+        * `under_maintenance` - Under maintenance
+        * `retired` - Retired
+    EquipmentSummary:
+      type: object
+      properties:
+        in_service:
+          type: integer
+        under_maintenance:
+          type: integer
+        retired:
+          type: integer
+        stock_to_reorder:
+          type: integer
+          description: Stocked items below their reorder level.
+        repairs_this_month_kes:
+          type: integer
+          nullable: true
+          description: What repairs cost this month, in the gym's time. Admins only;
+            null for others.
+      required:
+      - in_service
+      - repairs_this_month_kes
+      - retired
+      - stock_to_reorder
+      - under_maintenance
+    EquipmentTransitionRequest:
+      type: object
+      description: '`reason` is the problem for `report_fault`. A repair cost goes
+        with `return_to_service`.'
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+        repair_cost_kes:
+          type: integer
+          minimum: 1
+          nullable: true
+        paid_with:
+          oneOf:
+          - $ref: '#/components/schemas/ExpenseMethodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+    EquipmentWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        area:
+          $ref: '#/components/schemas/EquipmentAreaEnum'
+        serial:
+          type: string
+          maxLength: 60
+        notes:
+          type: string
+          maxLength: 200
+        purchased_on:
+          type: string
+          format: date
+          nullable: true
+        purchase_price_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        paid_with:
+          description: |-
+            How it was paid. With a cost, the cost is recorded as an expense.
+
+            * `mpesa` - M-Pesa
+            * `cash` - Cash
+            * `bank` - Bank transfer
+            * `card` - Card
+            * `other` - Other
+          oneOf:
+          - $ref: '#/components/schemas/ExpenseMethodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - name
     Event:
       type: object
       properties:
@@ -6409,6 +7495,20 @@ components:
       - ends_at
       - starts_at
       - title
+    ExpenseMethodEnum:
+      enum:
+      - mpesa
+      - cash
+      - bank
+      - card
+      - other
+      type: string
+      description: |-
+        * `mpesa` - M-Pesa
+        * `cash` - Cash
+        * `bank` - Bank transfer
+        * `card` - Card
+        * `other` - Other
     GymMembership:
       type: object
       description: |-
@@ -6602,6 +7702,16 @@ components:
         * `invited` - Invited
         * `active` - Active
         * `deactivated` - Deactivated
+    MovementKindEnum:
+      enum:
+      - received
+      - used
+      - counted
+      type: string
+      description: |-
+        * `received` - Received
+        * `used` - Used
+        * `counted` - Counted
     MpesaCallbackAck:
       type: object
       properties:
@@ -7189,6 +8299,30 @@ components:
           maximum: 600
           minimum: 5
           description: Usual length; each class can differ.
+    PatchedEquipmentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        area:
+          $ref: '#/components/schemas/EquipmentAreaEnum'
+        serial:
+          type: string
+          maxLength: 60
+        notes:
+          type: string
+          maxLength: 200
+        purchased_on:
+          type: string
+          format: date
+          nullable: true
+        purchase_price_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
     PatchedEventWriteRequest:
       type: object
       description: |-
@@ -7294,6 +8428,26 @@ components:
         is_public:
           type: boolean
           description: Shown on the gym's public site.
+    PatchedStockItemRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        unit:
+          type: string
+          minLength: 1
+          description: What it's counted in, e.g. bottles.
+          maxLength: 20
+        reorder_level:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Reorder when on hand falls below this.
+        is_active:
+          type: boolean
+          description: 'Off: no longer stocked. Its history stays.'
     Payment:
       type: object
       properties:
@@ -8254,6 +9408,34 @@ components:
         * `same` - same
         * `replaced` - replaced
         * `graduated` - graduated
+    ReceivedRequest:
+      type: object
+      properties:
+        paid_with:
+          description: |-
+            How it was paid. With a cost, the cost is recorded as an expense.
+
+            * `mpesa` - M-Pesa
+            * `cash` - Cash
+            * `bank` - Bank transfer
+            * `card` - Card
+            * `other` - Other
+          oneOf:
+          - $ref: '#/components/schemas/ExpenseMethodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        quantity:
+          type: integer
+          minimum: 1
+        cost_kes:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: What it cost in all. Admins only.
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - quantity
     RecordPaymentMethodEnum:
       enum:
       - cash
@@ -8399,6 +9581,39 @@ components:
       required:
       - plan
       - reason
+    Repair:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        problem:
+          type: string
+          readOnly: true
+        opened_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cost_kes:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - closed_at
+      - cost_kes
+      - created_at
+      - id
+      - opened_by_name
+      - problem
     ResendInvitationRequest:
       type: object
       properties:
@@ -8592,6 +9807,112 @@ components:
       - reference
       - refund_note
       - state
+    StockItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        unit:
+          type: string
+          description: What it's counted in, e.g. bottles.
+          maxLength: 20
+        on_hand:
+          type: integer
+          readOnly: true
+        reorder_level:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Reorder when on hand falls below this.
+        is_active:
+          type: boolean
+          description: 'Off: no longer stocked. Its history stays.'
+        needs_reorder:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - name
+      - needs_reorder
+      - on_hand
+      - updated_at
+    StockItemCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        unit:
+          type: string
+          minLength: 1
+          description: What it's counted in, e.g. bottles.
+          maxLength: 20
+        on_hand:
+          type: integer
+          minimum: 0
+          default: 0
+          description: How many there are now.
+        reorder_level:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Reorder when on hand falls below this.
+        is_active:
+          type: boolean
+          description: 'Off: no longer stocked. Its history stays.'
+      required:
+      - name
+    StockMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/MovementKindEnum'
+          readOnly: true
+        change:
+          type: integer
+          readOnly: true
+          description: Added (positive) or taken away (negative).
+        on_hand_after:
+          type: integer
+          readOnly: true
+        cost_kes:
+          type: integer
+          readOnly: true
+          nullable: true
+        note:
+          type: string
+          readOnly: true
+        by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - by_name
+      - change
+      - cost_kes
+      - created_at
+      - id
+      - kind
+      - note
+      - on_hand_after
     SubscribeRequest:
       type: object
       properties:
@@ -8799,6 +10120,17 @@ components:
           type: integer
       required:
       - unread
+    UsedRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - quantity
     VisitRequest:
       type: object
       properties:

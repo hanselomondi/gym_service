@@ -5,6 +5,7 @@ from factory.django import DjangoModelFactory
 
 from apps.accounts.models import User
 from apps.events.models import Event, EventRegistration, EventState, RegistrationState
+from apps.inventory.models import Equipment, EquipmentArea, StockItem
 from apps.notifications.models import Audience, Campaign
 from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentState
 from apps.scheduling.models import ClassType, ItemKind, ScheduleItem
@@ -215,6 +216,26 @@ class CampaignFactory(TenantFactory):
     created_by = factory.SubFactory(UserFactory)
 
 
+class EquipmentFactory(TenantFactory):
+    class Meta:
+        model = Equipment
+
+    gym = factory.SubFactory(GymFactory)
+    name = factory.Sequence(lambda n: f"Treadmill {n:02d}")
+    area = EquipmentArea.CARDIO
+
+
+class StockItemFactory(TenantFactory):
+    class Meta:
+        model = StockItem
+
+    gym = factory.SubFactory(GymFactory)
+    name = factory.Sequence(lambda n: f"Towels {n}")
+    unit = "pieces"
+    on_hand = 20
+    reorder_level = 10
+
+
 TENANT_FACTORIES = {
     GymMembership: GymMembershipFactory,
     Plan: PlanFactory,
@@ -228,4 +249,6 @@ TENANT_FACTORIES = {
     Event: EventFactory,
     EventRegistration: EventRegistrationFactory,
     Campaign: CampaignFactory,
+    Equipment: EquipmentFactory,
+    StockItem: StockItemFactory,
 }

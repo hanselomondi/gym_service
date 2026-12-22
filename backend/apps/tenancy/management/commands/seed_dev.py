@@ -18,6 +18,8 @@ from apps.accounts.identity import IdentityProviderError, NewLogin, get_identity
 from apps.accounts.models import User
 from apps.core import tenant_context
 from apps.events.models import Event, EventRegistration, EventState, RegistrationState
+from apps.inventory import services as inventory
+from apps.inventory.models import Equipment, EquipmentArea
 from apps.payments import services as payments
 from apps.payments.models import MpesaAccount, Payment, PaymentMethod, PaymentPurpose, PaymentState
 from apps.scheduling import services as schedule
@@ -134,6 +136,7 @@ class Command(BaseCommand):
         self._seed_schedule(gyms["ironworks"])
         self._seed_history(gyms["ironworks"])
         self._seed_events(gyms["ironworks"])
+        self._seed_inventory(gyms["ironworks"])
         self.stdout.write(self.style.SUCCESS("Seeded demo gyms: ironworks, kilimani"))
 
     def _seed_visits(self, gym: Gym) -> None:
@@ -192,6 +195,30 @@ class Command(BaseCommand):
                         starts_at += timedelta(weeks=1)
                     schedule.add(gym, slot, starts_at=starts_at, weekly=True)
         self.stdout.write(f"schedule         ironworks  {len(CLASS_TYPES)} class types, weekly classes and shifts")
+
+    def _seed_inventory(self, gym: Gym) -> None:
+        """Equipment with one machine being fixed, and stock with two items to reorder."""
+        with tenant_context.use_gym(gym):
+            if Equipment.objects.exists():
+                return
+            area = EquipmentArea
+            for name, where, serial in [
+                ("Treadmill 03", area.CARDIO, "TM-2291-03"),
+                ("Spin bike 02", area.CARDIO, "SB-7710-02"),
+                ("Squat rack 1", area.STRENGTH, "SR-1180-01"),
+                ("Cable crossover", area.STRENGTH, "CC-0417"),
+                ("Dumbbell set 2.5 - 40 kg", area.FREE_WEIGHTS, "DB-SET-A"),
+            ]:
+                inventory.add_equipment(gym, by=None, name=name, area=where, serial=serial)
+            inventory.report_fault(Equipment.objects.get(name="Treadmill 03"), by=None, problem="Belt slipping")
+            for name, unit, on_hand, reorder in [
+                ("Gym towels", "pieces", 14, 30),
+                ("Disinfectant spray", "bottles", 9, 6),
+                ("Paper towel rolls", "rolls", 4, 10),
+                ("Chalk blocks", "blocks", 18, 8),
+            ]:
+                inventory.add_stock_item(gym, by=None, name=name, unit=unit, on_hand=on_hand, reorder_level=reorder)
+        self.stdout.write("inventory        ironworks  5 equipment (1 being fixed), 4 stock items (2 to reorder)")
 
     def _seed_events(self, gym: Gym) -> None:
         """This month's challenge, a paid hike with people going, a draft and a past event."""

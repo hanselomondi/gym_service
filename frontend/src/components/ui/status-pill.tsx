@@ -42,6 +42,8 @@ const stateTones: Record<string, Tone> = {
   refund_due: "warn",
   refunded: "neutral",
   scheduled: "info",
+  in_service: "good",
+  under_maintenance: "warn",
   sent: "good",
 };
 

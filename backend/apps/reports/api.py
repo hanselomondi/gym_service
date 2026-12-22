@@ -46,6 +46,8 @@ class AttentionSerializer(serializers.Serializer):
     refunds_to_send = serializers.IntegerField(
         help_text="Event fees owed back because the gym cancelled the spot or the event."
     )
+    equipment_out_of_service = serializers.IntegerField(help_text="Equipment under maintenance.")
+    stock_to_reorder = serializers.IntegerField(help_text="Stock items below their reorder level.")
 
 
 class DashboardSerializer(serializers.Serializer):

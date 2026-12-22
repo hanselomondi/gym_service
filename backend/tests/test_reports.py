@@ -8,6 +8,7 @@ import pytest
 from django.utils import timezone
 
 from apps.core import tenant_context
+from apps.inventory.models import Equipment, EquipmentState
 from apps.payments.models import PaymentMethod, PaymentState
 from apps.subscriptions.models import PlanCategory, Seat, SubscriptionPeriod, SubscriptionState
 from apps.subscriptions.services import add_months, gym_today
@@ -16,9 +17,11 @@ from apps.visits.models import VisitState
 
 from .factories import (
     DependantFactory,
+    EquipmentFactory,
     GymMembershipFactory,
     PaymentFactory,
     PlanFactory,
+    StockItemFactory,
     SubscriptionFactory,
     VisitRequestFactory,
 )
@@ -163,6 +166,11 @@ def test_attention_and_expiring(dashboard, gym_a):
     old = VisitRequestFactory(gym=gym_a)
     type(old).all_tenants.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=2))
     VisitRequestFactory(gym=gym_a, state=VisitState.VISITED, visit_at=timezone.now() - timedelta(days=2))
+    EquipmentFactory(gym=gym_a)
+    Equipment.all_tenants.filter(pk=EquipmentFactory(gym=gym_a).pk).update(state=EquipmentState.UNDER_MAINTENANCE)
+    StockItemFactory(gym=gym_a, on_hand=2, reorder_level=5)
+    StockItemFactory(gym=gym_a, on_hand=2, reorder_level=5, is_active=False)
+    StockItemFactory(gym=gym_a, on_hand=5, reorder_level=5)
 
     data = dashboard()
 
@@ -173,6 +181,8 @@ def test_attention_and_expiring(dashboard, gym_a):
         "prompts_stuck": 1,
         "expiring_soon": 1,
         "refunds_to_send": 0,
+        "equipment_out_of_service": 1,
+        "stock_to_reorder": 1,
     }
     assert data["visits_came_last_30_days"] == 1
     assert data["visits_joined_last_30_days"] == 0
